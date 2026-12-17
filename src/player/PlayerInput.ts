@@ -122,6 +122,19 @@ export class PlayerInput {
     return RUN_KEYS.some((code) => this.heldKeys.has(code));
   }
 
+  /** Space held: in deep water it swims straight up. On land Space jumps, on its press. */
+  get isRising(): boolean {
+    return this.heldKeys.has("Space");
+  }
+
+  /**
+   * Shift held: in deep water it dives. The same key runs on land; Ctrl was
+   * asked for, but Ctrl+W closes the tab and no page can stop it.
+   */
+  get isDiving(): boolean {
+    return this.isRunning;
+  }
+
   /** True for as long as the key is down. */
   isHeld(code: string): boolean {
     return this.heldKeys.has(code);

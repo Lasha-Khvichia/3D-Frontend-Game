@@ -27,6 +27,10 @@ export function createSea(scene: Scene): Mesh[] {
   surface.specularColor = new Color3(0.4, 0.4, 0.4);
   surface.specularPower = 96;
   surface.alpha = 0.8;
+  // Seen from under the water too, by a swimmer. Decided here, at load: on
+  // WebGPU which faces are drawn is part of the compiled pipeline, so
+  // switching it on a dive would stall the frame building a new one.
+  surface.backFaceCulling = false;
   water.material = surface;
 
   const floor = CreateGround("sea-floor", { width: SEA_METRES, height: SEA_METRES }, scene);

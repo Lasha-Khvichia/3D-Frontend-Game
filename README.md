@@ -548,7 +548,7 @@ the same sixteen heights, so it too is a function of the date.
 
 The player walks on `WinterGround`, not on the terrain: a wrapper that answers
 the terrain's own questions, except that a river frozen thick enough is ground
-at its surface — no wading, no deep-water stop, and it lies level. Water that
+at its surface — no wading, no swimming, and it lies level. Water that
 has reached the sea stays open, in the footing and in the picture alike. The
 ice is drawn by `RiverIcePlugin` on the river water, reading its thickness by
 the water's height from the same bands the footing reads, so the ice you see
@@ -1600,11 +1600,11 @@ The sea is one see-through sheet to the horizon, with a dark floor under it.
 The floor has to exist: the terrain stops at the edge of its grid, and
 see-through water over nothing shows the sky.
 
-| Depth                   | What happens                                       |
-| ----------------------- | -------------------------------------------------- |
-| Up to 1.1 m             | you wade, down to 40% of walking speed             |
-| Over 1.2 m              | you cannot go deeper; wading back out always works |
-| 60 m out from the beach | you are put back on the beach, facing land         |
+| Depth                   | What happens                               |
+| ----------------------- | ------------------------------------------ |
+| Up to 1.1 m             | you wade, down to 40% of walking speed     |
+| Over 1.2 m              | you swim (see "Swimming" below)            |
+| 60 m out from the beach | you are put back on the beach, facing land |
 
 **The shelf is shallow all the way out to the edge**, so the edge can be reached
 on foot — that was the point. Beyond it the seabed drops away. The turn-back
@@ -1614,6 +1614,40 @@ standing in the sea with nothing to tell them why.
 The edge is measured in distance from the coast, not from the middle of the
 map, so it follows the island's shape — the same distance out from every
 beach, bays and headlands included. Wading out takes about 22 seconds.
+
+### Swimming
+
+The shelf never passes 1.05 m, so the sea is waded. Deep water is the rivers:
+2.3 m in the middle of a full-width channel.
+
+| Keys in deep water | What the body does                                |
+| ------------------ | ------------------------------------------------- |
+| W A S D            | swims where you look, 3 m/s, up and down included |
+| Space              | rises at 2.5 m/s, whatever the look               |
+| Shift              | dives at 2.5 m/s, whatever the look               |
+| None               | drifts up at 0.5 m/s, then floats, eyes 22 cm out |
+
+With Space or Shift held, W only steers: look at the bed, hold Space, and you
+still rise. **Shift dives, not Ctrl**: Ctrl+W closes the browser tab, and no
+page can stop it outside fullscreen with the Keyboard Lock API. A Shift held
+from before the swim does not dive until it is let go, so running into a
+river keeps you at the surface.
+
+Before swimming, deep water was a wall. Moving deeper than 1.2 m was refused,
+and a player who jumped into the middle of a river stood on the bed with
+their eyes under water. Measured in the middle of the Westwater, holding W:
+
+| Holding W from the middle | Old code                   | Swimming                |
+| ------------------------- | -------------------------- | ----------------------- |
+| Along the river, 3 s      | 0.0 m, eyes 0.56 m under   | 8.5 m, floating         |
+| To the bank, 7 s          | 21.3 m at 40% wading speed | 26.5 m, out on the bank |
+
+**Under water is numbers only** (`UnderwaterFog`). The fog's start, end and
+colour change for the view's draw and go back after it: 14 m of sight,
+green-blue from the air's own haze, darker 5% a metre down. The sea draws both
+faces, decided at load. Measured on a second round of dives, after everything
+had been seen once, on WebGPU and on WebGL2: **0 new pipelines or shader
+programs** going in or coming out, and no frame over 36 ms.
 
 ## Rivers
 

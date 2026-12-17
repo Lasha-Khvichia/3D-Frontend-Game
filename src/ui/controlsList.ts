@@ -6,9 +6,9 @@
  * than one somebody keeps up to date. If you add a key, add it here.
  */
 export const CONTROLS: readonly { readonly keys: string; readonly does: string }[] = [
-  { keys: "W A S D", does: "Walk. The arrow keys do the same" },
-  { keys: "Shift", does: "Run" },
-  { keys: "Space", does: "Jump" },
+  { keys: "W A S D", does: "Walk. The arrow keys do the same. In deep water, swim where you look" },
+  { keys: "Shift", does: "Run. In deep water, dive" },
+  { keys: "Space", does: "Jump. In deep water, rise to the surface" },
   { keys: "Mouse", does: "Look around" },
   { keys: "Left click", does: "Swing the sword, when it is in your hand" },
   { keys: "1 – 8", does: "Choose a slot on the bar" },

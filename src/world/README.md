@@ -51,6 +51,23 @@ village.
 material the light reaches a new shader, and the browser builds those one at a
 time. Walking through a door froze the game for up to 3.5 s that way.
 
+**How the view looks under water** (`UnderwaterFog.ts`).
+
+1. Just before the view is drawn, the eye is checked against the water at
+   its feet (`Ground.waterSurfaceAt`). Above it, nothing happens.
+2. Under it, the fog's start, end and colour are swapped for murky water:
+   14 m of sight, green-blue, darker the deeper. The ground mist goes to 0.
+3. Just after the view is drawn, the air's numbers are put back.
+
+Because the swap covers only the view's draw, nothing that sets the air's
+fog ever sees it, and the mini-map, drawn earlier, keeps clear air. The sea
+draws both faces (`createSea`), so a diver sees the surface from below; the
+river sheets already did.
+
+**Under water is numbers only.** Never change `fogMode`, `fogEnabled` or a
+material's `backFaceCulling` on a dive. Each one makes new shaders or
+pipelines, and the dive would freeze the game like the door once did.
+
 ## Who reaches what
 
 - **The player** sees and walks on all of it. Ground textures and grass
@@ -66,6 +83,7 @@ time. Walking through a door froze the game for up to 3.5 s that way.
 - Ground: `terrain/Terrain.ts`, then `terrain/groundDetail/GroundDetail.ts`.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
 - Weather: `weather/Weather.ts`.
+- Under water: `UnderwaterFog.ts`, with `src/player/Swimming.ts`.
 - Models: `barrels/Barrels.ts`, then `models/loadModel.ts` and
   `models/ModelInstances.ts`.
 

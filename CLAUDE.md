@@ -377,8 +377,8 @@ between levels are covered by skirts hung from every patch; a patch built
 without them shows the sky through the seam.
 
 **The ground is not a collision mesh.** The player is lifted onto the grid after
-every move (`src/player/terrainFooting.ts`), and the slope limit, wading and
-deep-water stop are rules on the grid (`fitMoveToGround.ts`). Putting the ground
+every move (`src/player/terrainFooting.ts`), and the slope limit and wading
+are rules on the grid (`fitMoveToGround.ts`). Putting the ground
 back into Babylon's solver brings back getting stuck and invisible walls: the
 solver resolving the player against the ground and a rock at once finds no way
 out of the crease between them. Collision meshes are houses, trees, stones and
@@ -596,6 +596,15 @@ that stands on grass needs a blocker, or blades grow up through it.
 **Nothing pushes the player sideways unless the player asked.** The solver has
 no friction, so gravity on a slope slides you. `PlayerController` restores x and
 z after a move that was grounded and had no horizontal input.
+
+**Deep water is swum, not waded** (`src/player/Swimming.ts`). Past
+`MAX_WADE_DEPTH` strokes replace the legs, jumps and gravity; the move still
+goes through `moveWithCollisions` and `settleOnGround` lays the bed under the
+feet. Shift dives, never Ctrl: Ctrl+W closes the tab and no page can stop it.
+**Under water is fog numbers only** (`src/world/UnderwaterFog.ts`): start, end
+and colour, swapped in for the view's draw and put back after it. Never change
+`fogMode`, `fogEnabled` or a `backFaceCulling` on a dive — each makes new
+shaders or pipelines, and the dive freezes like the door did.
 
 **Phase 8 (nature through the year) is done**: blossom, autumn colours,
 falling leaves, bare winter broadleaves with the pines still green, grass

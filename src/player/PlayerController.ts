@@ -16,6 +16,7 @@ import { settleOnGround, slideDownhill } from "./terrainFooting";
 import type { Ground } from "../world/terrain/Ground";
 import { HeadBob } from "./HeadBob";
 import { SmoothedEye } from "./SmoothedEye";
+import { feetPlacedAt, Swimming } from "./Swimming";
 
 const WALK_SPEED = 4.5;
 /** Holding Shift. About 1.8x walking, roughly a real sprint. */
@@ -82,6 +83,11 @@ export class PlayerController {
   private moveSpeedScale = 1;
   /** This step's horizontal move, bent to fit the ground before it is made. */
   private readonly flatMove = { x: 0, z: 0 };
+  /** Takes over from the legs in water too deep to wade. */
+  private readonly swim = new Swimming();
+  /** The speed carried into the water, all three ways. */
+  private readonly carried = new Vector3();
+  private readonly look = { yaw: 0, pitch: 0, speedScale: 1 };
 
   constructor(
     private readonly scene: Scene,
@@ -120,7 +126,7 @@ export class PlayerController {
     this.verticalSpeed = 0;
     this.yaw = yaw;
     this.bean.rotation.y = yaw;
-    this.bean.position.set(x, this.ground.heightAt(x, z) + PLAYER_HEIGHT / 2, z);
+    this.bean.position.set(x, feetPlacedAt(this.ground, x, z) + PLAYER_HEIGHT / 2, z);
     this.bean.computeWorldMatrix(true);
     this.groundedTimer = COYOTE_SECONDS;
     this.grounded = true;
@@ -160,6 +166,10 @@ export class PlayerController {
     return this.climb !== null;
   }
 
+  get isSwimming(): boolean {
+    return this.swim.isSwimming;
+  }
+
   /**
    * Once per drawn frame, after the steps: turns the view by the mouse and
    * places the camera `progress` of the way between the last two steps.
@@ -176,6 +186,13 @@ export class PlayerController {
   update(fixedDeltaSeconds: number): void {
     if (this.climb) {
       this.advanceClimb(fixedDeltaSeconds);
+      this.syncCamera();
+      return;
+    }
+
+    this.carried.set(this.velocity.x, this.verticalSpeed, this.velocity.z);
+    if (this.swim.takeOver(this.ground, this.bean, this.carried, this.input)) {
+      this.applyStroke(fixedDeltaSeconds);
       this.syncCamera();
       return;
     }
@@ -200,6 +217,25 @@ export class PlayerController {
     this.velocity.set(0, 0, 0);
     this.groundedTimer = 0;
     this.grounded = false;
+  }
+
+  /**
+   * Deep water: strokes instead of legs, jumps and gravity. The speed is
+   * handed back to the legs each step, so climbing out onto a bank, or
+   * floating off a ledge, carries on from it.
+   */
+  private applyStroke(seconds: number): void {
+    this.look.yaw = this.yaw;
+    this.look.pitch = this.pitch;
+    this.look.speedScale = this.moveSpeedScale;
+    this.swim.stroke(seconds, this.ground, this.bean, this.look, this.input);
+    const { velocity } = this.swim;
+    this.velocity.set(velocity.x, 0, velocity.z);
+    this.verticalSpeed = velocity.y;
+    this.jumpBufferTimer = 0;
+    this.groundedTimer = 0;
+    this.grounded = false;
+    this.headBob.advance(seconds, 0, false);
   }
 
   /**

@@ -1,0 +1,76 @@
+import type { Camera } from "@babylonjs/core/Cameras/camera";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import type { Scene } from "@babylonjs/core/scene";
+import type { Ground } from "./terrain/Ground";
+import { mistField } from "./weather/HeightMistPlugin";
+
+/** Metres one can see under water, to where the murk is complete. */
+const SIGHT = 14;
+/** The water's colour as a share of the air's haze: daylight turns green-blue, night stays dark. */
+const TINT = [0.2, 0.45, 0.48] as const;
+/** Each metre further down takes this much of the light away... */
+const DIMMING_PER_METRE = 0.05;
+/** ...down to this share of it at most. */
+const DARKEST = 0.4;
+
+/**
+ * Makes the view murky while the eye is under water, and clear again the
+ * moment it comes out.
+ *
+ * Only the fog's numbers change: where it starts, where it ends and its
+ * colour, with the ground mist thinned to nothing. A shader is given those
+ * numbers, never built from them, so going in and out of the water compiles
+ * nothing and cannot stall a frame. Changing the fog's mode, or switching fog
+ * on and off, would rebuild every material in the game.
+ *
+ * The numbers are swapped in for the view's own draw and put back after it.
+ * Nothing that sets the air's fog — the weather, the render distance, the
+ * time of day — ever sees them, and the mini-map, drawn before the view,
+ * keeps the air's.
+ */
+export class UnderwaterFog {
+  private swapped = false;
+  private readonly airColour = new Color3();
+  private airStart = 0;
+  private airEnd = 0;
+  private airMist = 0;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly ground: Ground,
+  ) {
+    scene.onBeforeCameraRenderObservable.add((camera) => this.dive(camera));
+    scene.onAfterCameraRenderObservable.add(() => this.surface());
+  }
+
+  private dive(camera: Camera): void {
+    const scene = this.scene;
+    if (camera !== (scene.activeCameras?.[0] ?? scene.activeCamera)) return;
+    const { x, y, z } = camera.globalPosition;
+    const waterline = this.ground.waterSurfaceAt(x, z);
+    if (this.ground.waterDepthAt(x, z) <= 0 || y >= waterline) return;
+
+    this.airStart = scene.fogStart;
+    this.airEnd = scene.fogEnd;
+    this.airColour.copyFrom(scene.fogColor);
+    this.airMist = mistField.density;
+    this.swapped = true;
+
+    const light = Math.max(DARKEST, 1 - (waterline - y) * DIMMING_PER_METRE);
+    const air = this.airColour;
+    scene.fogStart = 0;
+    scene.fogEnd = SIGHT;
+    scene.fogColor.set(air.r * TINT[0] * light, air.g * TINT[1] * light, air.b * TINT[2] * light);
+    mistField.density = 0;
+  }
+
+  private surface(): void {
+    if (!this.swapped) return;
+    this.swapped = false;
+    const scene = this.scene;
+    scene.fogStart = this.airStart;
+    scene.fogEnd = this.airEnd;
+    scene.fogColor.copyFrom(this.airColour);
+    mistField.density = this.airMist;
+  }
+}

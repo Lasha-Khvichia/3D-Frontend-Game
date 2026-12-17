@@ -15,6 +15,10 @@ section's rows. A settings component renders rows only.
 resolution, sun effects, shadows, clouds, ground detail and model detail. Each row writes the
 settings store; `SettingsBinder` carries it into the game.
 
+**The controls list** (`controlsList.ts`) is written by hand and shown in the
+menu. It names what each key does on land and in deep water. Add a key there
+when you add one to the game.
+
 ## Who reaches what
 
 The player, whenever the game is paused (the mouse is free). Commands such as

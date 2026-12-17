@@ -8,7 +8,8 @@ other folder connects one system to another.
 **Building the world** (`buildWorld.ts`, called once from `main.ts`).
 
 1. `buildLand` makes the island, the player, the sky and the light. The saved
-   clock is restored here, before anything reads the date.
+   clock is restored here, before anything reads the date. The underwater
+   view is hooked to the view's draw here too; it needs no step.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
    chimney, the lanterns, and the barrels.
 3. The woods, stones, streaming by distance and the world's edge are made.

@@ -11,6 +11,7 @@ import { Sky } from "../world/sky/Sky";
 import { Terrain } from "../world/terrain/Terrain";
 import { terrainSoil } from "../world/terrain/terrainSoil";
 import { WinterGround } from "../world/weather/snow/WinterGround";
+import { UnderwaterFog } from "../world/UnderwaterFog";
 
 export type Land = ReturnType<typeof buildLand>;
 
@@ -34,6 +35,8 @@ export function buildLand(scene: Scene, canvas: HTMLCanvasElement) {
   const grass = new Meadow(scene, terrainSoil(terrain));
   const player = attachPlayer(scene, canvas, miniMap, winterGround);
   const { bean, camera } = player.controller;
+  // Murky water round the eye once it is under. Hooked to the view's draw, so it needs no step.
+  new UnderwaterFog(scene, winterGround);
   sunAndMoon.addShadowCaster(bean);
   sunAndMoon.setShadowFocus(bean.position);
   // Only what is registered flattens the grass. The ground never does.

@@ -14,7 +14,7 @@ export const GRID_SPACING = 4;
 /** The grid runs this far from the middle of the map in every direction. */
 export const GRID_HALF_EXTENT = 1536;
 
-/** Deepest water a player can walk through. Past this it stops them. */
+/** Deepest water a player wades through. Past this they swim (`src/player/Swimming.ts`). */
 export const MAX_WADE_DEPTH = 1.2;
 /**
  * How far the shallow shelf runs out from the beach before the seabed drops.
