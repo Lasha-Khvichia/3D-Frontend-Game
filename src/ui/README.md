@@ -1,0 +1,25 @@
+# src/ui
+
+The React overlay over the game: the pause menu, the stats panel, the bar and
+bag, the world map, prompts and notices.
+
+## Main flows
+
+**The game and React meet in one place, `bridge.ts`.** The game publishes
+stats; React sends commands. React state is never written at frame rate.
+
+**The pause menu** is a drawer with two levels: four section names, then one
+section's rows. A settings component renders rows only.
+
+**Graphics** (`GraphicsSettings.tsx`): Quality preset, render resolution, auto
+resolution, sun effects, shadows, clouds and ground detail. Each row writes the
+settings store; `SettingsBinder` carries it into the game.
+
+## Who reaches what
+
+The player, whenever the game is paused (the mouse is free). Commands such as
+setting the time or the weather go through the bridge to the running game.
+
+## Start reading
+
+`mountOverlay.tsx`, `Overlay.tsx`, then `bridge.ts` and `bridgeMessages.ts`.

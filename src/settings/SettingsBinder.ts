@@ -8,6 +8,7 @@ import type { Sky } from "../world/sky/Sky";
 import type { SoundScape } from "../audio/SoundScape";
 import type { Weather } from "../world/weather/Weather";
 import type { Woodland } from "../world/trees/Woodland";
+import type { GroundDetail } from "../world/terrain/groundDetail/GroundDetail";
 import { SHADOW_RANGE } from "../world/trees/treeDetail";
 import { FAR_SHADOW_REACH } from "../world/shadows/farSunShadows";
 import { MAX_PIXEL_RATIO } from "../core/createEngine";
@@ -26,6 +27,7 @@ export type SettingsTargets = {
   readonly weather: Weather;
   readonly sound: SoundScape;
   readonly woodland: Woodland;
+  readonly groundDetail: GroundDetail;
   /** Brings everything the clock decides up to date at once: no step runs while paused. */
   readonly followClock: () => void;
 };
@@ -86,6 +88,7 @@ export class SettingsBinder {
     const far = settings.shadowQuality === "far";
     this.targets.woodland.setShadowRange(far ? FAR_SHADOW_REACH : SHADOW_RANGE);
     sky.setQuality(settings.clouds);
+    this.targets.groundDetail.setQuality(settings.groundDetail);
     dayNight.setClockFrozen(settings.clockFrozen);
   }
 }

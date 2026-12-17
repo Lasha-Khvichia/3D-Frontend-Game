@@ -47,22 +47,38 @@ export function terrainColour(
 
   if (above < -0.2) {
     colour = blend(WET_SAND, DEEP, smoothStep(0, 6, -above));
-  } else if (above < 1 + speckle * 0.3) {
+  } else if (onShore(above, speckle)) {
     colour = SAND;
   } else {
     colour = blend(GRASS, HIGH_GRASS, smoothStep(35, 80, height));
   }
 
-  const rock = smoothStep(ROCK_FROM, ROCK_TO, steepness);
-  colour = blend(colour, ROCK, rock);
+  colour = blend(colour, ROCK, rockShare(steepness));
   // The road goes on last: it is worn through whatever grew there.
-  if (road > 0) colour = blend(colour, ROAD, road * (0.85 + speckle * 0.1));
+  if (road > 0) colour = blend(colour, ROAD, roadCover(road, speckle));
 
   // No snow here: `snowGroundGlsl.ts` lays it on in the shader, because the
   // snow line comes down the slopes through the winter and these colours are
   // baked into the ground when a patch is built.
 
   out.push(colour[0], colour[1], colour[2], 1);
+}
+
+/**
+ * The three rules that split the ground into sand, meadow, rock and road.
+ * The ground's textures (`terrainSurface`) follow the same three, so a texture
+ * never disagrees with the colour it lies on.
+ */
+export function onShore(above: number, speckle: number): boolean {
+  return above < 1 + speckle * 0.3;
+}
+
+export function rockShare(steepness: number): number {
+  return smoothStep(ROCK_FROM, ROCK_TO, steepness);
+}
+
+export function roadCover(road: number, speckle: number): number {
+  return road * (0.85 + speckle * 0.1);
 }
 
 function blend(from: Rgb, to: Rgb, share: number): Rgb {

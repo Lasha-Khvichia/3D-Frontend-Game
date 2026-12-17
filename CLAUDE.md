@@ -24,7 +24,10 @@ systems-heavy game, not as one-off scenes.
 | `npm run format:check` | Prettier check                        |
 
 **There is no test runner and no ESLint.** `npm run build` plus `npm run format:check`
-is the whole automated gate. Do not invent `npm test`.
+is the whole automated gate. Do not invent `npm test`. On a Windows checkout with
+`core.autocrlf=true` every file is CRLF on disk and `format:check` flags all of
+them; the repository itself is LF. Check style with
+`npx prettier --check . --end-of-line auto` there.
 
 To verify game behaviour without a GPU, build a throwaway harness with
 `vite build --ssr` and run it in Node against Babylon's `NullEngine`. Two traps:
@@ -276,7 +279,9 @@ torus, so moving it rewrites only the blocks that entered it, and blades are
 stored block by block so every change goes to the GPU as a few short runs
 (`grassSlots.ts`). The breeze animates the **shared blade mesh**, so all
 instances move for free; per-blade wind would need a vertex shader. Grass only
-bends for meshes registered with `addPusher()`.
+bends for meshes registered with `addPusher()`. Each blade's own shade is hashed in the vertex
+shader from its root, `finalWorld[3]` (`GrassTintPlugin`): per-blade looks belong
+there, never in the instance buffer, which would mean uploads.
 
 **The mini-map is not a camera on the list.** It draws into its own texture 20
 times a second (`MiniMapPicture`) and that picture is laid into the corner of
@@ -322,6 +327,23 @@ next to `snowSurface`.
 wrong for anything hung on a hinge: frozen means the parent can turn all it
 likes and the mesh will not follow, with no error. Call `unfreezeWorldMatrix()`
 after parenting a merged mesh to something that moves.
+
+**The ground's textures are ratios, not pictures** (`src/world/terrain/groundDetail/`).
+Each texel of `ground-colour.webp` is how much lighter or darker it is than its
+surroundings, and multiplies the vertex colour, so the palette, the seasons and
+the far ground are untouched. Which of the four layers lies where comes from four
+shares per vertex (`terrainSurface`, vertex data `groundSurface`), worked out by
+the same three rules as `terrainColour` (`onShore`, `rockShare`, `roadCover`):
+change one and change the other, or a texture disagrees with its colour. The
+skirts copy the shares too. Nothing is read past `FADE_TO` (150 m). The strips are
+built in Blender by `tools/blender/build_ground_textures.py`; their layer order is
+the shares' order. **Babylon's WebGPU engine mipmaps only layer 0 of a texture
+array** — the rest stay empty and far ground draws black, with no error — so on
+WebGPU `loadGroundStrip` builds every level on the CPU and writes it over the top.
+Creating the array with `generateMipMaps: false` and a `mipLevelCount` does not
+work: WebGPU then allocates one level and rejects the uploads. Use one texture
+array per strip, never one texture per layer: the ground's material is near the
+sixteen samplers WebGL2 promises.
 
 **The island is one height function sampled once into a grid**
 (`src/world/terrain/`). Nothing reads the function after that: the mesh, the
@@ -673,6 +695,7 @@ src/scenes/    scene factories
 src/world/     grass, clock, day/night, sun and moon, shadows, the world's edge
 src/world/terrain/  the island's height grid, sea, and rivers/
 src/world/terrain/patches/  the drawn ground's levels of detail
+src/world/terrain/groundDetail/  the photographed ground textures laid over the painted colour
 src/world/sky/      the sky, the clouds, their weather and their shadows
 src/world/calendar/ the calendar, the sun's path through the year, the climate
 src/world/weather/  the weather: what each day brings, and what it does to the sky and air
@@ -692,6 +715,8 @@ src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge
 src/settings/  settings store and the binder into the game
+tools/blender/ Blender scripts that build the game's art files, run headless
+public/textures/  what those scripts build, served as files
 ```
 
 `README.md` is the deep documentation: measured costs, tuning constants, why each

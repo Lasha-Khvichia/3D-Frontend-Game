@@ -55,6 +55,7 @@ const settings = new SettingsBinder({
   weather: world.weather,
   sound: world.sound,
   woodland: world.woodland,
+  groundDetail: world.terrain.groundDetail,
   followClock: () => showWorldNow(world),
 });
 

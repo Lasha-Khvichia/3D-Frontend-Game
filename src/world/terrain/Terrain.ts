@@ -13,6 +13,7 @@ import { terrainHeightAt } from "./terrainHeight";
 import { SEA_LEVEL } from "./terrainConstants";
 import { createPatchMesh } from "./patches/createPatchMesh";
 import { TerrainDetail } from "./patches/TerrainDetail";
+import { GroundDetail } from "./groundDetail/GroundDetail";
 
 /**
  * The island: the ground, the sea around it, and the answers to "how high is
@@ -30,6 +31,8 @@ export class Terrain extends WorldEntity implements Ground {
   readonly roads: ReturnType<typeof buildRoads>;
   /** The drawn ground: built around the player, and refined as they move. */
   readonly detail: TerrainDetail;
+  /** The photographed earth, grass, sand and rock laid over the painted ground. */
+  readonly groundDetail: GroundDetail;
   private readonly sea: Mesh[];
 
   constructor(scene: Scene) {
@@ -44,6 +47,8 @@ export class Terrain extends WorldEntity implements Ground {
     this.roads = buildRoads(this.grid, (x, z) => this.waterDepthAt(x, z), this.rivers.crossings);
 
     const material = terrainMaterial(scene);
+    // Starts Off; the settings choose its quality, and that fetches the scans.
+    this.groundDetail = new GroundDetail(scene, material);
 
     const waterAt = (column: number, row: number): number =>
       Math.max(SEA_LEVEL, this.rivers.water.atSample(column, row));
@@ -87,5 +92,6 @@ export class Terrain extends WorldEntity implements Ground {
   override dispose(): void {
     for (const mesh of [...this.detail.meshes, ...this.sea]) mesh.dispose();
     this.rivers.dispose();
+    this.groundDetail.dispose();
   }
 }

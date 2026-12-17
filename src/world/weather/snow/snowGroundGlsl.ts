@@ -81,6 +81,11 @@ float snowTrodden(vec2 xz) {
     // A house or a stone keeps its colour in diffuseColor, which is multiplied
     // in after this: whiten it too, or the roof turns white and then brown again.
     diffuseColor = mix(diffuseColor, vec3(1.0), snowHere);
+#ifdef GROUNDRELIEF
+    // The ground's bumps (\`groundDetailGlsl.ts\`) show through a dusting and
+    // are buried by twenty centimetres: deep snow lies smooth over the stones.
+    normalW = normalize(mix(normalW, normalize(vNormalW), snowHere * smoothstep(0.02, 0.2, deep)));
+#endif
 #ifdef WETSURFACE
     // Snow is not wet ground: it takes over from the rain that fell before it.
     wetAmount *= 1.0 - snowHere;

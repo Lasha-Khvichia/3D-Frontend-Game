@@ -1,6 +1,8 @@
 /** Far adds cascades out to 150 m, for strong machines; no preset picks it. */
 export type ShadowQuality = "off" | "low" | "high" | "far";
 export type CloudQuality = "off" | "low" | "high";
+/** Off is the plain painted ground, Low adds the scans' colour, High their relief too. */
+export type GroundQuality = "off" | "low" | "high";
 export type QualityPreset = "low" | "medium" | "high" | "custom";
 
 export type GameSettings = {
@@ -29,6 +31,8 @@ export type GameSettings = {
   shadowQuality: ShadowQuality;
   /** Real 3D clouds. After the sun effects, the most expensive thing on screen. */
   clouds: CloudQuality;
+  /** Photographed earth, grass, sand and rock on the ground (`GroundDetail`). */
+  groundDetail: GroundQuality;
   /** Set by the presets; becomes "custom" the moment you change one by hand. */
   qualityPreset: QualityPreset;
 };
@@ -59,22 +63,49 @@ export const DEFAULT_SETTINGS: GameSettings = {
   sunEffects: true,
   shadowQuality: "high",
   clouds: "high",
+  groundDetail: "high",
   qualityPreset: "high",
 };
 
+/** Changing any of these by hand drops the preset to "custom". */
+export const GRAPHICS_KEYS = [
+  "renderScale",
+  "sunEffects",
+  "shadowQuality",
+  "clouds",
+  "groundDetail",
+] as const;
+
 /**
- * What each preset means. Choosing one writes these four values. Even the low
+ * What each preset means. Choosing one writes these values. Even the low
  * preset keeps clouds, at a quarter of the screen's resolution: a sky with
- * none reads as broken, not as fast.
+ * none reads as broken, not as fast. It keeps the ground's colour scans too,
+ * which cost one texture read a pixel on most of the ground; only their
+ * relief, a second read and the bumps, waits for High.
  */
 export const QUALITY_PRESETS: Record<
   Exclude<QualityPreset, "custom">,
-  Pick<GameSettings, "renderScale" | "sunEffects" | "shadowQuality" | "clouds">
+  Pick<GameSettings, (typeof GRAPHICS_KEYS)[number]>
 > = {
-  low: { renderScale: 0.6, sunEffects: false, shadowQuality: "off", clouds: "low" },
-  medium: { renderScale: 0.8, sunEffects: false, shadowQuality: "low", clouds: "low" },
-  high: { renderScale: 1, sunEffects: true, shadowQuality: "high", clouds: "high" },
+  low: {
+    renderScale: 0.6,
+    sunEffects: false,
+    shadowQuality: "off",
+    clouds: "low",
+    groundDetail: "low",
+  },
+  medium: {
+    renderScale: 0.8,
+    sunEffects: false,
+    shadowQuality: "low",
+    clouds: "low",
+    groundDetail: "low",
+  },
+  high: {
+    renderScale: 1,
+    sunEffects: true,
+    shadowQuality: "high",
+    clouds: "high",
+    groundDetail: "high",
+  },
 };
-
-/** Changing any of these by hand drops the preset to "custom". */
-export const GRAPHICS_KEYS = ["renderScale", "sunEffects", "shadowQuality", "clouds"] as const;

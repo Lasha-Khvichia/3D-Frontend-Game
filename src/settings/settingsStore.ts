@@ -53,12 +53,19 @@ function save(): void {
   }
 }
 
-/** Merged onto the defaults, so a saved file from an older build still loads. */
+/**
+ * Merged onto the defaults, so a saved file from an older build still loads.
+ * A graphics value newer than the file is taken from the file's preset, not
+ * from the defaults: a player on Low must not wake up with a High setting.
+ */
 function loadSaved(): GameSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<GameSettings>) };
+    const saved = JSON.parse(raw) as Partial<GameSettings>;
+    const preset = saved.qualityPreset ?? DEFAULT_SETTINGS.qualityPreset;
+    const fromPreset = preset === "custom" ? {} : QUALITY_PRESETS[preset];
+    return { ...DEFAULT_SETTINGS, ...fromPreset, ...saved };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

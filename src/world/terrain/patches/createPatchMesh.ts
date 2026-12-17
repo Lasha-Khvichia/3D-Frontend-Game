@@ -4,6 +4,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { HeightGrid } from "../HeightGrid";
 import { roadShareAt } from "../../roads/roadField";
 import { terrainColour } from "../terrainColour";
+import { SURFACE_KIND, terrainSurface } from "../groundDetail/terrainSurface";
 import { GRID_SPACING } from "../terrainConstants";
 import { addPatchSkirts } from "./addPatchSkirts";
 import { PATCH_CELLS } from "./patchSizes";
@@ -34,6 +35,7 @@ export function createPatchMesh(
   const positions: number[] = [];
   const normals: number[] = [];
   const colours: number[] = [];
+  const surfaces: number[] = [];
   const indices: number[] = [];
   const { column: firstColumn, row: firstRow, step } = patch;
   const rise = (from: number, to: number, cells: number): number =>
@@ -58,7 +60,9 @@ export function createPatchMesh(
       // A cheap, fixed speckle from the position, so the sand line wanders.
       const speckle = Math.sin(c * 12.9898 + r * 78.233) * 0.5 + Math.sin(c * 3.1 - r * 2.3) * 0.5;
       const road = roadShareAt(grid.xOf(c), grid.zOf(r));
-      terrainColour(height, waterAt(c, r), steepness, speckle, road, colours);
+      const water = waterAt(c, r);
+      terrainColour(height, water, steepness, speckle, road, colours);
+      terrainSurface(height - water, steepness, speckle, road, surfaces);
     }
   }
 
@@ -74,7 +78,7 @@ export function createPatchMesh(
       indices.push(corner, side, diagonal, corner, diagonal, above);
     }
   }
-  addPatchSkirts({ positions, normals, colours, indices }, patch.skirt);
+  addPatchSkirts({ positions, normals, colours, surfaces, indices }, patch.skirt);
 
   const mesh = new Mesh(`terrain-${patch.level}-${firstColumn}-${firstRow}`, scene);
   const data = new VertexData();
@@ -83,6 +87,8 @@ export function createPatchMesh(
   data.colors = colours;
   data.indices = indices;
   data.applyToMesh(mesh);
+  // Which ground texture lies where: meadow, road, sand, rock (`GroundDetailPlugin`).
+  mesh.setVerticesData(SURFACE_KIND, surfaces, false, 4);
   mesh.isPickable = false;
   mesh.checkCollisions = false;
   mesh.receiveShadows = true;

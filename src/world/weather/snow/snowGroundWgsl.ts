@@ -58,6 +58,9 @@ fn snowTrodden(xz: vec2f) -> f32 {
     snowHere *= 1.0 - 0.1 * trodden;
     baseColor = vec4f(mix(baseColor.rgb, ${SNOW_COLOUR} * (1.0 - ${f(0.3)} * trodden), snowHere), baseColor.a);
     diffuseColor = mix(diffuseColor, vec3f(1.0), snowHere);
+#ifdef GROUNDRELIEF
+    normalW = normalize(mix(normalW, normalize(fragmentInputs.vNormalW), snowHere * smoothstep(0.02, 0.2, deep)));
+#endif
 #ifdef WETSURFACE
     wetAmount *= 1.0 - snowHere;
     wetPuddle *= 1.0 - snowHere;

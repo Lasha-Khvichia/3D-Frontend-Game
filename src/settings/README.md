@@ -1,0 +1,35 @@
+# src/settings
+
+The player's settings and the game's save. Settings are written only by the
+menu and read only by the game.
+
+## Main flows
+
+**Changing a setting.**
+
+1. A menu row calls `updateSettings` or `applyQualityPreset` (`settingsStore.ts`).
+2. The store saves to `localStorage` and tells its listeners.
+3. `SettingsBinder` pushes every value into the running game: camera, sound,
+   render distance, resolution, shadows, clouds, ground detail.
+4. Nothing in the game writes back.
+
+**Presets.** Low, Medium and High each write a fixed set of graphics values
+(`QUALITY_PRESETS` in `gameSettings.ts`). Changing one of those values by hand
+makes the preset "custom".
+
+**Loading.** A saved file is merged onto the defaults. A graphics value the
+file does not have yet is taken from the file's preset, so a player on Low
+never gets a new value at High.
+
+**The save** (`saveStore.ts`) is a separate channel: the clock, a held weather
+and where the player stands. Everything else is a function of the date.
+
+## Who reaches what
+
+Only the player, through the pause menu's sections. The game reads the store
+but never changes it.
+
+## Start reading
+
+`gameSettings.ts` (what exists and the presets), then `settingsStore.ts`, then
+`SettingsBinder.ts`.

@@ -1,6 +1,7 @@
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { wetSurface } from "./weather/wet/WetGroundPlugin";
+import { grassTint } from "./GrassTintPlugin";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
@@ -49,6 +50,8 @@ export function createGrassBlade(scene: Scene): Mesh {
   data.applyToMesh(mesh, true);
 
   const material = new StandardMaterial("grass-material", scene);
+  // Every blade its own shade, hashed from where it stands.
+  grassTint(material);
   // Wet grass darkens too, though it sheds most of the rain and holds no puddles.
   wetSurface(material, false);
   material.diffuseColor = Color3.White();

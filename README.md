@@ -80,28 +80,31 @@ check, must stop the same way.
 There is no pause in the orbit view (`C`), because the mouse is free there by
 design.
 
-| Setting              | Effect                                                                      |
-| -------------------- | --------------------------------------------------------------------------- |
-| Field of view        | 55 to 100 degrees, vertical                                                 |
-| Mouse sensitivity    | 0.25x to 3x                                                                 |
-| Head bob             | 0 to 100 percent of the bounce                                              |
-| Sound volume         | 0 to 100 percent, 70 by default: every sound together                       |
-| Invert vertical look | flips the mouse                                                             |
-| Date                 | jump to any day of the year; the hour stays                                 |
-| Weather              | for testing: Auto, or hold any kind of weather; a held kind is saved        |
-| Time of day          | jump the clock, or freeze it                                                |
-| Travel speed         | 1x to 8x walking and running                                                |
-| Render distance      | 300 m to 1200 m: where the fog closes in, and past which nothing is built   |
-| Quality              | low / medium / high, sets the four below                                    |
-| Render resolution    | 50 to 100 percent. **50% draws a quarter of the pixels**                    |
-| Auto resolution      | on: drops to as low as 70% of that while frames run slower than 60 a second |
-| Sun rays and glare   | the most expensive thing on screen                                          |
-| Shadows              | off / low / high / far: far reaches 150 m, softer, at about twice the cost  |
-| Clouds               | off / low / high: real 3D clouds, traced at a quarter or half resolution    |
+| Setting              | Effect                                                                       |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Field of view        | 55 to 100 degrees, vertical                                                  |
+| Mouse sensitivity    | 0.25x to 3x                                                                  |
+| Head bob             | 0 to 100 percent of the bounce                                               |
+| Sound volume         | 0 to 100 percent, 70 by default: every sound together                        |
+| Invert vertical look | flips the mouse                                                              |
+| Date                 | jump to any day of the year; the hour stays                                  |
+| Weather              | for testing: Auto, or hold any kind of weather; a held kind is saved         |
+| Time of day          | jump the clock, or freeze it                                                 |
+| Travel speed         | 1x to 8x walking and running                                                 |
+| Render distance      | 300 m to 1200 m: where the fog closes in, and past which nothing is built    |
+| Quality              | low / medium / high, sets the five below                                     |
+| Render resolution    | 50 to 100 percent. **50% draws a quarter of the pixels**                     |
+| Auto resolution      | on: drops to as low as 70% of that while frames run slower than 60 a second  |
+| Sun rays and glare   | the most expensive thing on screen                                           |
+| Shadows              | off / low / high / far: far reaches 150 m, softer, at about twice the cost   |
+| Clouds               | off / low / high: real 3D clouds, traced at a quarter or half resolution     |
+| Ground detail        | off / low / high: photographed earth, grass, sand and rock, then their bumps |
 
 Settings persist in `localStorage` and are merged onto the defaults on load, so
-a save from an older build still works. Changing any graphics value by hand
-drops the preset to "custom".
+a save from an older build still works. A graphics value newer than the save is
+taken from the save's preset, not the defaults, so a player on Low never wakes
+up with a High setting. Changing any graphics value by hand drops the preset
+to "custom".
 
 The store is one-way: the menu writes, the game reads, nothing writes back.
 
@@ -1289,7 +1292,48 @@ Colour is per vertex on one material: seabed, sand, meadow, upland, snow by
 height, and rock wherever it is steeper than about 38 degrees. Snow thins on
 steep faces but does not vanish from them — seen from a valley a mountain is
 almost all steep face, and snow only on its ledges read as no snow at all.
-It is plain on purpose; weather will own it later.
+
+### Ground textures
+
+Within 150 m the ground is photographed, not painted
+(`src/world/terrain/groundDetail/`). Four CC0 scans from Poly Haven — short
+grass on soil, a stony dirt track, sand, a rock face — are prepared in Blender
+by `tools/blender/build_ground_textures.py` into two strips, one square per
+surface: colour (1.8 MB) and relief (1.8 MB), WebP.
+
+- **The colour is a ratio, not a picture.** Each texel says how much lighter
+  or darker it is than its surroundings, and that multiplies the vertex colour.
+  The island's palette never changes, the seasons and the snow still own it,
+  and a far texel averages to exactly 1: the far ground is the colour it was.
+- **Which surface lies where follows the colour's own rules.** Every vertex
+  carries four shares — meadow, road, sand, rock — from the same shore line,
+  steepness and road cover that paint it (`terrainSurface`, `terrainColour`).
+- **On High, the higher texel wins where surfaces meet**: sand fills the
+  cracks in rock and grass grows out of the low places in a road, instead of
+  the two fading through each other. The scans' bumps tilt the light, and snow
+  deeper than 20 cm buries them.
+- **Past 150 m nothing is read.** Seen from a valley, a 7 m tile of rock is a
+  few texels, and a mountainside of them is a regular grid. The detail fades
+  out from 50 m, and the far ground costs nothing.
+- **One texture array per strip**, so the ground's material takes two samplers,
+  not eight; WebGL2 promises sixteen and the shadows, clouds and shade hold most.
+
+**Babylon's WebGPU engine mipmaps only the first layer of a texture array.**
+The rest were left empty, and every far surface but the meadow drew black.
+On WebGPU the levels are built on the CPU (`halveLayers`) and written over the
+top; WebGL builds all layers itself.
+
+The strips are fetched only when a quality needs them, and the ground is drawn
+plain until they arrive, so nothing waits for them. Babylon keeps drawing the
+old shader while the new one compiles, so the ground never blinks out.
+
+### Grass blades each have their own shade
+
+`GrassTintPlugin` hashes a shade from where each blade's root stands, in the
+vertex shader: lighter and darker blades, one in seven dry and straw-coloured,
+and patches some thirty metres across that run lusher or drier. It is worked
+out from the instance's own place, so it costs no upload and a blade keeps its
+shade as the patch moves with the player.
 
 ## Render distance and streaming
 
@@ -1365,6 +1409,21 @@ After, by view: 639 draw calls looking at the sun with every effect running,
 
 JavaScript allocation stayed at about 0.2 MB a second, so garbage collection
 was never a stutter source.
+
+Ground textures, measured on a real GPU at 2560 x 1440, WebGPU, headless Chrome
+with vsync off, looking down at the village meadow (most of the screen
+textured), two runs each:
+
+| Ground detail | Frame         |
+| ------------- | ------------- |
+| Off           | 5.55, 5.30 ms |
+| Low           | 5.42, 5.12 ms |
+| High          | 5.50, 5.37 ms |
+
+The difference is inside the noise on that card. A weaker one will pay more:
+High reads two textures a pixel where one surface lies, up to eight where four
+meet, and nothing past 150 m. The textures hold 43 MB of video memory on High,
+21 MB on Low, none on Off.
 
 ### Smooth between steps
 

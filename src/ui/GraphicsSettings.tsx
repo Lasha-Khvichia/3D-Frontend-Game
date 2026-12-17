@@ -1,6 +1,7 @@
 import {
   SETTINGS_LIMITS,
   type CloudQuality,
+  type GroundQuality,
   type QualityPreset,
   type ShadowQuality,
 } from "../settings/gameSettings";
@@ -17,14 +18,14 @@ const PRESETS: readonly { value: QualityPreset; label: string }[] = [
   { value: "custom", label: "Custom" },
 ];
 
-/** Off, low and high for clouds; shadows add Far, which reaches 150 m. */
-const CLOUD_LEVELS: readonly { value: CloudQuality; label: string }[] = [
+/** Off, low and high for clouds and the ground; shadows add Far, which reaches 150 m. */
+const LEVELS: readonly { value: CloudQuality & GroundQuality; label: string }[] = [
   { value: "off", label: "Off" },
   { value: "low", label: "Low" },
   { value: "high", label: "High" },
 ];
 const SHADOW_LEVELS: readonly { value: ShadowQuality; label: string }[] = [
-  ...CLOUD_LEVELS,
+  ...LEVELS,
   { value: "far", label: "Far" },
 ];
 
@@ -65,8 +66,14 @@ export function GraphicsSettings() {
       <ChoiceRow
         label="Clouds"
         value={settings.clouds}
-        choices={CLOUD_LEVELS}
+        choices={LEVELS}
         onChange={(clouds) => updateSettings({ clouds })}
+      />
+      <ChoiceRow
+        label="Ground detail"
+        value={settings.groundDetail}
+        choices={LEVELS}
+        onChange={(groundDetail) => updateSettings({ groundDetail })}
       />
     </>
   );

@@ -4,6 +4,8 @@ type PatchArrays = {
   readonly positions: number[];
   readonly normals: number[];
   readonly colours: number[];
+  /** Four shares a vertex, meadow, road, sand, rock (`terrainSurface`). */
+  readonly surfaces: number[];
   readonly indices: number[];
 };
 
@@ -11,8 +13,9 @@ type PatchArrays = {
  * Hangs a strip straight down from each edge of a patch, so the slit between
  * two patches at different levels shows the strip rather than the sky.
  *
- * Each strip vertex copies the edge vertex above it — colour and normal too —
- * so what shows through a slit is lit and painted like the ground beside it.
+ * Each strip vertex copies the edge vertex above it — colour, normal and
+ * texture shares too — so what shows through a slit is lit and painted like
+ * the ground beside it.
  * Strips face outward only: a slit is only ever looked into from the side the
  * lower patch is on, which is outside the patch whose strip covers it.
  *
@@ -51,7 +54,7 @@ export function addPatchSkirts(arrays: PatchArrays, depth: number): void {
 }
 
 function copyBelow(arrays: PatchArrays, vertex: number, depth: number): void {
-  const { positions, normals, colours } = arrays;
+  const { positions, normals, colours, surfaces } = arrays;
   positions.push(
     positions[vertex * 3]!,
     positions[vertex * 3 + 1]! - depth,
@@ -63,5 +66,11 @@ function copyBelow(arrays: PatchArrays, vertex: number, depth: number): void {
     colours[vertex * 4 + 1]!,
     colours[vertex * 4 + 2]!,
     colours[vertex * 4 + 3]!,
+  );
+  surfaces.push(
+    surfaces[vertex * 4]!,
+    surfaces[vertex * 4 + 1]!,
+    surfaces[vertex * 4 + 2]!,
+    surfaces[vertex * 4 + 3]!,
   );
 }
