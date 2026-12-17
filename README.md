@@ -2895,6 +2895,32 @@ draws only that house — walls, roof, door, shutters, hearth — and the player
 Inside the hall that is 114 more draw calls (6 × 19); outside every house it
 is none. From outside, the walls hide the room anyway.
 
+**The light's `shadowEnabled` stays on for the whole game; only the map's
+drawing stops and starts.** Outside, the map's list is emptied and it is drawn
+once (`REFRESHRATE_RENDER_ONCE`), which clears it: no shadow lands anywhere,
+and nothing is drawn after that. Inside, it is redrawn every frame. While the
+game loads it is drawn once with the first house, so the pipelines that draw
+casters into it are built then too.
+
+Switching `shadowEnabled` instead gave every material the firelight reaches a
+new shader the moment the player stepped through a door. The browser builds
+each new pipeline on its graphics thread, one at a time, with Windows' shader
+compiler: 86 to 270 ms each, and the game waits. Measured at 2560 by 1440 on
+WebGPU, with the browser's shader disk cache off:
+
+| Walking into the weavers' house | Worst frame | Time frozen | New pipelines |
+| ------------------------------- | ----------- | ----------- | ------------- |
+| Shadow switched on at the door  | 1,779 ms    | 3,538 ms    | 24            |
+| Shadow on from the start        | 46 ms       | 46 ms       | 2             |
+
+The cost moved to loading, behind the "click to play" screen: 57 pipelines
+instead of 55. Outside, the extra shadow lookup on every lit pixel measured
+nothing: the frame time did not change when the shadow was switched on and off.
+
+The sun and the moon still switch theirs at sunrise and sunset
+(`SunShadows.update`), so the first of each in a session is likely to stall
+the same way.
+
 Inside a house, its own fire is the one lit, even with a neighbour's nearer
 through the gable wall.
 

@@ -309,7 +309,14 @@ house every other lamp stops at its walls, or the rooms glow from the street.
 
 **The firelight casts shadows only inside its own house** (`FireShadows`): a
 cube map is six renders, so it runs only while the player stands in the house
-whose fire is lit, and draws only that house and the player. The sun's map is
+whose fire is lit, and draws only that house and the player. **Its
+`shadowEnabled` is never switched**; outside, the map is drawn once empty and
+left. Switching a light's `shadowEnabled` (or anything else that changes
+material defines) while playing gives every material it reaches a new shader,
+and the browser builds the pipelines one at a time on its graphics thread,
+86 to 270 ms each: the door froze the game for 3.5 s. Decide such things at
+load, and change what a map draws instead. `SunShadows` still switches the
+sun's and moon's at sunrise and sunset. The sun's map is
 redrawn every frame while on; **never every second frame** — Nick turned that
 down. Far shadows are cascades out to 150 m (`src/world/shadows/`), and trees
 cast within whatever range the level has (`Woodland.setShadowRange`).

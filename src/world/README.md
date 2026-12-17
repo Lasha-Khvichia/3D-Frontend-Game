@@ -37,6 +37,20 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
 `GrassTintPlugin` gives each blade its own shade from where it stands.
 
+**How the fire lights a room** (`fire/`). One firelight serves the whole
+village.
+
+1. Every step, `VillageFires` moves it to the hearth nearest the player, or to
+   the hearth of the house they stand in.
+2. `FireShadows` keeps the light's shadow switched on for the whole game.
+3. Outside every house, its cube map is drawn once, empty, and then left
+   alone. It casts no shadow and costs no drawing.
+4. Inside a house, the map draws that house and the player every frame.
+
+**Never switch a light's `shadowEnabled` while playing.** It gives every
+material the light reaches a new shader, and the browser builds those one at a
+time. Walking through a door froze the game for up to 3.5 s that way.
+
 ## Who reaches what
 
 - **The player** sees and walks on all of it. Ground textures and grass
