@@ -652,7 +652,12 @@ names the ground for them. Nothing plays until the player clicks or presses a
 key — browsers keep an `AudioContext` suspended until then. Every sound goes through the master gain and then the
 limiter; a sound connected straight to the destination escapes the volume
 setting and can clip. Rain, wind and leaves go through the weather bus, which
-dips under thunder: a new weather sound belongs there. Wiring is in
+dips under thunder: a new weather sound belongs there. **Sounds are balanced
+by measured loudness (LUFS), never by comparing gain or peak**: a steady hiss
+is far louder than a click of the same peak, and rain set that way hurt at 10%
+volume. A walking step is about −35 LUFS, a downpour −25, thunder at most −14;
+render a new sound in an `OfflineAudioContext`, K-weighted, and measure it
+against those before it ships. Wiring is in
 `src/game/buildSound.ts`. House creaks are heard **only inside a house's
 walls** (the footprint), not under a roof's eaves (`Shelter.covers`).
 

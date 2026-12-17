@@ -4,6 +4,11 @@ export const SPEED_OF_SOUND = 343;
 const CRACKS_WITHIN = 1500;
 /** How much the middle of the rumble is lifted, so a laptop's small speakers can play it. */
 const MIDDLE_LIFT = 10;
+/**
+ * How loud the nearest peal is: about 11 LUFS over a downpour at its height,
+ * so a strike startles without hurting. At 0.95 it was 27 over a footstep.
+ */
+const LOUDEST = 0.3;
 
 /** When a peal is heard, on the context's clock: from its first sound to its last. */
 export type Peal = { readonly start: number; readonly end: number };
@@ -28,7 +33,7 @@ export function playThunder(
 ): Peal {
   const start = context.currentTime + distance / SPEED_OF_SOUND;
   const near = Math.min(1, Math.max(0, 1 - distance / 3000));
-  const loud = 0.95 * Math.min(1, 3100 / (distance + 1000)) * (indoors ? 0.7 : 1);
+  const loud = LOUDEST * Math.min(1, 3100 / (distance + 1000)) * (indoors ? 0.7 : 1);
   const length = 2.5 + (3 * distance) / 4000 + Math.random() * 1.5;
 
   const level = context.createGain();

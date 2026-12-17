@@ -3,8 +3,13 @@ import { loopNoise, whiteNoise } from "./noiseBuffers";
 
 /** Seconds a change of rain takes to be heard, so a shower fades in rather than switching on. */
 const EASE = 0.6;
-/** How loud the heaviest rain is, out in the open. */
-const LOUDEST = 0.5;
+/**
+ * How loud the heaviest rain is, out in the open: about 10 LUFS over a
+ * walking step, as a real downpour is. Set by measured loudness, never by
+ * comparing levels — a steady hiss is far louder than a click of the same
+ * peak, and at 0.5 a downpour drowned every other sound by 27 dB.
+ */
+const LOUDEST = 0.07;
 /** Under a roof the rain is on the tiles: duller, and a little quieter. */
 const OUTDOOR_TOP = 7500;
 const INDOOR_TOP = 900;

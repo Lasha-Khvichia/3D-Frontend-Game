@@ -680,9 +680,17 @@ off mid-way carries on from there on resume. Footsteps come from the step, so
 nothing walks while paused. **A browser keeps sound off until the player
 clicks or presses a key**, so it starts at the first of either.
 
+**The mix is balanced by loudness, not by level.** Each sound is rendered
+offline and measured in LUFS, as broadcast audio is: weighted for the ear and
+averaged over time. A steady hiss is far louder to the ear than a click with
+the same peak. The rain was first set by comparing its level with the
+footsteps' peaks, and a downpour came out 27 dB over a walking step, loud
+enough to hurt at 10% volume. Now a downpour is about 10 LUFS over a step, and
+the loudest thunder about 11 over a downpour.
+
 **The last stage is a limiter** (`createLimiter.ts`): a compressor, then a soft
-ceiling. A strike 400 m away in a downpour and a gale, at full volume, peaked
-at 1.55 — 289 samples past full scale, which a browser clips as a harsh
+ceiling. Before the mix was balanced, a strike 400 m away in a downpour and a
+gale, at full volume, peaked at 1.55 — 289 samples past full scale, which a browser clips as a harsh
 crackle. The compressor alone still let 11 samples through, because a crack
 arrives faster than a compressor reacts; with the ceiling the loudest mix
 peaks at 0.95 and nothing passes. Quieter sound is left alone.
@@ -691,11 +699,12 @@ Measured by rendering each sound offline, and in the real island:
 
 | Test                                                      | Result                                                                                      |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Rain level: drizzle, rain, downpour                       | 0.073, 0.169, 0.276                                                                         |
-| Downpour indoors                                          | level 0.066, a fifth of the top end                                                         |
+| Loudness of rain: drizzle, rain, downpour, hail           | −36.6, −29.2, −25.0, −21.0 LUFS                                                             |
+| Loudness of a downpour indoors                            | −41.2 LUFS, a fifth of the top end                                                          |
+| Loudness of thunder at its height, 400 m and 2 km         | −14.2 and −13.9 LUFS                                                                        |
+| Loudness of a walking step, birds, crickets, a gale       | −34.8, −36.4, −32.3, −20.4 LUFS                                                             |
 | Wind at 2, 6, 12, 20 m/s                                  | 0, 0.016, 0.058, 0.118                                                                      |
 | Thunder 1,715 m away                                      | silent until 5.00 s, first sound at 5.01 s                                                  |
-| Thunder over storm rain, 150–2000 Hz, with the dip        | 2.4× at 1 km, 2.8× at 2.5 km, 1.9× at 4 km                                                  |
 | Birds, sunny daytime hours with any                       | all, every month; activity 0.07 in winter, 0.36 in summer                                   |
 | Birds singing in rain, over a year                        | never                                                                                       |
 | Crickets with the sun up, over a year                     | never; May to October only                                                                  |
