@@ -92,13 +92,14 @@ design.
 | Time of day          | jump the clock, or freeze it                                                 |
 | Travel speed         | 1x to 8x walking and running                                                 |
 | Render distance      | 300 m to 1200 m: where the fog closes in, and past which nothing is built    |
-| Quality              | low / medium / high, sets the five below                                     |
+| Quality              | low / medium / high, sets the six below                                      |
 | Render resolution    | 50 to 100 percent. **50% draws a quarter of the pixels**                     |
 | Auto resolution      | on: drops to as low as 70% of that while frames run slower than 60 a second  |
 | Sun rays and glare   | the most expensive thing on screen                                           |
 | Shadows              | off / low / high / far: far reaches 150 m, softer, at about twice the cost   |
 | Clouds               | off / low / high: real 3D clouds, traced at a quarter or half resolution     |
 | Ground detail        | off / low / high: photographed earth, grass, sand and rock, then their bumps |
+| Model detail         | low / medium / high: how near each Blender model swaps to a coarser version  |
 
 Settings persist in `localStorage` and are merged onto the defaults on load, so
 a save from an older build still works. A graphics value newer than the save is
@@ -1395,6 +1396,104 @@ Two traps this uncovered:
   Stones are added as they are built and taken off as they are thrown away
   (`forgetExcluded`); left on, the list would grow for as long as you played.
 
+## Models from Blender
+
+Every object made in Blender reaches the game the same way. The barrels by the
+houses are the first, and they prove the whole path.
+
+1. A script in `tools/blender/` builds the object in code, at three detail
+   levels, and bakes its textures from a CC0 scan.
+2. It exports one GLB with all three levels, compressed with meshopt
+   (`EXT_meshopt_compression`), and WebP textures, into `public/models/`.
+3. The game reads the GLB itself (`src/world/models/loadModel.ts`) and
+   decompresses it with the meshopt decoder that ships inside Babylon's
+   package. Nothing is fetched from Babylon's servers.
+4. `ModelInstances` draws every copy of the model as thin instances, one mesh
+   per level. A model costs at most one draw call per level, however many
+   copies there are.
+5. Each step every copy gets the level its distance needs. The GPU hears about
+   it only when a copy changes level.
+
+### Why not Babylon's glTF loader
+
+It works, but it adds about 270 KB, gzipped, to what every player downloads:
+1,076 KB raw to the core bundle and a 112 KB loader chunk. The game's own
+reader is about 140 lines, because it reads only what `bake_model.py` writes: no
+node transforms, no materials, no animation. It refuses anything else with an
+error rather than drawing it wrong.
+
+### Turning glTF into this game's world
+
+- **Mirror Z.** glTF is right-handed and the game is not. Mirroring also turns
+  the triangles' winding the way Babylon wants.
+- **Load textures with `invertY: false`.** glTF's texture rows run top down.
+- **The normal map needs `invertNormalMapX = true`.** Checked by the light, not
+  by eye: lit from the right, each groove's bright side must be on its left.
+
+### Detail by distance, and by setting
+
+| Level | Triangles | Drawn out to, on High |
+| ----- | --------- | --------------------- |
+| near  | 1,650     | 10 m                  |
+| mid   | 180       | 35 m                  |
+| far   | 38        | 150 m                 |
+
+Past 150 m a barrel is not drawn. The distances come from screen size: at
+10 m a barrel is 69 pixels tall at 1080p, and the near level's hoops are what
+the mid level lacks. At 35 m the mid level's flat sides cut 8 mm into the
+outline; the far level cuts 26 mm and stands 20 pixels tall.
+
+**Model detail** multiplies every distance: High 1, Medium 0.6, Low 0.35. On
+Low the relief texture is not used, and never downloaded. A copy keeps its
+level 10% past the line, so one standing on it does not flicker.
+
+At 8.6 m, near and mid differ in 110 pixels of the 7,440 a barrel covers,
+along the hoops and the rim. Nothing beside the barrels changes. At 35 m, mid
+and far are identical pixel for pixel.
+
+### A trap: an empty thin-instance mesh is drawn once anyway
+
+With `thinInstanceCount = 0`, Babylon treats the mesh as a normal mesh and
+draws it once, at the origin. A level nobody is near is therefore disabled,
+not emptied (`ModelInstances.redraw`).
+
+### Barrels
+
+- **Where** (`barrelPlaces.ts`): by every house, seeded from its name, so the
+  village is the same in every game. One barrel, a pair, or a barrel with
+  small kegs, in a corner of the door's wall; a third of houses get a second
+  group on a side wall. Never on the chimney's wall.
+- **Never by an opening.** A group stops 35 cm short of a door, and 15 cm short
+  of a window's open shutter. A barrel under a window gave a step up to the
+  shutter's lower edge, which held a jumping player in mid-air. A wall with no
+  room tries its other corner, then the next wall.
+- **What stops the player** is an invisible eight-sided block per barrel, one
+  merged mesh per settlement, with no material. Its back is square and reaches
+  the wall. A round back left a crease the solver pushed the player into, 17
+  cm deep into the barrel.
+- **The blocks and the grass blockers exist from the start.** The model arrives
+  after the world is built, and the game does not wait for it. If it never
+  arrives, the blocks are removed too, so nobody bumps into a barrel they
+  cannot see.
+- Snow and frost lie on their tops; the lanterns light them at night.
+
+45 barrels stand on the island, 17 of them in the village.
+
+### What the barrels cost
+
+| What                        | Cost                                                       |
+| --------------------------- | ---------------------------------------------------------- |
+| Download, files             | 109 KB: model 31 KB, colour 46 KB, relief 32 KB (Low: 77)  |
+| Download, code              | 9 KB gzipped, mostly the meshopt decoder                   |
+| Video memory                | 5.6 MB: two 512 x 1024 textures with mipmaps (Low: 2.8 MB) |
+| Draw calls a frame          | High +9, Low +4: each level drawn, in the view and shadows |
+| Triangles, from the street  | High about 7,500, Medium about 2,200                       |
+| Frame time, WebGPU at 1080p | 9.42 ms without, 9.33 ms with: inside the noise            |
+| Frame time, WebGL2 at 1080p | 14.53 ms without, 14.35 ms with: inside the noise          |
+
+Frame times are four alternating rounds each. Draw calls were measured with
+the first layout of 65 barrels, so they are an upper bound for 45.
+
 ## Frame rate
 
 The target is **60 frames a second: 16.7 ms a frame**. Faster screens still get
@@ -2569,6 +2668,17 @@ rules keep it honest:
 - **The step only happens if the place it lands can be stood on.** Without
   that, a player facing a rock face could stair-step 40 cm at a time straight
   up it and the slope limit would mean nothing.
+- **Only over something no taller than a step.** Three rays go forward at
+  step height plus 2 cm, from the middle and both sides of the body; if one
+  hits, there is no step. "Can be stood on" was not enough: it says yes when
+  nothing is under the body's middle, and the round body always gets a little
+  further from 0.4 m up. So a sprint into a 0.9 m barrel stair-stepped onto
+  its top. Before this rule, walking and sprinting climbed 1.05 m to 1.2 m;
+  now 0.9 m and taller stop the player.
+
+Between 0.45 m and 0.75 m the player still walks up, before and after that
+rule. That is the solver itself: the body is round at the bottom, and the
+solver slides it up and over a low edge. It is not the step.
 
 ### Standing still means standing still
 
@@ -2581,6 +2691,26 @@ So when the floor stopped the fall and the player asked for no horizontal
 movement, `PlayerController` puts x and z back where they were. Nothing asked
 for that movement. Walking up or down a slope is untouched, because that
 movement was asked for.
+
+### A wall is not a floor
+
+**Jumping at any wall with W held left the player hanging in mid-air**, about
+1.05 m up, for as long as W stayed down. Every house wall did it.
+
+The cause is in Babylon's solver. After sliding along a face, it throws away
+whatever is left of the move once it is under 1 cm (`CollisionsEpsilon * 10`,
+in the ellipsoid's units). At the top of a jump a step's fall is under 1 cm.
+Pushed into a wall, the fall was thrown away, `PlayerController` read "the
+floor stopped the fall", and `isStandable` agreed because nothing was under
+the body. The player was standing. Each later step's fall was again under 1 cm.
+
+`fallPastWalls` asks the solver again, straight down, for the part of the fall
+that did not happen. A vertical move along a wall is never stopped by it; a
+floor still stops it. It runs only when the fall came up short, the player
+also moved sideways, and they did not rise. A player who rose was carried up
+a slope, and dropping them again slid them back down it: the first version
+did that, and walking up a roof was 11% slower. Measured on a 37-degree slope,
+walking up, standing and walking down now match the old code to 2 cm.
 
 ## Parkour
 
@@ -2627,8 +2757,18 @@ the floor inside. Demanding standing room refused every one of them.
 Doors are refused, correctly — a doorway reaches the floor, so there is no ledge
 to take hold of. You walk through.
 
-**Nothing else in the village is climbable**: house walls are 2.4 m to 3.4 m,
-which is over the limit by design.
+**House walls are not climbable**: they are 2.4 m to 3.4 m, which is over the
+limit by design.
+
+**A barrel standing free is vaulted.** A barrel against a wall is not: there is
+no room past it. Space is then an ordinary jump, which is high enough to land
+on the barrel's top.
+
+**There must be room past the ledge** (`findLedge`). One more ray goes forward
+from 10 cm above the top, as far as the landing ray reaches plus the body's
+radius. If it hits, there is no climb. The climb moves the player without the
+solver, so before this rule a jump at a barrel by a wall carried the player
+into the wall, and from there into the house.
 
 ### The climb
 
@@ -2880,8 +3020,14 @@ The map's pixel size lives in `MINI_MAP_SIZE_CSS` and must match
 
 All CC0, public domain, no attribution required. Credited anyway.
 
-Nothing is downloaded today. Everything on screen is built in code: the ground,
-the grass, the sky, the sun and the moon.
+Most of what is on screen is built in code: the grass, the sky, the sun and
+the moon, the houses and the trees. What is downloaded is made by the Blender
+scripts in `tools/blender/` from Poly Haven scans:
+
+| Files                    | Made from                                                          |
+| ------------------------ | ------------------------------------------------------------------ |
+| `public/textures/ground` | `sparse_grass`, `rocky_trail_02`, `sand_01`, `rock_face_03`        |
+| `public/models/barrel*`  | `oak_veneer_01`, the oak of the staves and heads; the rest is code |
 
 Two sources were tried and dropped, worth knowing before reaching for either
 again. **Poly Haven has no buildings**, and its trees are film assets:
@@ -2904,9 +3050,13 @@ src/world/terrain/   the island, its height grid, the sea, and rivers/
 src/world/terrain/patches/  the ground's levels of detail, built round the player
 src/world/sky/       the sky, the clouds, their weather and their shadows
 src/world/rocks/     loose stones
+src/world/models/    models made in Blender: the GLB reader, levels, thin instances
+src/world/barrels/   the barrels by the houses
 src/player/    the bean, its camera, controls, collisions, footing on the ground
 src/minimap/   the top-down camera and its overlay decorations
 src/systems/   gameplay systems (empty)
 src/ui/        React overlay + the bridge
 src/assets/    glTF / KTX2 assets (empty)
+tools/blender/ the Blender scripts that make the downloaded art
+public/        what those scripts made: ground textures, models
 ```

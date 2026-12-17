@@ -5,6 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { createPlayerBean, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT } from "./createPlayerBean";
 import { VIEW_DISTANCE_METRES } from "../world/distanceFog";
 import { ClimbMove } from "./ClimbMove";
+import { fallPastWalls } from "./fallPastWalls";
 import { findLedge } from "./findLedge";
 import type { PlayerInput } from "./PlayerInput";
 import { isStandable } from "./standableGround";
@@ -289,8 +290,8 @@ export class PlayerController {
     this.bean.moveWithCollisions(this.displacement);
 
     // Falling freely, the actual drop equals the intended one. Anything less
-    // means the floor got in the way.
-    const actualDrop = this.bean.position.y - beforeY;
+    // means the floor got in the way, once a wall has been ruled out.
+    const actualDrop = fallPastWalls(this.bean, this.displacement, beforeY);
     let floorStoppedTheFall =
       this.verticalSpeed < 0 && actualDrop > this.displacement.y + GROUND_EPSILON;
 
@@ -303,7 +304,7 @@ export class PlayerController {
       // A step is only taken onto something that can be stood on. Without
       // that, a player facing a rock face could stair-step 40 cm at a time
       // straight up it, and the slope limit would mean nothing.
-      if (stepOver(this.bean, this.wasAt, this.displacement, gotThisFar)) {
+      if (stepOver(this.scene, this.bean, this.wasAt, this.displacement, gotThisFar)) {
         if (isStandable(this.scene, this.bean)) floorStoppedTheFall = true;
         else this.bean.position.copyFrom(stoppedAt);
       }

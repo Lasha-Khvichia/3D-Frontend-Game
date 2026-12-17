@@ -10,7 +10,7 @@ menu and read only by the game.
 1. A menu row calls `updateSettings` or `applyQualityPreset` (`settingsStore.ts`).
 2. The store saves to `localStorage` and tells its listeners.
 3. `SettingsBinder` pushes every value into the running game: camera, sound,
-   render distance, resolution, shadows, clouds, ground detail.
+   render distance, resolution, shadows, clouds, ground detail, model detail.
 4. Nothing in the game writes back.
 
 **Presets.** Low, Medium and High each write a fixed set of graphics values

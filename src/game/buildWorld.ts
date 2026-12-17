@@ -33,7 +33,7 @@ export function buildWorld(scene: Scene, canvas: HTMLCanvasElement) {
   const land = buildLand(scene, canvas);
   const { terrain, dayNight, godRays, grass, player, sky } = land;
   const village = buildVillage(scene, land);
-  const { houses, openings, fires, lanterns } = village;
+  const { houses, openings, fires, lanterns, barrels } = village;
 
   const wind = new TreeWind(scene.getEngine());
   const woodland = new Woodland(scene, wind, dayNight.sunAndMoon, terrain);
@@ -43,7 +43,7 @@ export function buildWorld(scene: Scene, canvas: HTMLCanvasElement) {
   // Lanterns go with their settlement: glass as far as the houses, iron as far as the trim.
   const houseGroups = houseDistanceGroups(houses, openings.doors, openings.windows, fires.hearths);
   houseGroups.bodies.push(...lanterns.groups.bodies);
-  houseGroups.details.push(...lanterns.groups.details);
+  houseGroups.details.push(...lanterns.groups.details, ...barrels.groups);
   // The cobbled street goes with the village it paves.
   houseGroups.bodies.push({ x: -3, z: 30, radius: 60, nodes: [village.cobbles.mesh] });
   const trees = woodland.trees.map(treeDistanceGroup);
@@ -54,8 +54,8 @@ export function buildWorld(scene: Scene, canvas: HTMLCanvasElement) {
   // Wade too far out to sea and you are put back on the beach.
   const worldEdge = new WorldEdge(terrain);
 
-  // Grass keeps out of every stone, trunk, wall and road, shortening beside them.
-  const blockers = blockGrass(houses, woodland, boulders, lanterns);
+  // Grass keeps out of every stone, trunk, wall, barrel and road, shortening beside them.
+  const blockers = blockGrass(houses, woodland, boulders, lanterns, barrels);
   grass.setBlockers(blockers);
 
   // Breaking ground: it adds a blocker per square, so it shares that grid.

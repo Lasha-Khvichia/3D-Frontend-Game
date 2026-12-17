@@ -1,0 +1,53 @@
+# src/game
+
+Where the world is built and wired together, and the order it steps in. No
+other folder connects one system to another.
+
+## Main flows
+
+**Building the world** (`buildWorld.ts`, called once from `main.ts`).
+
+1. `buildLand` makes the island, the player, the sky and the light. The saved
+   clock is restored here, before anything reads the date.
+2. `buildVillage` makes every house, with its doors, shutters, fire and
+   chimney, the lanterns, and the barrels.
+3. The woods, stones, streaming by distance and the world's edge are made.
+   `blockGrass` gathers everything the grass must keep out of, in one go.
+   Then the farm, what the player carries, the boars, and the seasons.
+4. `buildWeather` makes the weather and hands its state to every system that
+   follows it.
+5. `buildSound` wires every sound to what it hears.
+6. All of it comes back as one flat `World`.
+
+**One step** (`stepWorld.ts`, 60 times a second, never while paused). Every
+system is called in a fixed order:
+
+1. The clock, then everything that is a function of it: the weather, the
+   forecast, wet ground, snow, the seasons, lightning.
+2. What the player does: the items in hand, working the ground, fights, then
+   the player's own movement and the world's edge.
+3. What follows the player: streaming by distance, the sky, the mini-map, the
+   god rays, fires, lamps, wind, trees, barrels, and last the grass.
+
+A new system is a line in its builder and a line here.
+
+**The opening frame** (`showOpeningWorld`). The game opens paused, so no step
+has run. This brings everything up to the opening moment, then draws it.
+
+**Saving** (`GameSave.ts`, `restoreSave.ts`). The clock, a held weather, the
+player's place, broken ground and dead boars, every 20 real seconds and when
+the page closes.
+
+**Fights** (`fight.ts`): a boar's charge takes health and throws the player
+through `knockBack`; at no health the player is carried home.
+
+## Who reaches what
+
+Nothing here is reached by the player directly. `main.ts` calls `buildWorld`
+once and gives `stepWorld` to the loop. The menu reaches the world only
+through the settings store and the bridge.
+
+## Start reading
+
+`buildWorld.ts`, then `stepWorld.ts`. Each `build*.ts` is one part of the
+world; read the one for the system you are changing.

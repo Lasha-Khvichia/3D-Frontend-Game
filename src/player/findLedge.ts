@@ -74,6 +74,14 @@ export function findLedge(
   const ceiling = scene.pickWithRay(new Ray(above, new Vector3(0, 1, 0), HEADROOM), solid);
   const clearance = ceiling?.hit ? (ceiling.distance ?? 0) : HEADROOM;
 
+  // Room to get across the top to the landing. A climb moves the player
+  // without the solver, so a wall standing just behind the ledge — a barrel
+  // against a house — would put them inside it, and then inside the house.
+  const across = overTheEdge(0);
+  across.y = topY + 0.1;
+  const blocked = scene.pickWithRay(new Ray(across, forward, LANDING_PROBE + PLAYER_RADIUS), solid);
+  if (blocked?.hit) return null;
+
   const landFrom = overTheEdge(LANDING_PROBE);
   landFrom.y = topY + 0.2;
   // The ground is not a mesh, so no ray finds it. Whichever is higher — a mesh

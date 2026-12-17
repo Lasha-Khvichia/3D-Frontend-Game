@@ -56,6 +56,7 @@ const settings = new SettingsBinder({
   sound: world.sound,
   woodland: world.woodland,
   groundDetail: world.terrain.groundDetail,
+  barrels: world.barrels,
   followClock: () => showWorldNow(world),
 });
 

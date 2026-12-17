@@ -22,6 +22,17 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    colour. On High their bumps tilt the light too. Rain, frost and snow are
    drawn over them.
 
+**How a model made in Blender gets into the world** (`models/`, `barrels/`).
+
+1. A script in `tools/blender/` wrote one GLB with every detail level, and its
+   textures, into `public/models/`.
+2. The system that uses it (`Barrels`) builds its colliders and grass blockers
+   at once, then asks `loadModel` for the GLB. The game does not wait.
+3. `loadModel` reads and decompresses the GLB, and turns it to the game's
+   axes. `ModelInstances` makes one thin-instance mesh per level.
+4. Every step, each copy gets the level its distance needs. The Model detail
+   setting moves those distances nearer.
+
 **How grass is drawn.** Two patches of thin-instanced blades follow the
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
 `GrassTintPlugin` gives each blade its own shade from where it stands.
@@ -30,13 +41,18 @@ player (`Meadow`, `GrassField`). The season colours the shared blade, and
 
 - **The player** sees and walks on all of it. Ground textures and grass
   shading need no input.
-- **The Graphics menu** sets Ground detail (Off, Low, High), together with
-  shadows, clouds and sun effects, through the settings store.
+- **The Graphics menu** sets Ground detail (Off, Low, High) and Model detail
+  (Low, Medium, High), together with shadows, clouds and sun effects, through
+  the settings store.
+- **The player bumps into barrels** and can stand on them; nothing else
+  changes them.
 
 ## Start reading
 
 - Ground: `terrain/Terrain.ts`, then `terrain/groundDetail/GroundDetail.ts`.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
 - Weather: `weather/Weather.ts`.
+- Models: `barrels/Barrels.ts`, then `models/loadModel.ts` and
+  `models/ModelInstances.ts`.
 
 The root `README.md` explains each system in depth, with measured costs.

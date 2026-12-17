@@ -3,6 +3,8 @@ export type ShadowQuality = "off" | "low" | "high" | "far";
 export type CloudQuality = "off" | "low" | "high";
 /** Off is the plain painted ground, Low adds the scans' colour, High their relief too. */
 export type GroundQuality = "off" | "low" | "high";
+/** How near a model must be before its finer detail levels are drawn (`MODEL_REACH`). */
+export type ModelQuality = "low" | "medium" | "high";
 export type QualityPreset = "low" | "medium" | "high" | "custom";
 
 export type GameSettings = {
@@ -33,6 +35,8 @@ export type GameSettings = {
   clouds: CloudQuality;
   /** Photographed earth, grass, sand and rock on the ground (`GroundDetail`). */
   groundDetail: GroundQuality;
+  /** Polygons in the models made in Blender, and how far off they are drawn. */
+  modelDetail: ModelQuality;
   /** Set by the presets; becomes "custom" the moment you change one by hand. */
   qualityPreset: QualityPreset;
 };
@@ -64,6 +68,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   shadowQuality: "high",
   clouds: "high",
   groundDetail: "high",
+  modelDetail: "high",
   qualityPreset: "high",
 };
 
@@ -74,6 +79,7 @@ export const GRAPHICS_KEYS = [
   "shadowQuality",
   "clouds",
   "groundDetail",
+  "modelDetail",
 ] as const;
 
 /**
@@ -93,6 +99,7 @@ export const QUALITY_PRESETS: Record<
     shadowQuality: "off",
     clouds: "low",
     groundDetail: "low",
+    modelDetail: "low",
   },
   medium: {
     renderScale: 0.8,
@@ -100,6 +107,7 @@ export const QUALITY_PRESETS: Record<
     shadowQuality: "low",
     clouds: "low",
     groundDetail: "low",
+    modelDetail: "medium",
   },
   high: {
     renderScale: 1,
@@ -107,5 +115,6 @@ export const QUALITY_PRESETS: Record<
     shadowQuality: "high",
     clouds: "high",
     groundDetail: "high",
+    modelDetail: "high",
   },
 };

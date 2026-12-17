@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { Barrels } from "../world/barrels/Barrels";
 import { FireShadows } from "../world/fire/FireShadows";
 import { VillageFires } from "../world/fire/VillageFires";
 import { buildSettlements } from "../world/houses/buildSettlements";
@@ -63,5 +64,11 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
   const cobbles = new Cobbles(scene, (x, z) => terrain.heightAt(x, z));
   godRays.excludeFromOcclusion(cobbles.mesh);
 
-  return { houses, openings, fires, fireShadows, lanterns, nightLights, cobbles };
+  // Barrels at the houses' corners, drawn once their model has arrived.
+  const barrels = new Barrels(scene, houses, (mesh) => {
+    sunAndMoon.addShadowCaster(mesh);
+    godRays.excludeFromOcclusion(mesh);
+  });
+
+  return { houses, openings, fires, fireShadows, lanterns, nightLights, cobbles, barrels };
 }

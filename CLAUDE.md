@@ -161,6 +161,10 @@ traces small and composites at full size.
 after a change returns the first snapshot twice and reports that nothing
 happened. Read it once, after the change.
 
+**A thin-instance mesh with a count of 0 is drawn once anyway**, as a plain
+mesh at the origin: `hasThinInstances` turns false. Disable a mesh whose
+instances are all gone; never just set the count to 0 (`ModelInstances.redraw`).
+
 **Babylon winds its front faces the opposite way to the usual right-handed
 rule.** Measured against `CreateBox`: on all twelve of its triangles the cross
 product of the wound edges points _into_ the box. Hand-built geometry wound the
@@ -465,6 +469,21 @@ rests on corners rather than faces**, and slides and wedges between them.
 forward motion, so a 6 cm lip stops a sprint dead. `stepOver.ts` retries a
 blocked move from 0.4 m up, and that retry must only land somewhere
 `isStandable` agrees with, or it becomes a way to stair-step up a rock face.
+It also casts three rays forward at step height and refuses the step if one
+hits: `isStandable` says yes when nothing is under the body's middle, and the
+round body always gets a little further from 0.4 m up, so a sprint
+stair-stepped onto a 0.9 m barrel.
+
+**A wall is not a floor** (`fallPastWalls.ts`). After sliding along a face the
+solver throws away any move left under 1 cm, so near the top of a jump a fall
+into a wall "stopped", `isStandable` agreed, and the player hung on every
+house wall for as long as W was held. A fall that came up short while moving
+sideways is asked again straight down. Not when the player rose: that was a
+slope carrying them, and dropping them again slides them back down it.
+
+**A ledge needs room past it** (`findLedge`): a ray forward from just above the
+top, as far as the landing reaches; a hit means no climb. The climb moves the
+player without the solver, so a barrel against a wall vaulted them into it.
 
 **Roads are painted into the ground, not laid on it** (`src/world/roads/`):
 `buildRoads` runs inside `Terrain` — after the rivers, so the water and the
@@ -532,6 +551,22 @@ square is 1 m, so there is nothing to paint on, and no patch has to be rebuilt
 while the game runs. Adding a grass blocker while playing goes through
 `GrassBlockerGrid.add` and `Meadow.refreshArea`, never `setBlockers`, which
 rewrites all 200,000 blades.
+
+**Models made in Blender reach the game as one GLB per object**
+(`src/world/models/`): every detail level in one file, meshopt-compressed,
+written by a script in `tools/blender/` together with WebP textures in
+`public/models/`. The game reads the GLB itself (`loadModel`), not through
+Babylon's glTF loader, which would add about 270 KB gzipped; the reader
+refuses anything `bake_model.py` does not write. The meshopt decoder is
+Babylon's own copy, bundled, never fetched. glTF to the game: mirror Z,
+textures with `invertY: false`, and `invertNormalMapX = true` on the bump.
+`ModelInstances` draws a model as one thin-instance mesh per level and gives
+every copy the level its distance needs; the **Model detail** setting
+multiplies those distances (`MODEL_REACH`). A model arrives after the world is
+built: its colliders and grass blockers must exist before it, and go if it
+never arrives. **Barrels** (`src/world/barrels/`) are the first: never in
+front of a door or under a window's open shutters, and each block's back
+reaches the wall, because a gap behind a round block traps the player.
 
 **Every rock is two meshes**, built only near the player: a smooth one to look
 at, with no collision, and an invisible upright prism to bump into
@@ -709,6 +744,8 @@ src/world/weather/wet/  what the rain leaves: wet ground, puddles and their ring
 src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones, and the trail through it
 src/world/weather/storm/  lightning: when and where it strikes, the flash and the bolt
 src/world/rocks/    loose stones
+src/world/models/   models made in Blender: the GLB reader, detail levels, thin instances
+src/world/barrels/  the barrels by the houses: where they stand, their blocks, their material
 src/world/roads/    the roads between settlements, and the village's cobbles
 src/world/seasons/  the growing year: leaf colour, bare winter, falling leaves, flowers, frost
 src/world/light/    mountains shading the valleys: the worker's sweep, its texture and plugin

@@ -13,6 +13,9 @@ The game's source: a Babylon.js world with a React menu over it.
 4. `settings/SettingsBinder.ts` pushes the saved settings into the world.
    That is also what fetches the ground textures, for the chosen quality.
 5. The save is restored, and the fixed 60-step loop starts.
+6. Models made in Blender (`world/models/`) arrive a moment later, and are
+   drawn as soon as they do. Whatever stops the player or keeps the grass off
+   was built in step 3, so nothing waits for them.
 
 ## Who reaches what
 

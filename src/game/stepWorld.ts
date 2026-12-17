@@ -46,6 +46,7 @@ export function stepWorld(world: World, seconds: number): void {
   lightTheNight(world, seconds);
   world.wind.update(seconds);
   world.woodland.update(eye);
+  world.barrels.update(eye);
   grass.update(seconds, eye);
 }
 
@@ -67,6 +68,7 @@ function lightTheNight(world: World, seconds: number): void {
 export function showOpeningWorld(world: World): void {
   world.streaming.prime(world.eye);
   world.farming.prime(world.eye);
+  world.barrels.update(world.eye);
   // Drawn where they stand: the game opens paused, and no step has run yet.
   world.boars.update(0, world.player.controller.bean.position, world.dayNight.totalHours);
   world.falling.update(world.eye);

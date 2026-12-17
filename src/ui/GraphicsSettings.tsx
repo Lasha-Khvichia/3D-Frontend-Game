@@ -2,6 +2,7 @@ import {
   SETTINGS_LIMITS,
   type CloudQuality,
   type GroundQuality,
+  type ModelQuality,
   type QualityPreset,
   type ShadowQuality,
 } from "../settings/gameSettings";
@@ -11,10 +12,13 @@ import { SliderRow } from "./SliderRow";
 import { ToggleRow } from "./ToggleRow";
 import { ChoiceRow } from "./ChoiceRow";
 
-const PRESETS: readonly { value: QualityPreset; label: string }[] = [
+const MODEL_LEVELS: readonly { value: ModelQuality; label: string }[] = [
   { value: "low", label: "Low" },
   { value: "medium", label: "Medium" },
   { value: "high", label: "High" },
+];
+const PRESETS: readonly { value: QualityPreset; label: string }[] = [
+  ...MODEL_LEVELS,
   { value: "custom", label: "Custom" },
 ];
 
@@ -74,6 +78,12 @@ export function GraphicsSettings() {
         value={settings.groundDetail}
         choices={LEVELS}
         onChange={(groundDetail) => updateSettings({ groundDetail })}
+      />
+      <ChoiceRow
+        label="Model detail"
+        value={settings.modelDetail}
+        choices={MODEL_LEVELS}
+        onChange={(modelDetail) => updateSettings({ modelDetail })}
       />
     </>
   );

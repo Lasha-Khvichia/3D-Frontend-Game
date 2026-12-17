@@ -12,7 +12,7 @@ stats; React sends commands. React state is never written at frame rate.
 section's rows. A settings component renders rows only.
 
 **Graphics** (`GraphicsSettings.tsx`): Quality preset, render resolution, auto
-resolution, sun effects, shadows, clouds and ground detail. Each row writes the
+resolution, sun effects, shadows, clouds, ground detail and model detail. Each row writes the
 settings store; `SettingsBinder` carries it into the game.
 
 ## Who reaches what
