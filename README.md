@@ -3013,6 +3013,20 @@ picture, so the two always agree.
 far outside the view: the first version drew 144 to 263 draw calls per picture.
 `ViewBoxFilter` hands it only the meshes inside the map camera's box.
 
+**That list goes through `getCustomRenderList`, never `renderListPredicate`.**
+The predicate empties the target's `renderList` and fills it again, and Babylon
+watches that array: each time it goes from empty to full, every mesh in the
+scene is marked light-dirty, and every material rebuilds its settings on its
+next draw. Measured at 2560 by 1440 on WebGPU, in one tab, switching back and
+forth:
+
+| Mini-map list         | fps | Frame gap, p95 | Frame with a new map picture | Other frames |
+| --------------------- | --- | -------------- | ---------------------------- | ------------ |
+| `renderListPredicate` | 67  | 26.2 ms        | 24.2 ms                      | 11.2 ms      |
+| `getCustomRenderList` | 90  | 13.6 ms        | 12.1 ms                      | 10.3 ms      |
+
+Twenty slow frames a second was the steady stutter while playing.
+
 The map's pixel size lives in `MINI_MAP_SIZE_CSS` and must match
 `.overlay__minimap` in `overlay.css`.
 

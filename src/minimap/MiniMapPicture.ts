@@ -91,7 +91,7 @@ export class MiniMapPicture {
     }
     const target = new RenderTargetTexture("mini-map", { width: size, height: size }, this.scene);
     target.activeCamera = this.camera;
-    target.renderListPredicate = this.filter.accepts;
+    target.getCustomRenderList = this.filter.meshesInView;
     target.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
     this.scene.customRenderTargets.push(target);
     this.target = target;

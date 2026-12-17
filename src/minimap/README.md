@@ -1,0 +1,53 @@
+# src/minimap
+
+The map in the bottom-left corner: a second camera that follows the player,
+its picture, and the compass drawn over it. First person only.
+
+## Main flows
+
+**Each simulation step** (`MiniMap.update`, from `stepWorld`).
+
+1. The slide between the two poses moves on (`advanceBlend`): over the
+   shoulder by default, straight overhead while `T` is held.
+2. The camera is placed behind the player on their heading, pitched to look
+   at them (`miniMapPoses.ts`). Its yaw is the player's yaw, so the map is
+   always player-up.
+3. The compass, sun and moon markers are worked out for the next picture.
+
+**Each drawn frame** (`MiniMapPicture`).
+
+1. Before the scene draws: if 50 ms have passed, a new picture is ordered.
+   `ViewBoxFilter` takes the camera's view box, and the compass canvas is
+   repainted (`drawMiniMapDecor`).
+2. The scene draws. The picture's render target draws only the meshes
+   `ViewBoxFilter.meshesInView` returns.
+3. After the scene draws: the last picture is laid into the corner in one
+   draw.
+
+**Window resized**: the target is remade at the corner's size in real pixels
+(`miniMapCorner`).
+
+## Rules that fail silently
+
+- **Hand the target its meshes through `getCustomRenderList`, never
+  `renderListPredicate`.** The predicate empties and refills the target's
+  watched `renderList`, and Babylon then marks every mesh in the scene
+  light-dirty. Every material rebuilt its settings twenty times a second, and
+  each of those frames took 24 ms instead of 11.
+- **Give the target a list at all.** With none, it draws every enabled mesh
+  on its camera's layers, however far outside its view.
+- **The camera needs `updateUpVectorFromRotation = true`.** Straight down,
+  without it, the map drifts and flips as the player turns.
+
+## Who reaches what
+
+- **The player** sees it in first person and holds `T` for the overhead
+  pose. `C` (the orbit view) hides it: `CameraSwitcher` calls `setShown`.
+- **React** owns only the compass canvas element (`ui/MiniMap.tsx`). It
+  reaches the game through the bridge; the render loop paints it, never
+  React state.
+
+## Where to start reading
+
+`MiniMap.ts` for the poses and the step, then `MiniMapPicture.ts` for how
+the picture is drawn and laid in.

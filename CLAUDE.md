@@ -135,7 +135,12 @@ game's worst stutter. Store by blocks and send each changed block
 
 **A render target culls nothing.** A `RenderTargetTexture` with no mesh list
 draws every enabled mesh on its camera's layers, however far outside its view.
-Give it `renderListPredicate` with a frustum test (`ViewBoxFilter`).
+Give it a frustum-tested list through `getCustomRenderList` (`ViewBoxFilter`),
+**never `renderListPredicate`**: the predicate empties and refills the
+target's watched `renderList`, and Babylon marks every mesh in the scene
+light-dirty each time it goes from empty to full. With the mini-map doing that
+20 times a second, every material rebuilt its settings and those frames took
+24 ms instead of 11 — the game's steady stutter.
 
 **Ground mist finds Babylon's fog line by its exact text.** `HeightMistPlugin`
 replaces `float fog=CalcFogFactor();` (GLSL) and `var fog: f32=CalcFogFactor();`
