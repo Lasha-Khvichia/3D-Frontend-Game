@@ -26,7 +26,8 @@ stands floor to ceiling against that edge, 430 px wide, which leaves the rest
 of the screen as world you can click to resume. Behind it is a band wider than
 the drawer, leaning 20 degrees; the drawer hides what runs past its sides, so
 only the band's slanted ends show. Nothing readable leans except the four
-names.
+names. The game's name, Ember Days, heads the drawer, tucked under the band's
+slanted top, with "Paused" beneath it.
 
 Level one is those names — **Gameplay, Graphics, World, Sound** — as big
 buttons, and nothing else. Clicking one steps the four aside, then the section

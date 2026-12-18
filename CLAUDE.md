@@ -98,7 +98,10 @@ mouse. The menu is a left drawer with **two levels**: big leaning names
 (`menuSections.ts`), then one section's rows (`OpenSection`). A settings
 component renders rows only — its name and its wrapper belong to the menu. The
 leaning band behind it is wider than the drawer, which hides what runs past its
-sides; nothing readable leans except those names. **A refused lock must never be silent** — the menu stays up either way,
+sides; nothing readable leans except those names. **The game is called Ember
+Days**, written in three places: the tab title and the loading screen in
+`index.html`, and the head of the pause menu (`PauseMenu.tsx`). A rename
+changes all three. **A refused lock must never be silent** — the menu stays up either way,
 so `reportPause` publishes the browser's reason and the pause menu prints it
 under the title, above the fold. Swallowing it looks exactly like a game that
 will not start. The world map (`M`) uses the same rule — it lets go of the mouse to

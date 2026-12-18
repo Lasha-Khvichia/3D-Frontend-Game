@@ -24,7 +24,8 @@ stage for ever, like a slow load. The palette is the menus' own, repeated in the
 because it loads before any script.
 
 **The pause menu** is a drawer with two levels: the section names
-(`menuSections.ts`), then one section's rows. A settings component renders
+(`menuSections.ts`), then one section's rows. At its top stand the game's
+name, Ember Days, and "Paused" under it. A settings component renders
 rows only. A save that cannot be kept is said under the title, like a refused
 mouse (`saveRefused`).
 

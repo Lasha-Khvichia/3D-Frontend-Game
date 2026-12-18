@@ -37,6 +37,7 @@ export function PauseMenu() {
       <div className="menu__drawer">
         <div className="menu__band" aria-hidden="true" />
         <div className="menu__top">
+          <h1 className="menu__game">Ember Days</h1>
           <h2 className="menu__title">Paused</h2>
           {pointerLockRefused ? (
             <p className="menu__refused">

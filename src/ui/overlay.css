@@ -137,8 +137,10 @@
   z-index: 1;
 }
 
+/* The name starts higher than the old title did, tucked under the band's
+   slanted end, so the names below it keep their place on a short screen. */
 .menu__top {
-  padding: 124px 24px 0;
+  padding: 100px 24px 0;
 }
 
 .menu__scroll {
@@ -194,12 +196,34 @@
   }
 }
 
-.menu__title {
-  margin: 0 0 4px;
+/* The game's name, set like the loading screen's: small capitals over a
+   brass hairline. The name is also in index.html, twice: the tab and the
+   loading screen. */
+.menu__game {
+  margin: 0;
   color: var(--walnut);
-  font-size: 20px;
+  font-size: 28px;
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.menu__game::after {
+  content: "";
+  display: block;
+  width: 180px;
+  height: 1px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, var(--brass-deep), transparent);
+}
+
+.menu__title {
+  margin: 6px 0 2px;
+  color: var(--brass-deep);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
 }
 
