@@ -7,6 +7,7 @@ import { Meadow } from "../world/Meadow";
 import { SunGodRays } from "../world/SunGodRays";
 import { TerrainShadeMap } from "../world/light/TerrainShadeMap";
 import { Sky } from "../world/sky/Sky";
+import type { HeightGrid } from "../world/terrain/HeightGrid";
 import { Terrain } from "../world/terrain/Terrain";
 import { terrainSoil } from "../world/terrain/terrainSoil";
 import { WinterGround } from "../world/weather/snow/WinterGround";
@@ -18,9 +19,14 @@ export type Land = ReturnType<typeof buildLand>;
  * The island, the player standing on it, and the sky and light over both:
  * what everything else in the world is placed into.
  */
-export function buildLand(scene: Scene, canvas: HTMLCanvasElement, savedHours: number | null) {
+export function buildLand(
+  scene: Scene,
+  canvas: HTMLCanvasElement,
+  savedHours: number | null,
+  grid: HeightGrid,
+) {
   // The island first: everything after it stands on it.
-  const terrain = new Terrain(scene);
+  const terrain = new Terrain(scene, grid);
   // What the player walks on: the terrain, with ice to stand on and snow to wade through.
   const winterGround = new WinterGround(terrain);
   // Mountains shading the valleys, worked out in a worker as the sun moves.

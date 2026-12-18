@@ -70,7 +70,7 @@ export class WinterGround implements Ground {
   /** The height of ice that holds a person here, or −Infinity where the water runs open. */
   private iceSurfaceAt(x: number, z: number): number {
     if (!this.winter || this.terrain.waterDepthAt(x, z) <= 0) return -Infinity;
-    const river = this.terrain.rivers.surfaceAt(x, z);
+    const river = this.terrain.grid.riverSurfaceAt(x, z);
     if (!(river > SEA_LEVEL + ABOVE_THE_SEA)) return -Infinity;
     return this.winter.iceAt(river) >= ICE_HOLDS_A_PERSON ? river : -Infinity;
   }

@@ -383,11 +383,18 @@ work: WebGPU then allocates one level and rejects the uploads. Use one texture
 array per strip, never one texture per layer: the ground's material is near the
 sixteen samplers WebGL2 promises.
 
-**The island is one height function sampled once into a grid**
+**The island is one height function sampled into a grid**
 (`src/world/terrain/`). Nothing reads the function after that: the mesh, the
 player's feet, the grass, the trees and the stones all read `HeightGrid`, which
 splits each cell along the same diagonal the mesh does. Read the function
-instead and feet sink into hillsides or hover over them.
+instead and feet sink into hillsides or hover over them. **The grid is tiles
+of 512 m grown from a plan** (`landPlan`, `buildGroundTile`, workers in
+`buildTilesOffThread`), and nothing ever writes to it. Every change to the
+ground is a step in `shapeSample` that reads only the sample itself and the
+plan, rounded to 32 bits after each step: a pass over the whole grid, or a
+step that reads a neighbour's finished height, makes tiles disagree at their
+edges and with the plan the rivers were measured on. The tiled ground is
+bit-identical to the old single array; keep it so.
 
 **The drawn ground is not the grid.** It is a tree of patches
 (`terrain/patches/`), full detail near the player and coarser further off,
@@ -428,8 +435,10 @@ list (`SunGodRays.forgetExcluded`), which is searched for every mesh, every
 frame. A new teleport must call `WorldStreaming.prime` or it lands the player
 among stones not built yet.
 
-**Rivers are cut into the grid before any mesh is built**
-(`src/world/terrain/rivers/`), and only ever lower it. Three rules hold the
+**Rivers are planned before any ground is grown**
+(`src/world/terrain/rivers/`, `landPlan`): every hill first, then each river
+measured on the ground the rivers before it left. Each tile is grown already
+cut, and a river only ever lowers the ground. Three rules hold the
 water in its channel, and each was a visible bug without it: the level is the
 running minimum of the ground **across the whole width** (down the centre line,
 a river on a slope floats over its downhill bank); the water may fall **at most

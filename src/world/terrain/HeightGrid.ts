@@ -1,7 +1,19 @@
-import { GRID_HALF_EXTENT, GRID_SPACING } from "./terrainConstants";
+import {
+  buildGroundTile,
+  TILE_MASK,
+  TILE_SAMPLES,
+  TILE_SHIFT,
+  type GroundTile,
+} from "./buildGroundTile";
+import { GRID_SIZE, GridSurface, locate } from "./GridSurface";
+import type { LandPlan } from "./shapeGround";
+
+const LAST = GRID_SIZE - 1;
+const TILES_ACROSS = Math.ceil(GRID_SIZE / TILE_SAMPLES);
 
 /**
- * The height of the whole world, sampled once on a square grid.
+ * The height of the whole world, sampled every 4 m, and the river water
+ * standing over it.
  *
  * Everything that needs the ground reads this: the terrain mesh, the player's
  * feet, the grass, the trees. That is the point of it. Reading the height
@@ -9,86 +21,91 @@ import { GRID_HALF_EXTENT, GRID_SPACING } from "./terrainConstants";
  * drawn — the mesh is flat between its corners and the function is not — and
  * the difference shows up as feet sinking into hillsides or hovering off them.
  *
- * Heights between samples come from the same two triangles per cell that the
- * mesh draws, split along the same diagonal, so they match it exactly.
+ * Kept in tiles of 512 m, each built from the land's plan the first time
+ * anything reads it (`buildGroundTile`). Nothing is ever written to it: every
+ * change the land gets (smoothing, spring hills, river channels) is part of
+ * building a tile.
  */
-export class HeightGrid {
-  /** Samples along each side. */
-  readonly size = (GRID_HALF_EXTENT * 2) / GRID_SPACING + 1;
-  private readonly heights: Float32Array;
+export class HeightGrid extends GridSurface {
+  /** Each tile's heights, or undefined until something reads it. */
+  private readonly heights: (Float32Array | undefined)[];
+  /** Each tile's river water, or null where no river comes near. */
+  private readonly rivers: (Float32Array | null)[];
 
-  constructor(sample: (x: number, z: number) => number) {
-    this.heights = new Float32Array(this.size * this.size);
-    for (let row = 0; row < this.size; row += 1) {
-      for (let column = 0; column < this.size; column += 1) {
-        this.heights[row * this.size + column] = sample(this.xOf(column), this.zOf(row));
-      }
-    }
+  /** The springs and rivers the ground was shaped by: what the rivers' meshes are built from. */
+  constructor(readonly plan: LandPlan) {
+    super();
+    this.heights = new Array<Float32Array | undefined>(TILES_ACROSS * TILES_ACROSS).fill(undefined);
+    this.rivers = new Array<Float32Array | null>(TILES_ACROSS * TILES_ACROSS).fill(null);
   }
 
-  xOf(column: number): number {
-    return column * GRID_SPACING - GRID_HALF_EXTENT;
+  /** Tiles along each side of the grid. */
+  readonly tilesAcross = TILES_ACROSS;
+
+  /** Takes a tile built elsewhere, in a worker. A tile already built here is kept: they are identical. */
+  accept(column: number, row: number, tile: GroundTile): void {
+    const index = row * TILES_ACROSS + column;
+    if (this.heights[index] !== undefined) return;
+    this.heights[index] = tile.heights;
+    this.rivers[index] = tile.rivers;
   }
 
-  zOf(row: number): number {
-    return row * GRID_SPACING - GRID_HALF_EXTENT;
+  /** The stored sample, clamped to the edge of the grid. The hottest read in the game. */
+  override sample(column: number, row: number): number {
+    const c = column < 0 ? 0 : column > LAST ? LAST : column;
+    const r = row < 0 ? 0 : row > LAST ? LAST : row;
+    const tile = (r >> TILE_SHIFT) * TILES_ACROSS + (c >> TILE_SHIFT);
+    const heights = this.heights[tile] ?? this.build(tile);
+    return heights[((r & TILE_MASK) << TILE_SHIFT) | (c & TILE_MASK)] ?? 0;
   }
 
-  /** The stored sample, clamped to the edge of the grid. */
-  sample(column: number, row: number): number {
-    const c = Math.min(this.size - 1, Math.max(0, column));
-    const r = Math.min(this.size - 1, Math.max(0, row));
-    return this.heights[r * this.size + c] ?? 0;
-  }
-
-  /** Overwrites one sample. Used by anything that carves the ground after it is grown. */
-  setSample(column: number, row: number, height: number): void {
-    if (column < 0 || row < 0 || column >= this.size || row >= this.size) return;
-    this.heights[row * this.size + column] = height;
-  }
-
-  /** Height of the drawn surface at any point. */
-  heightAt(x: number, z: number): number {
-    const { column, row, acrossX, acrossZ } = this.locate(x, z);
-    const corner = this.sample(column, row);
-    const diagonal = this.sample(column + 1, row + 1);
-    // The cell is split corner to diagonal. Which half the point is in decides
-    // which third corner it is measured against.
-    if (acrossX >= acrossZ) {
-      const side = this.sample(column + 1, row);
-      return corner + (side - corner) * acrossX + (diagonal - side) * acrossZ;
-    }
-    const side = this.sample(column, row + 1);
-    return corner + (diagonal - side) * acrossX + (side - corner) * acrossZ;
+  /** River surface at a sample, or minus infinity where there is none, or off the grid. */
+  riverAt(column: number, row: number): number {
+    if (column < 0 || row < 0 || column > LAST || row > LAST) return -Infinity;
+    const tile = (row >> TILE_SHIFT) * TILES_ACROSS + (column >> TILE_SHIFT);
+    if (this.heights[tile] === undefined) this.build(tile);
+    const rivers = this.rivers[tile];
+    if (!rivers) return -Infinity;
+    return rivers[((row & TILE_MASK) << TILE_SHIFT) | (column & TILE_MASK)] ?? -Infinity;
   }
 
   /**
-   * The slope of the drawn surface at a point: how many metres it rises for
-   * each metre along x and along z. Constant across each triangle.
+   * The river surface at a point, blended between the samples around it that
+   * have water.
+   *
+   * Not the nearest sample. A river falls towards the sea, and stepping from
+   * one sample to the next raised the level by up to half a metre at once —
+   * which near a shallow spring pushed "how deep is it here" over the wading
+   * limit for a single step, and stopped the player dead in the middle of
+   * the stream. Samples with no water are left out of the blend rather than
+   * counted as minus infinity.
    */
-  slopeAt(x: number, z: number, out: { x: number; z: number }): void {
-    const { column, row, acrossX, acrossZ } = this.locate(x, z);
-    const corner = this.sample(column, row);
-    const diagonal = this.sample(column + 1, row + 1);
-    if (acrossX >= acrossZ) {
-      const side = this.sample(column + 1, row);
-      out.x = (side - corner) / GRID_SPACING;
-      out.z = (diagonal - side) / GRID_SPACING;
-      return;
-    }
-    const side = this.sample(column, row + 1);
-    out.x = (diagonal - side) / GRID_SPACING;
-    out.z = (side - corner) / GRID_SPACING;
+  riverSurfaceAt(x: number, z: number): number {
+    const { column, row, acrossX, acrossZ } = locate(x, z);
+    let sum = 0;
+    let weight = 0;
+    const add = (level: number, share: number): void => {
+      if (level === -Infinity) return;
+      sum += level * share;
+      weight += share;
+    };
+    add(this.riverAt(column, row), (1 - acrossX) * (1 - acrossZ));
+    add(this.riverAt(column + 1, row), acrossX * (1 - acrossZ));
+    add(this.riverAt(column, row + 1), (1 - acrossX) * acrossZ);
+    add(this.riverAt(column + 1, row + 1), acrossX * acrossZ);
+    return weight > 0 ? sum / weight : -Infinity;
   }
 
-  private locate(
-    x: number,
-    z: number,
-  ): { column: number; row: number; acrossX: number; acrossZ: number } {
-    const gridX = (x + GRID_HALF_EXTENT) / GRID_SPACING;
-    const gridZ = (z + GRID_HALF_EXTENT) / GRID_SPACING;
-    const column = Math.floor(gridX);
-    const row = Math.floor(gridZ);
-    return { column, row, acrossX: gridX - column, acrossZ: gridZ - row };
+  protected stored(column: number, row: number): number {
+    return this.sample(column, row);
+  }
+
+  /** Builds a tile on this thread: something read it before a worker had grown it. */
+  private build(tile: number): Float32Array {
+    const column = tile % TILES_ACROSS;
+    const row = Math.floor(tile / TILES_ACROSS);
+    const built = buildGroundTile(column, row, this.plan);
+    this.accept(column, row, built);
+    return built.heights;
   }
 }

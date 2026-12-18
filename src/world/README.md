@@ -13,15 +13,20 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 
 **How the ground is drawn** (`terrain/`).
 
-1. The island's height function is sampled once into a grid (`HeightGrid`).
-2. Rivers are cut in, roads are found, and both are painted into it.
-3. Patches of ground are built around the player, finer near them
+1. The springs and rivers are decided first (`terrain/landPlan.ts`): a few
+   thousand samples of ground, worked out one at a time.
+2. The height grid is grown in tiles of 512 m by up to four workers
+   (`buildHeightGrid`, `groundTile.worker.ts`). Each sample is shaped in a
+   fixed order (`shapeGround.ts`): grown from the height function, smoothed
+   on high ground, raised behind each spring, then cut by each river.
+3. Roads are found and painted into it (`roads/`).
+4. Patches of ground are built around the player, finer near them
    (`terrain/patches/`). Each vertex gets a colour (`terrainColour`) and four
    texture shares: meadow, road, sand, rock (`terrain/groundDetail/terrainSurface`).
-4. Within 150 m, `GroundDetailPlugin` lays photographed textures over that
+5. Within 150 m, `GroundDetailPlugin` lays photographed textures over that
    colour. On High their bumps tilt the light too. Rain, frost and snow are
    drawn over them.
-5. The textures are fetched and decoded in a worker
+6. The textures are fetched and decoded in a worker
    (`groundStrip.worker.ts`, `decodeGroundStrip.ts`), which on WebGPU also
    builds every smaller copy (mip level) of every layer. On the main thread
    that took 2.8 s, and the page could not draw or answer a click meanwhile.

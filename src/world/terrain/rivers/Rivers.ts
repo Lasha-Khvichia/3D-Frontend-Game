@@ -1,28 +1,22 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { HeightGrid } from "../HeightGrid";
-import { carveRiver } from "./carveRiver";
 import { createRiverWater } from "./createRiverWater";
 import { createSpringMouth } from "./createSpringMouth";
-import { RIVER_COURSES } from "./riverCourses";
+import type { PlannedRiver } from "./plannedRiver";
 import { createRiverMaterials } from "./riverMaterials";
-import { riverProfile } from "./riverProfile";
 import { placeBridges, type BridgePlace } from "./placeBridges";
-import { raiseSpringHill, reachIntoHill } from "./springHill";
-import { traceRiver } from "./traceRiver";
-import { WaterLevels } from "./WaterLevels";
 
 /**
- * Every river on the island: the hills they rise from, the channels cut into
- * the ground, the water in them, and the bridges over them.
+ * Every river on the island that can be seen or stood on: the water in the
+ * channels, the rock arches the springs come out of, and the bridges.
  *
- * The order matters. Hills go up first, then channels are cut, then meshes
- * are built — a hill raised after a channel was cut would bury it, and a
- * channel cut after the terrain mesh was built would be water floating over
- * unbroken meadow.
+ * The rivers themselves are decided in `planLand`, and their hills and
+ * channels are part of the ground (`shapeGround`): a tile of ground is built
+ * already cut. So by the time these are built the ground is finished, and
+ * nothing here can float over unbroken meadow.
  */
 export class Rivers {
-  readonly water: WaterLevels;
   readonly waterMeshes: Mesh[] = [];
   readonly bridges: Mesh[] = [];
   /** The rock arches the rivers come out of, and the darkness behind them. */
@@ -30,21 +24,9 @@ export class Rivers {
   /** Where each bridge stands and which way its river runs: what a road aims for. */
   readonly crossings: BridgePlace[] = [];
 
-  constructor(scene: Scene, grid: HeightGrid) {
-    this.water = new WaterLevels(grid.size);
-    const courses = RIVER_COURSES.map((course, index) => ({
-      course,
-      ...reachIntoHill(traceRiver(course, index * 13.7)),
-    }));
-    for (const { points, mouth } of courses) raiseSpringHill(grid, points[mouth]!);
-    const traced = courses.map(({ course, points, mouth }) => {
-      const profile = riverProfile(grid, course, points, mouth);
-      carveRiver(grid, points, profile, this.water);
-      return { course, river: points, profile };
-    });
-
+  constructor(scene: Scene, grid: HeightGrid, planned: readonly PlannedRiver[]) {
     const materials = createRiverMaterials(scene);
-    for (const { course, river, profile } of traced) {
+    for (const { course, points: river, profile } of planned) {
       const water = createRiverWater(
         scene,
         `${course.name}-water`,
@@ -78,11 +60,6 @@ export class Rivers {
       this.bridges.push(...built.bridges);
       this.crossings.push(...built.places);
     }
-  }
-
-  /** River surface at a point, or minus infinity away from any river. */
-  surfaceAt(x: number, z: number): number {
-    return this.water.surfaceAt(x, z);
   }
 
   dispose(): void {

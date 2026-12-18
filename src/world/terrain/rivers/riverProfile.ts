@@ -1,5 +1,5 @@
 import { lerp, smoothStep } from "../../blend";
-import type { HeightGrid } from "../HeightGrid";
+import type { GridSurface } from "../GridSurface";
 import { SEA_LEVEL } from "../terrainConstants";
 import type { RiverCourse } from "./riverCourses";
 import { TRACE_STEP, type RiverPoint } from "./traceRiver";
@@ -31,7 +31,7 @@ export type RiverProfile = {
  * the cave mouth; inside the hill it stays level with the mouth.
  */
 export function riverProfile(
-  grid: HeightGrid,
+  grid: GridSurface,
   course: RiverCourse,
   river: readonly RiverPoint[],
   mouth: number,
@@ -82,7 +82,7 @@ export function riverProfile(
 }
 
 /** The lowest ground under a river's cross-section: the middle, and both banks. */
-function lowestAcross(grid: HeightGrid, point: RiverPoint, reach: number): number {
+function lowestAcross(grid: GridSurface, point: RiverPoint, reach: number): number {
   let low = grid.heightAt(point.x, point.z);
   for (const share of [-1, -0.5, 0.5, 1]) {
     const x = point.x + point.flowZ * reach * share;

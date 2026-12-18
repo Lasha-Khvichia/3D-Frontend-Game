@@ -14,9 +14,10 @@ const INLAND_RAMP = 140;
  * sea floor, beach, hills, mountains, and the flat ground under every
  * settlement.
  *
- * Nothing reads this at run time. It is sampled once into the height grid,
- * and everything after that — the mesh, the player's feet, the grass — reads
- * the grid, so that what you see and what you stand on are the same numbers.
+ * Nothing reads this at run time. It is sampled into the height grid, a tile
+ * at a time (`buildGroundTile`), and everything after that — the mesh, the
+ * player's feet, the grass — reads the grid, so that what you see and what
+ * you stand on are the same numbers.
  */
 export function terrainHeightAt(x: number, z: number): number {
   const inside = coastDistance(x, z);

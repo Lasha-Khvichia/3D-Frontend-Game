@@ -7,7 +7,9 @@ other folder connects one system to another.
 
 **Building the world** (`buildWorld.ts`, called once from `main.ts`).
 
-1. `buildLand` makes the island, the player, the sky and the light. The saved
+1. `buildHeightGrid` plans the springs and rivers and grows the island's
+   ground in workers, while the loading screen keeps moving. Then
+   `buildLand` makes the island, the player, the sky and the light. The saved
    clock is restored here, before anything reads the date. The underwater
    view is hooked to the view's draw here too; it needs no step.
 2. `buildVillage` makes every house, with its doors, shutters, fire and

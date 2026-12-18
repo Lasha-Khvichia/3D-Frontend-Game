@@ -17,6 +17,7 @@ import { STARTING_KIT } from "../items/startingKit";
 import { Farming } from "../world/farm/Farming";
 import { blockGrass } from "./blockGrass";
 import { buildCreatures } from "./buildCreatures";
+import { buildHeightGrid } from "../world/terrain/buildHeightGrid";
 import { buildLand } from "./buildLand";
 import { buildSound } from "./buildSound";
 import { buildVillage } from "./buildVillage";
@@ -38,7 +39,9 @@ export async function buildWorld(
   savedHours: number | null,
 ) {
   await enterStage("land");
-  const land = buildLand(scene, canvas, savedHours);
+  // Grown in workers, so the loading screen keeps moving while it is.
+  const grid = await buildHeightGrid();
+  const land = buildLand(scene, canvas, savedHours, grid);
   const { terrain, dayNight, godRays, grass, player, sky } = land;
   await enterStage("village");
   const village = buildVillage(scene, land);

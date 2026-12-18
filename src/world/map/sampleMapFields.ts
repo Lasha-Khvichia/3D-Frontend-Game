@@ -25,7 +25,7 @@ export function sampleMapFields(terrain: Terrain): {
     for (let column = 0; column < size; column += 1) {
       const at = row * size + column;
       const height = grid.sample(column, row);
-      const water = terrain.rivers.water.atSample(column, row);
+      const water = grid.riverAt(column, row);
       river[at] = water > height + 0.05 && water > SEA_LEVEL + 0.3 ? 1 : 0;
       const riseX =
         (grid.sample(column + 1, row) - grid.sample(column - 1, row)) / (2 * GRID_SPACING);

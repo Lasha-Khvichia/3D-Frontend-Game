@@ -1,5 +1,4 @@
 import { smoothStep } from "../../blend";
-import type { HeightGrid } from "../HeightGrid";
 import { TRACE_STEP, type RiverPoint } from "./traceRiver";
 
 /** How far into the hill the channel runs past the cave mouth, in the dark. */
@@ -41,31 +40,41 @@ export function reachIntoHill(river: readonly RiverPoint[]): {
   return { points: [...inside, ...river], mouth: steps };
 }
 
+/** A hill raised behind a spring: where its middle is, and the ground it stands on. */
+export type SpringHill = {
+  readonly centreX: number;
+  readonly centreZ: number;
+  /** The ground at the cave mouth before the hill: the hill's height is above this. */
+  readonly base: number;
+};
+
+/** Where the hill behind a spring stands, given the ground at its mouth. */
+export function planSpringHill(mouth: RiverPoint, base: number): SpringHill {
+  return {
+    centreX: mouth.x - mouth.flowX * HILL_BACK,
+    centreZ: mouth.z - mouth.flowZ * HILL_BACK,
+    base,
+  };
+}
+
 /**
- * Raises a rocky hill behind a spring, so the water has somewhere to come out of.
+ * The ground at one point once a rocky hill is raised behind a spring, so the
+ * water has somewhere to come out of.
  *
  * Only ever raises, and only where the ground is lower than the hill would be:
  * a spring already set into a steep mountainside gets almost nothing, one on a
  * gentle slope gets a proper face to emerge from. Steep enough that the terrain
  * paints it as rock rather than turf.
  */
-export function raiseSpringHill(grid: HeightGrid, mouth: RiverPoint): void {
-  const base = grid.heightAt(mouth.x, mouth.z);
-  const centreX = mouth.x - mouth.flowX * HILL_BACK;
-  const centreZ = mouth.z - mouth.flowZ * HILL_BACK;
-  const spacing = grid.xOf(1) - grid.xOf(0);
-  const firstColumn = Math.floor((centreX - HILL_RADIUS - grid.xOf(0)) / spacing);
-  const firstRow = Math.floor((centreZ - HILL_RADIUS - grid.zOf(0)) / spacing);
-  const span = Math.ceil((HILL_RADIUS * 2) / spacing) + 1;
-
-  for (let row = firstRow; row <= firstRow + span; row += 1) {
-    for (let column = firstColumn; column <= firstColumn + span; column += 1) {
-      const away = Math.hypot(grid.xOf(column) - centreX, grid.zOf(row) - centreZ) / HILL_RADIUS;
-      if (away >= 1) continue;
-      const hill = base + HILL_HEIGHT * (1 - smoothStep(0.3, 1, away));
-      grid.setSample(column, row, softMax(grid.sample(column, row), hill, BLEND));
-    }
+export function raiseForHill(height: number, hill: SpringHill, x: number, z: number): number {
+  // Most of the island is nowhere near a spring; this skips the root for it.
+  if (Math.abs(x - hill.centreX) >= HILL_RADIUS || Math.abs(z - hill.centreZ) >= HILL_RADIUS) {
+    return height;
   }
+  const away = Math.hypot(x - hill.centreX, z - hill.centreZ) / HILL_RADIUS;
+  if (away >= 1) return height;
+  const top = hill.base + HILL_HEIGHT * (1 - smoothStep(0.3, 1, away));
+  return Math.fround(softMax(height, top, BLEND));
 }
 
 /**

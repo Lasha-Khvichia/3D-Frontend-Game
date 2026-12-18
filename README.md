@@ -1194,7 +1194,7 @@ the island about it — bends that into bays and headlands.
 | Tallest peak  | about 214 m, snow above 95 m                              |
 | Settlements   | all on level ground at exactly y = 0                      |
 | Sea level     | 2.5 m below the settlements                               |
-| Height grid   | 769 x 769 samples, 4 m apart, built in 175 ms             |
+| Height grid   | 769 x 769 samples, 4 m apart, in 49 tiles of 512 m        |
 | View distance | the render distance, 300 m to 1200 m; haze from 35% of it |
 | Far plane     | 1400 m, whatever the render distance                      |
 
@@ -1249,8 +1249,8 @@ the sky they are supposed to light.
 
 **One height function makes the whole island** — sea floor, beach, shallow
 shelf, rolling hills, three mountain ranges, and level ground under every
-settlement — in `src/world/terrain/terrainHeight.ts`. It is sampled once into
-a grid, and nothing reads the function after that.
+settlement — in `src/world/terrain/terrainHeight.ts`. It is sampled into a
+grid, and nothing reads the function after that.
 
 **Everything reads the grid**: the mesh, the player's feet, the grass, the
 trees, the stones. Reading the function directly would give the player a
@@ -1258,6 +1258,51 @@ different surface from the one drawn — the mesh is flat between its corners
 and the function is not — and the difference shows up as feet sinking into
 hillsides or hovering over them. `HeightGrid.heightAt` splits each cell along
 the same diagonal the mesh does, so they match exactly.
+
+### The grid is kept in tiles
+
+The grid is held in tiles of 512 m (128 samples a side), each grown from the
+land's plan the first time anything needs it. This is the first step towards
+the Crescent, about 16 times today's land: one array of it at 4 m would be
+67 MB a layer and take seconds to fill.
+
+1. **The plan** (`landPlan.ts`): the spring hills and the rivers, decided in
+   the island's own order. A hill's height comes from the ground at its
+   spring; a river's level from the lowest ground across its width. Those few
+   thousand samples are worked out one at a time. 26 ms.
+2. **The tiles** (`buildGroundTile.ts`): every sample is shaped in a fixed
+   order (`shapeSample`): grown, smoothed on high ground, raised behind each
+   spring, cut by each river. Each step reads only the sample itself and the
+   plan, so a tile needs no neighbour, and a tile built twice is the same.
+3. **The workers** (`buildTilesOffThread.ts`): up to four, dealt tiles like
+   cards. Whatever reads a tile no worker has grown yet builds it on the spot.
+
+**It is the same ground to the last bit.** Heights are rounded to 32 bits
+after every step, as they were in the single array. Checked on all 591,361
+samples and every river level, and on everything built from them: roads,
+river water, bridges, springs, the mountain shade, the world map, the patch
+tree and the drawn ground, in Node and from the workers in Chrome.
+
+Measured on production builds, two boots each:
+
+|                                          | One array      | Tiles in workers |
+| ---------------------------------------- | -------------- | ---------------- |
+| "Raising the island" stage               | 561 ms, 551 ms | 465 ms, 468 ms   |
+| Page held up in that stage               | 558 ms, 548 ms | 317 ms, 325 ms   |
+| Ground and river arrays in memory        | 7.7 MB         | 4.6 MB           |
+| Reading one sample / one height (steady) | 1.1 ns / 16 ns | 3.6 ns / 29 ns   |
+
+The slower reads cost well under 0.1 ms a step: the hot paths that read
+heights in bulk (building patches, placing grass) are bounded by their own
+time budgets. **Never add a pass over the whole grid**, and never write to it:
+a new change to the ground is one more step in `shapeSample`, reading only
+the sample and the plan, rounded to 32 bits — or tiles stop agreeing with
+each other and with the plan.
+
+Not done yet: tiles are never dropped. On today's island everything reads
+the whole grid at start anyway (the roads, the patch tree, the mountain
+shade, the map), so all 49 tiles are grown during loading. Dropping far tiles
+and growing near ones ahead of the player comes with a bigger map.
 
 ### The ground is not a collision mesh
 
@@ -1791,8 +1836,9 @@ level can only climb so fast; where the ground rises faster the river stays
 low and cuts in, the way a stream wears a gully. Without it the southern river
 left its spring down a 43-degree sheet of water.
 
-Each river is cut into the grid before any mesh is built — channel, bank, and a
-valley either side — and **only ever lowers the ground**. A river that raised it
+Each river is planned before any ground exists, and every tile of ground is
+grown already cut — channel, bank, and a valley either side. A river **only
+ever lowers the ground**. A river that raised it
 would build a dyke across every dip it crossed.
 
 ### The water's edge
