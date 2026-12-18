@@ -1,9 +1,11 @@
-import { buildTilesOffThread, type TilePlace } from "./buildTilesOffThread";
+import { tileCounts } from "./buildGroundTile";
 import { CRESCENT_EXTENT, CRESCENT_RIVERS, loadCrescent } from "./crescent";
 import { ISLAND_EXTENT } from "./gridExtent";
 import { HeightGrid } from "./HeightGrid";
+import { keptTiles } from "./keptTiles";
 import { planLand } from "./landPlan";
 import { RIVER_COURSES } from "./rivers/riverCourses";
+import { TileWorkers, type TilePlace } from "./TileWorkers";
 
 /**
  * Which world's ground to grow: today's island, or the Crescent round it
@@ -18,21 +20,31 @@ export type WorldName = "island" | "crescent";
  * nothing fetched.
  *
  * The springs and rivers are decided here, on this thread: a few thousand
- * samples of ground, worked out one at a time. Then every tile is grown in
- * parallel workers. Anything later that reads a tile not grown yet builds it
- * on the spot, so this only decides where the time goes, never what the
- * ground is.
+ * samples of ground, worked out one at a time. Then workers grow the tiles
+ * held for the whole game (the settlements' country and the rivers), and this
+ * waits for those alone. Where that is not every tile, the workers go on to
+ * the whole world's coarse ground while the rest of the world is built, and
+ * grow the other tiles as the player nears them.
  */
 export async function buildHeightGrid(world: WorldName): Promise<HeightGrid> {
   const painted = world === "crescent" ? await loadCrescent() : null;
   const plan = painted
     ? planLand(CRESCENT_EXTENT, painted, CRESCENT_RIVERS)
     : planLand(ISLAND_EXTENT, null, RIVER_COURSES);
-  const grid = new HeightGrid(plan);
-  const tiles: TilePlace[] = [];
-  for (let row = 0; row < grid.tilesDown; row += 1) {
-    for (let column = 0; column < grid.tilesAcross; column += 1) tiles.push([column, row]);
-  }
-  await buildTilesOffThread(plan, tiles, (column, row, tile) => grid.accept(column, row, tile));
+  const workers = new TileWorkers(plan);
+  const { tilesAcross, tilesDown } = tileCounts(plan.extent);
+  const kept = keptTiles(plan, tilesAcross, tilesDown);
+  const places: TilePlace[] = [];
+  kept.forEach((keep, tile) => {
+    if (keep) places.push([tile % tilesAcross, Math.floor(tile / tilesAcross)]);
+  });
+  const everyTile = places.length === kept.length;
+  const tiles = workers.growTiles(places);
+  const coarse = everyTile ? null : workers.growCoarse();
+  const grown = await tiles;
+  // Every tile is here: nothing more will be asked of the workers.
+  if (everyTile) workers.dispose();
+  const grid = new HeightGrid(plan, kept, workers, coarse);
+  for (const { column, row, tile } of grown) grid.accept(column, row, tile);
   return grid;
 }

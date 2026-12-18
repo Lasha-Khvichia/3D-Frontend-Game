@@ -41,6 +41,9 @@ has run. This brings everything up to the opening moment, then draws it:
 anything the first step would change on screen (the mini-map's place, the
 hoe's aiming mark, which hearths burn, which trees cast shadows) is done
 here, or the menu shows it wrong and Resume builds its shaders all at once.
+On a bigger world `main.ts` first has the workers grow the tiles round the
+player (`WorldStreaming.growAround`), so the opening's ground is not grown on
+the page.
 
 **Loading** (`loadingStages.ts`, `openWhenReady.ts`). `buildWorld` is async:
 between its parts it names the stage on the loading screen and lets the page

@@ -40,3 +40,16 @@ export const MERGE_BELOW = 0.75;
  * the next step, nearest first.
  */
 export const BUILD_BUDGET_MS = 2.5;
+
+/**
+ * A root patch is grown once the eye comes this much nearer than the render
+ * distance, so it is whole before any part of it is in view: growing one
+ * takes a few steps, and its tiles a moment in the workers before that.
+ */
+export const ROOT_AHEAD = 256;
+
+/**
+ * Time per step that growing roots may take, besides the meshes. At least one
+ * patch is always grown; the largest, a whole root's summary, takes about 2 ms.
+ */
+export const ROOT_BUDGET_MS = 1;

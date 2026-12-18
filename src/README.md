@@ -18,7 +18,10 @@ The game's source: a Babylon.js world with a React menu over it.
 4. `settings/SettingsBinder.ts` pushes the saved settings into the world
    (`game/bindSettings.ts`). That is also what fetches the ground textures,
    for the chosen quality.
-5. The save's sections are put back (`save/attachSave.ts`).
+5. The save's sections are put back (`save/attachSave.ts`). Then the
+   workers grow the ground's tiles round the place the player stands
+   (`WorldStreaming.growAround`), and the opening world is built there
+   (`showOpeningWorld`). On today's island every tile is already grown.
 6. `game/openWhenReady.ts` waits for what arrives later (the ground's
    textures, the barrels from Blender, the clouds), then starts the fixed
    60-step loop, draws the view every way play can first draw it, and waits

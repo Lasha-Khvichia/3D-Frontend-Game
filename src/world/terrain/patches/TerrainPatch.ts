@@ -14,14 +14,13 @@ import { PATCH_CELLS } from "./patchSizes";
  * patch never looks good enough while a part of it does not.
  *
  * Only the mesh and whether it is split change after construction; they are
- * owned by `TerrainDetail`.
+ * owned by `TerrainDetail`. Grown from the finest level up by `growPatch`.
  */
 export class TerrainPatch {
   /** Grid samples between neighbouring vertices of this patch's mesh. */
   readonly step: number;
   /** Grid cells the patch spans along each side. */
   readonly cells: number;
-  readonly children: readonly TerrainPatch[] | null;
   readonly minX: number;
   readonly maxX: number;
   readonly minZ: number;
@@ -38,27 +37,16 @@ export class TerrainPatch {
   /** Shown through its four children instead of its own mesh. */
   split = false;
 
+  /** `children`: the four quarters, already built, or null at level 0. */
   constructor(
     grid: HeightGrid,
     readonly level: number,
     readonly column: number,
     readonly row: number,
+    readonly children: readonly TerrainPatch[] | null,
   ) {
     this.step = 1 << level;
     this.cells = PATCH_CELLS * this.step;
-    const half = this.cells / 2;
-    this.children =
-      level === 0
-        ? null
-        : [0, 1, 2, 3].map(
-            (quarter) =>
-              new TerrainPatch(
-                grid,
-                level - 1,
-                column + (quarter % 2) * half,
-                row + Math.floor(quarter / 2) * half,
-              ),
-          );
 
     this.minX = grid.xOf(column);
     this.maxX = grid.xOf(column + this.cells);

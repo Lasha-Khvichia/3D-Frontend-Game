@@ -1,12 +1,14 @@
 import {
   buildGroundTile,
   TILE_MASK,
-  TILE_SAMPLES,
   TILE_SHIFT,
+  tileCounts,
   type GroundTile,
 } from "./buildGroundTile";
+import { COARSE_STEP, coarseSize, type CoarseGround } from "./coarseGround";
 import { GridSurface } from "./GridSurface";
 import type { LandPlan } from "./shapeGround";
+import type { TilePlace, TileWorkers } from "./TileWorkers";
 
 /**
  * The height of the whole world, sampled every 4 m, and the river water
@@ -22,6 +24,12 @@ import type { LandPlan } from "./shapeGround";
  * anything reads it (`buildGroundTile`). Nothing is ever written to it: every
  * change the land gets (smoothing, spring hills, river channels) is part of
  * building a tile.
+ *
+ * The settlements' country and the rivers are grown before anything is
+ * built (`keptTiles`); every other tile is grown by the workers when the
+ * patches of drawn ground first come near it (`holds`). A tile read before it
+ * arrives is grown on the spot, so this decides only where the time goes,
+ * never what the ground is. What reads the whole land at once reads `coarse`.
  */
 export class HeightGrid extends GridSurface {
   /** Each tile's heights, or undefined until something reads it. */
@@ -34,17 +42,63 @@ export class HeightGrid extends GridSurface {
   readonly tilesDown: number;
   private readonly lastColumn: number;
   private readonly lastRow: number;
+  private coarseGround: Promise<CoarseGround> | null;
 
-  /** The springs and rivers the ground was shaped by: what the rivers' meshes are built from. */
-  constructor(readonly plan: LandPlan) {
+  /** 1 for each tile a worker has been asked for. */
+  private readonly asked: Uint8Array;
+  /** Every tile was grown at the start: today's island. */
+  readonly holdsEveryTile: boolean;
+
+  /**
+   * `plan`: the springs and rivers the ground was shaped by, which the
+   * rivers' meshes are built from. `kept`: 1 for each tile grown at the start
+   * (`keptTiles`). `workers`: where the rest are grown. `coarse`: the whole
+   * world every 8 m, still growing in the workers, or null where every tile
+   * is kept and it is read from them.
+   */
+  constructor(
+    readonly plan: LandPlan,
+    private readonly kept: Uint8Array,
+    private readonly workers: TileWorkers,
+    coarse: Promise<CoarseGround> | null,
+  ) {
     super(plan.extent);
-    this.tilesAcross = Math.ceil(this.columns / TILE_SAMPLES);
-    this.tilesDown = Math.ceil(this.rows / TILE_SAMPLES);
+    ({ tilesAcross: this.tilesAcross, tilesDown: this.tilesDown } = tileCounts(plan.extent));
+    this.coarseGround = coarse;
     this.lastColumn = this.columns - 1;
     this.lastRow = this.rows - 1;
     const tiles = this.tilesAcross * this.tilesDown;
     this.heights = new Array<Float32Array | undefined>(tiles).fill(undefined);
     this.rivers = new Array<Float32Array | null>(tiles).fill(null);
+    this.asked = kept.slice();
+    this.holdsEveryTile = kept.every((keep) => keep === 1);
+  }
+
+  /**
+   * The whole world's ground every 8 m: what reads all the land at once (the
+   * mountain shade, the big map) reads this. On a bigger world the workers
+   * grow it after the tiles, while the rest of the world is being built.
+   */
+  get coarse(): Promise<CoarseGround> {
+    this.coarseGround ??= Promise.resolve(this.coarseFromTiles());
+    return this.coarseGround;
+  }
+
+  /**
+   * Whether every sample from one corner to the other (both included) is
+   * here. If not, the workers are asked for the missing tiles, once each, and
+   * they arrive in a later step.
+   */
+  holds(fromColumn: number, fromRow: number, toColumn: number, toRow: number): boolean {
+    const missing = this.missingTiles(fromColumn, fromRow, toColumn, toRow);
+    const unasked = missing.filter(([column, row]) => !this.asked[row * this.tilesAcross + column]);
+    if (unasked.length > 0) void this.grow(unasked);
+    return missing.length === 0;
+  }
+
+  /** Grows every tile from one corner to the other in the workers, and waits for them. */
+  growRange(fromColumn: number, fromRow: number, toColumn: number, toRow: number): Promise<void> {
+    return this.grow(this.missingTiles(fromColumn, fromRow, toColumn, toRow));
   }
 
   /** Takes a tile built elsewhere, in a worker. A tile already built here is kept: they are identical. */
@@ -68,7 +122,11 @@ export class HeightGrid extends GridSurface {
   riverAt(column: number, row: number): number {
     if (column < 0 || row < 0 || column > this.lastColumn || row > this.lastRow) return -Infinity;
     const tile = (row >> TILE_SHIFT) * this.tilesAcross + (column >> TILE_SHIFT);
-    if (this.heights[tile] === undefined) this.build(tile);
+    if (this.heights[tile] === undefined) {
+      // Every tile a river reaches is kept (`keptTiles`), so one that is not has none.
+      if (!this.kept[tile]) return -Infinity;
+      this.build(tile);
+    }
     const rivers = this.rivers[tile];
     if (!rivers) return -Infinity;
     return rivers[((row & TILE_MASK) << TILE_SHIFT) | (column & TILE_MASK)] ?? -Infinity;
@@ -103,6 +161,49 @@ export class HeightGrid extends GridSurface {
 
   protected stored(column: number, row: number): number {
     return this.sample(column, row);
+  }
+
+  /** Every second sample of the tiles themselves: the coarse ground where every tile is held. */
+  private coarseFromTiles(): CoarseGround {
+    const { columns, rows } = coarseSize(this.extent);
+    const heights = new Float32Array(columns * rows);
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        heights[row * columns + column] = this.sample(column * COARSE_STEP, row * COARSE_STEP);
+      }
+    }
+    return { heights, columns, rows };
+  }
+
+  private missingTiles(
+    fromColumn: number,
+    fromRow: number,
+    toColumn: number,
+    toRow: number,
+  ): TilePlace[] {
+    const clampColumn = (column: number): number =>
+      Math.min(this.lastColumn, Math.max(0, column)) >> TILE_SHIFT;
+    const clampRow = (row: number): number =>
+      Math.min(this.lastRow, Math.max(0, row)) >> TILE_SHIFT;
+    const missing: TilePlace[] = [];
+    for (let row = clampRow(fromRow); row <= clampRow(toRow); row += 1) {
+      for (let column = clampColumn(fromColumn); column <= clampColumn(toColumn); column += 1) {
+        if (this.heights[row * this.tilesAcross + column] === undefined)
+          missing.push([column, row]);
+      }
+    }
+    return missing;
+  }
+
+  private async grow(places: readonly TilePlace[]): Promise<void> {
+    for (const [column, row] of places) this.asked[row * this.tilesAcross + column] = 1;
+    const grown = await this.workers.growTiles(places);
+    for (const { column, row, tile } of grown) this.accept(column, row, tile);
+  }
+
+  /** Stops the workers. */
+  dispose(): void {
+    this.workers.dispose();
   }
 
   /** Builds a tile on this thread: something read it before a worker had grown it. */

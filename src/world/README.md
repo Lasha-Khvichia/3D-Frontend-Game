@@ -22,12 +22,18 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 1. The springs and rivers are decided first (`terrain/landPlan.ts`): a few
    thousand samples of ground, worked out one at a time.
 2. The height grid is grown in tiles of 512 m by up to four workers
-   (`buildHeightGrid`, `groundTile.worker.ts`). Each sample is shaped in a
-   fixed order (`shapeGround.ts`): grown from the height function, smoothed
-   on high ground, raised behind each spring, then cut by each river.
+   (`buildHeightGrid`, `TileWorkers`, `groundTile.worker.ts`). Each sample
+   is shaped in a fixed order (`shapeGround.ts`): grown from the height
+   function, smoothed on high ground, raised behind each spring, then cut by
+   each river. Loading waits only for the tiles kept for the whole game
+   (`keptTiles`: the settlements' country and the rivers). On a bigger world
+   the workers then grow the coarse 8 m ground of all of it
+   (`coarseGround.ts`), and the other tiles as the player nears them.
 3. Roads are found and painted into it (`roads/`).
 4. Patches of ground are built around the player, finer near them
-   (`terrain/patches/`). Each vertex gets a colour (`terrainColour`) and four
+   (`terrain/patches/`). Each 1 km root is grown only once the player is
+   within the render distance plus 256 m of it, a patch at a time, after the
+   workers have grown its tiles (`RootSlot`, `growPatch`). Each vertex gets a colour (`terrainColour`) and four
    texture shares: meadow, road, sand, rock (`terrain/groundDetail/terrainSurface`).
 5. Within 150 m, `GroundDetailPlugin` lays photographed textures over that
    colour. On High their bumps tilt the light too. Rain, frost and snow are
@@ -93,12 +99,15 @@ river sheets already did.
 
 **What follows the world's size.** The sea is centred on the grid
 (`createSea`). Roads survey the settlements and 1,200 m round them
-(`roads/roadCountry.ts`). The mountain shade sweeps the whole world and
-sends a 3 km window round the player (`light/TerrainShadeMap.ts`). The world
-map is framed on the grid's middle (`map/mapFrame.ts`). The world's edge puts
+(`roads/roadCountry.ts`). The mountain shade sweeps the whole world's coarse
+ground and sends a 3 km window round the player (`light/TerrainShadeMap.ts`).
+The world map is framed on the grid's middle (`map/mapFrame.ts`) and painted
+from the coarse ground on a bigger world (`terrain/landOverview.ts`). The world's edge puts
 the player on the nearest beach, up the slope of the distance to the coast
 (`WorldEdge.ts`). Anything new that covers the whole land takes its size from
-`grid.extent`, never from a fixed half-width round the origin.
+`grid.extent`, never from a fixed half-width round the origin, and reads the
+coarse ground (`grid.coarse`), never every tile: on a bigger world that
+would grow them all on the page.
 
 **Under water is numbers only.** Never change `fogMode`, `fogEnabled` or a
 material's `backFaceCulling` on a dive. Each one makes new shaders or

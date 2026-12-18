@@ -9,6 +9,17 @@ export const TILE_SAMPLES = 1 << TILE_SHIFT;
 /** A sample's place within its tile, from its column or row. */
 export const TILE_MASK = TILE_SAMPLES - 1;
 
+/** Tiles along each side of a grid this many samples across and down. */
+export function tileCounts(extent: { readonly columns: number; readonly rows: number }): {
+  tilesAcross: number;
+  tilesDown: number;
+} {
+  return {
+    tilesAcross: Math.ceil(extent.columns / TILE_SAMPLES),
+    tilesDown: Math.ceil(extent.rows / TILE_SAMPLES),
+  };
+}
+
 /**
  * One square of the height grid: the finished ground at every sample in it,
  * and the river water standing over each, if any river comes near at all.

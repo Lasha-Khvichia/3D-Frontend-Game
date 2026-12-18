@@ -1,6 +1,7 @@
 import type { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import { coarseSize } from "../terrain/coarseGround";
 import type { HeightGrid } from "../terrain/HeightGrid";
 import { createShadeTexture, packShade, sampleShadeHeights, shadeLightAt } from "./shadeHeights";
 import {
@@ -33,10 +34,15 @@ const WALKED = 32;
  *
  * The map is a window `SHADE_WINDOW` cells a side round the player, moved
  * when they have walked `WALKED` cells from its middle. Today's island fits
- * in one window, which therefore never moves.
+ * in one window, which therefore never moves. Nothing is shaded until the
+ * grid's coarse ground has arrived, which on a bigger world is grown while
+ * the rest of the world is built.
  */
 export class TerrainShadeMap {
-  private readonly grid: ShadeHeights;
+  /** The heights the shade is worked out on, once the coarse ground has arrived. */
+  private grid: ShadeHeights | null = null;
+  private readonly columns: number;
+  private readonly rows: number;
   private readonly originX: number;
   private readonly originZ: number;
   private readonly size: number;
@@ -50,28 +56,32 @@ export class TerrainShadeMap {
   private ready = false;
 
   constructor(scene: Scene, heights: HeightGrid) {
-    this.grid = sampleShadeHeights(heights);
+    ({ columns: this.columns, rows: this.rows } = coarseSize(heights.extent));
     this.originX = heights.extent.originX;
     this.originZ = heights.extent.originZ;
-    const size = Math.min(SHADE_WINDOW, this.grid.columns, this.grid.rows);
+    const size = Math.min(SHADE_WINDOW, this.columns, this.rows);
     this.size = size;
     this.shade = new Float32Array(size * size).fill(SHADE_LOWEST);
     this.bytes = new Uint8Array(size * size * 4);
     this.texture = createShadeTexture(scene, this.bytes, size);
     terrainShadeField.size = size;
-    if (typeof Worker === "undefined") return;
-    this.worker = new Worker(new URL("./terrainShade.worker.ts", import.meta.url), {
-      type: "module",
+    if (typeof Worker !== "undefined") {
+      this.worker = new Worker(new URL("./terrainShade.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      this.worker.onmessage = (event: MessageEvent<ShadeReply>) => this.receive(event.data);
+    }
+    void heights.coarse.then((coarse) => {
+      this.grid = sampleShadeHeights(coarse);
+      this.worker?.postMessage({ kind: "heights", grid: this.grid } satisfies ShadeRequest);
     });
-    this.worker.onmessage = (event: MessageEvent<ShadeReply>) => this.receive(event.data);
-    this.worker.postMessage({ kind: "heights", grid: this.grid } satisfies ShadeRequest);
   }
 
   /** Every step, toward the light the world is lit by now, for a player standing at `eye`. */
   update(toward: Vector3, eye: { readonly x: number; readonly z: number }): void {
     const up = toward.y >= BELOW;
     terrainShadeField.strength = up && this.ready ? 1 : 0;
-    if (!up || this.busy) return;
+    if (!up || this.busy || !this.grid) return;
     const window = this.windowAround(eye.x, eye.z);
     const { x, y, z } = this.asked;
     const turned = toward.x * x + toward.y * y + toward.z * z <= TURNED;
@@ -86,10 +96,11 @@ export class TerrainShadeMap {
       this.worker.postMessage(request);
       return;
     }
-    const whole = new Float32Array(this.grid.heights.length);
-    sweepShade(this.grid, request.toward, whole);
+    const grid = this.grid;
+    const whole = new Float32Array(grid.heights.length);
+    sweepShade(grid, request.toward, whole);
     const shade = new Float32Array(this.size * this.size);
-    cropShade(this.grid, whole, window, shade);
+    cropShade(grid, whole, window, shade);
     this.receive({ toward: request.toward, window, shade });
   }
 
@@ -110,8 +121,8 @@ export class TerrainShadeMap {
     const place = (along: number, origin: number, cells: number): number =>
       Math.min(cells - this.size, Math.max(0, Math.round((along - origin) / SHADE_CELL - half)));
     return {
-      column: place(x, this.originX, this.grid.columns),
-      row: place(z, this.originZ, this.grid.rows),
+      column: place(x, this.originX, this.columns),
+      row: place(z, this.originZ, this.rows),
       size: this.size,
     };
   }

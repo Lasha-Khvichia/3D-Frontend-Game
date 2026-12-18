@@ -396,12 +396,20 @@ player's feet, the grass, the trees and the stones all read `HeightGrid`, which
 splits each cell along the same diagonal the mesh does. Read the function
 instead and feet sink into hillsides or hover over them. **The grid is tiles
 of 512 m grown from a plan** (`landPlan`, `buildGroundTile`, workers in
-`buildTilesOffThread`), and nothing ever writes to it. Every change to the
+`TileWorkers`), and nothing ever writes to it. Every change to the
 ground is a step in `shapeSample` that reads only the sample itself and the
 plan, rounded to 32 bits after each step: a pass over the whole grid, or a
 step that reads a neighbour's finished height, makes tiles disagree at their
 edges and with the plan the rivers were measured on. The tiled ground is
-bit-identical to the old single array; keep it so.
+bit-identical to the old single array; keep it so. **On a bigger world most
+tiles are never grown unless the player goes there.** Loading grows only
+`keptTiles` (the settlements' country and every river's tiles); the patch
+tree's 1 km roots are grown as the player nears them (`RootSlot`), after the
+workers have grown their tiles. Anything that reads the whole land at once
+reads the coarse 8 m ground (`grid.coarse`, a promise, or `landOverview`),
+never every tile: reading them all grows them all on the page, with no
+error, just a long freeze. Anything built once at the start must stay
+inside the kept tiles.
 
 **The Crescent is behind `?world=crescent`** (`src/game/chosenWorld.ts`);
 without it the game is today's island, bit for bit, and must stay so until

@@ -58,6 +58,7 @@ const settings = bindSettings(world, runtime.resolution);
 const save = attachSave(world, opened);
 
 // After the settings, which carry the render distance.
+await world.streaming.growAround(world.eye);
 showOpeningWorld(world);
 
 runtime.setSimulationStep((fixedDeltaSeconds) => {

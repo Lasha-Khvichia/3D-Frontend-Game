@@ -1,5 +1,7 @@
+import type { CoarseGround } from "../terrain/coarseGround";
+import { landOverview } from "../terrain/landOverview";
 import type { Terrain } from "../terrain/Terrain";
-import { GRID_SPACING, SEA_LEVEL } from "../terrain/terrainConstants";
+import { SEA_LEVEL } from "../terrain/terrainConstants";
 import { MAP_PIXELS, type MapFrame } from "./mapFrame";
 import { paperGrain } from "./paperGrain";
 import { blendField, mapFieldStride, sampleMapFields } from "./sampleMapFields";
@@ -20,23 +22,27 @@ const HIGHLIGHT: Rgb = [0.97, 0.93, 0.83];
  * lit from the north-west, rivers inked in, and a firm line along the shore.
  *
  * Everything that needs neighbours — relief, where rivers stand — is worked
- * out once per height sample, 4 m apart, and blended for each pixel between;
- * the coast and the ripples come from the depth of the sea alone. Asking the
- * coastline's noise for each of four million pixels took seconds.
+ * out once per height sample, 4 m apart (8 m on a bigger world), and blended
+ * for each pixel between; the coast and the ripples come from the depth of
+ * the sea alone. Asking the coastline's noise for each of four million pixels
+ * took seconds.
  */
 export function paintMapGround(
   context: CanvasRenderingContext2D,
   terrain: Terrain,
   frame: MapFrame,
+  coarse: CoarseGround,
 ): void {
   const { grid } = terrain;
   const { extent } = grid;
   const { centreX, centreZ, halfExtent, metresPerPixel } = frame;
-  const fields = sampleMapFields(terrain, mapFieldStride(metresPerPixel));
+  const overview = landOverview(grid, coarse);
+  const stride = mapFieldStride(metresPerPixel, overview);
+  const fields = sampleMapFields(grid, overview, stride);
   const { river, shade, steepness, columns, rows } = fields;
   const blend = (field: Float32Array, gx: number, gz: number): number =>
     blendField(field, columns, rows, gx, gz);
-  const fieldSpacing = GRID_SPACING * fields.stride;
+  const fieldSpacing = fields.spacing;
 
   const image = context.createImageData(MAP_PIXELS, MAP_PIXELS);
   const colour = [0, 0, 0];
@@ -50,7 +56,7 @@ export function paintMapGround(
       const x = (px + 0.5) * metresPerPixel - halfExtent + centreX;
       const gx = (x - extent.originX) / fieldSpacing;
       const gz = (z - extent.originZ) / fieldSpacing;
-      const depth = SEA_LEVEL - grid.heightAt(x, z);
+      const depth = SEA_LEVEL - overview.heightAt(x, z);
       const grain = paperGrain(px, py);
       colour[0] = PAPER[0] * grain;
       colour[1] = PAPER[1] * grain;

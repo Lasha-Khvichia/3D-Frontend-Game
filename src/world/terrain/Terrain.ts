@@ -91,5 +91,6 @@ export class Terrain extends WorldEntity implements Ground {
     for (const mesh of [...this.detail.meshes, ...this.sea]) mesh.dispose();
     this.rivers.dispose();
     this.groundDetail.dispose();
+    this.grid.dispose();
   }
 }

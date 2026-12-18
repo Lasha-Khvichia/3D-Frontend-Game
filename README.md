@@ -1274,8 +1274,10 @@ the Crescent, about 16 times today's land: one array of it at 4 m would be
    order (`shapeSample`): grown, smoothed on high ground, raised behind each
    spring, cut by each river. Each step reads only the sample itself and the
    plan, so a tile needs no neighbour, and a tile built twice is the same.
-3. **The workers** (`buildTilesOffThread.ts`): up to four, dealt tiles like
-   cards. Whatever reads a tile no worker has grown yet builds it on the spot.
+3. **The workers** (`TileWorkers.ts`): up to four, kept for the whole game,
+   each given the plan once and then one job at a time, tiles before
+   anything else. Whatever reads a tile no worker has grown yet builds it on
+   the spot. If a worker fails, the rest of the work is done on the page.
 
 **It is the same ground to the last bit.** Heights are rounded to 32 bits
 after every step, as they were in the single array. Checked on all 591,361
@@ -1299,10 +1301,37 @@ a new change to the ground is one more step in `shapeSample`, reading only
 the sample and the plan, rounded to 32 bits — or tiles stop agreeing with
 each other and with the plan.
 
-Not done yet: tiles are never dropped. Everything reads the whole grid at
-start (the patch tree, the mountain shade, the map), so every tile is grown
-during loading. Dropping far tiles and growing near ones ahead of the player
-is the next step for the Crescent.
+### Only the ground near the player is grown
+
+On today's island every tile is grown during loading, as before. On a bigger
+world most tiles are grown only when the player comes near, and nothing that
+reads the whole land reads the tiles.
+
+1. **The tiles kept** (`keptTiles.ts`), grown before anything is built: the
+   box round every settlement and 1,280 m past it, and every tile a river's
+   channel or valley reaches. Everything built once at the start reads only
+   these: the roads, the rivers and bridges, the stones and the dens. A tile
+   no river reaches is known to have no river, so `riverAt` never grows one.
+2. **The coarse ground** (`coarseGround.ts`): the whole world every 8 m, each
+   value the grid's own sample there, to the bit (`shapedHeightAt`). The
+   workers grow it after the kept tiles, while the village and the woods are
+   built; loading waits only for the tiles. The mountain shade and the big
+   map read it (`landOverview`); both wait for it, and neither is needed for
+   the first frame. On today's island it is read from the tiles instead.
+3. **The roots of the patch tree are grown when they come near**
+   (`patches/RootSlot.ts`): once the eye is within the render distance plus
+   `ROOT_AHEAD` (256 m) of a 1 km root, its tiles are asked of the workers
+   (`HeightGrid.holds`), and when they are in, its 85 patches are grown one
+   at a time within `ROOT_BUDGET_MS` (1 ms) a step (`growPatch`). A grown root
+   is kept. A root grown that way is the same as one grown at once, checked.
+4. **The opening grows its tiles first**: `WorldStreaming.growAround` asks
+   the workers for every tile the roots round the player read, and `prime`
+   then finds them there. A teleport primes at once; it grows any missing
+   tile on the spot, which the village's tiles never are.
+
+Tiles are never dropped. A player who walks the whole Crescent ends with all
+572 tiles, 36.6 MB: dropping far ones is possible later, once nothing reads
+a far tile.
 
 ### The Crescent, behind a switch
 
@@ -1356,20 +1385,32 @@ What follows the world's size:
 | -------------- | --------------------------------------------------------------------- |
 | Sea            | Centred on the grid, its longest side plus the view distance each way |
 | Roads          | Surveyed over the settlements and 1,200 m round them                  |
-| Mountain shade | Swept whole; a 3,072 m window round the player goes to the GPU        |
-| World map      | Framed on the grid's middle, a 2 km scale, fields every 8 m           |
+| Mountain shade | Swept whole on the coarse ground; a 3,072 m window goes to the GPU    |
+| World map      | Framed on the grid's middle, a 2 km scale, the coarse ground at 8 m   |
 | World edge     | Puts the player on the nearest beach                                  |
 
-Measured on the draft, both worlds:
+Measured on the draft, both worlds. Node runs on one thread, with no
+workers; the rows marked "busy" were timed on a busier machine than the
+rest, where today's island took 0.43 s instead of 0.29 s.
 
-|                                         | Today's island | Crescent     |
-| --------------------------------------- | -------------- | ------------ |
-| Grid grown in Node, one thread          | 0.29 s         | 2.9 s        |
-| Rivers, roads and patches (`Terrain`)   | 0.23 s         | 0.79 s       |
-| Patch tree at start                     | 0.05 s         | 0.58 s       |
-| Map fields                              | 0.05 s         | 0.20 s       |
-| "Raising the island", Chrome, dev build | 0.8 s          | 2.5 s, 3.3 s |
-| Height and river tiles                  | 3.6 MB         | 36.6 MB      |
+|                                                | Today's island | Crescent     |
+| ---------------------------------------------- | -------------- | ------------ |
+| Plan and the tiles grown at start, Node, busy  | 0.43 s         | 1.3 s        |
+| Tiles grown at start                           | 49 of 49       | 64 of 572    |
+| Coarse ground, Node, busy (in workers, later)  | from the tiles | 2.3 s        |
+| Rivers, roads and patches (`Terrain`), busy    | 0.25 s         | 0.31 s       |
+| Patch roots grown, standing far off then 1 km  | all 9          | 17 of 120    |
+| Worst step walking at 25 m/s, page's share     | 0.2 ms         | 5.1 ms       |
+| Map fields, busy                               | 0.07 s         | 0.24 s       |
+| "Raising the island", Chrome, dev build, WebGL | 1.2 s, 0.8 s   | 1.6 s, 1.1 s |
+| Height and river tiles at start                | 3.6 MB         | 5.0 MB       |
+| Coarse ground                                  | none kept      | 9.4 MB       |
+
+Before roots and tiles were grown near the player, the Crescent's
+"Raising the island" took 2.5 s and 3.3 s, and its tiles 36.6 MB. Its map
+now paints in 0.73 s, from 0.91 s. The 5.1 ms step is the patch meshes'
+2.5 ms budget, the roots' 1 ms and the one patch that overran; the tiles
+themselves are grown in the workers.
 
 Not yet on the Crescent: trees, stones, houses, dens and roads stay on
 today's island, so the new land is bare grass. The Spine has no snow cap.

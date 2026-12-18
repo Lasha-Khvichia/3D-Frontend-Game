@@ -1,3 +1,4 @@
+import type { CoarseGround } from "../terrain/coarseGround";
 import type { Terrain } from "../terrain/Terrain";
 import { drawMapRoads } from "./drawMapRoads";
 import { drawMapDens } from "./drawMapDens";
@@ -23,8 +24,9 @@ let painted: WorldMapPicture | null = null;
  * Paints the world map, once, the first time it is asked for. The island
  * never changes shape, so there is nothing to repaint; and painting four
  * million pixels at startup would slow every load for a map few loads open.
+ * `coarse` is the grid's coarse ground, which a bigger world's map reads.
  */
-export function paintWorldMap(terrain: Terrain): WorldMapPicture {
+export function paintWorldMap(terrain: Terrain, coarse: CoarseGround): WorldMapPicture {
   if (painted) return painted;
   const canvas = document.createElement("canvas");
   canvas.width = MAP_PIXELS;
@@ -32,7 +34,7 @@ export function paintWorldMap(terrain: Terrain): WorldMapPicture {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("the browser gave no 2D canvas for the world map");
   const frame = mapFrameOf(terrain.grid.extent);
-  paintMapGround(context, terrain, frame);
+  paintMapGround(context, terrain, frame, coarse);
   // Under the houses and trees: a road runs past them, not over them.
   drawMapRoads(context, frame);
   drawMapSymbols(context, frame, terrain.rivers.bridges);

@@ -62,6 +62,14 @@ export class WorldStreaming {
     applyDistanceFog(this.scene, this.renderDistance, this.visibility);
   }
 
+  /**
+   * Grows the ground's tiles round a point in the workers, so that `prime`
+   * finds them there. Only a bigger world has any left to grow.
+   */
+  growAround(eye: Vector3): Promise<void> {
+    return this.world.terrain.detail.growAround(eye);
+  }
+
   /** Builds everything around a point at once. Before the first frame, so it opens complete. */
   prime(eye: Vector3): void {
     this.world.terrain.detail.prime(eye);

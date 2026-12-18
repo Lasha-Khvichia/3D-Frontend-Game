@@ -1,8 +1,7 @@
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import type { Scene } from "@babylonjs/core/scene";
-import type { HeightGrid } from "../terrain/HeightGrid";
-import { extentSpan } from "../terrain/gridExtent";
+import { COARSE_SPACING, type CoarseGround } from "../terrain/coarseGround";
 import { SEA_LEVEL } from "../terrain/terrainConstants";
 import { SHADE_CELL, type ShadeHeights } from "./terrainShade";
 import { SHADE_LOWEST, SHADE_RANGE, SHADE_SOFTNESS, terrainShadeField } from "./terrainShadeField";
@@ -10,22 +9,16 @@ import { SHADE_LOWEST, SHADE_RANGE, SHADE_SOFTNESS, terrainShadeField } from "./
 /**
  * The world's heights every `SHADE_CELL` metres, for the shade to be worked
  * out on: the ground, or the sea's surface where that is higher, since the
- * water is what is drawn there.
+ * water is what is drawn there. Read from the coarse ground, whose samples
+ * are the height grid's own at every second sample, so a big world's far
+ * tiles never have to be grown for it.
  */
-export function sampleShadeHeights(grid: HeightGrid): ShadeHeights {
-  const { width, depth } = extentSpan(grid.extent);
-  const columns = Math.floor(width / SHADE_CELL) + 1;
-  const rows = Math.floor(depth / SHADE_CELL) + 1;
+export function sampleShadeHeights(coarse: CoarseGround): ShadeHeights {
+  if (SHADE_CELL !== COARSE_SPACING)
+    throw new Error("The shade is worked out on the coarse ground.");
+  const { heights: ground, columns, rows } = coarse;
   const heights = new Float32Array(columns * rows);
-  const stride = SHADE_CELL / (grid.xOf(1) - grid.xOf(0));
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      heights[row * columns + column] = Math.max(
-        SEA_LEVEL,
-        grid.sample(column * stride, row * stride),
-      );
-    }
-  }
+  for (let at = 0; at < heights.length; at += 1) heights[at] = Math.max(SEA_LEVEL, ground[at]!);
   return { heights, columns, rows };
 }
 
