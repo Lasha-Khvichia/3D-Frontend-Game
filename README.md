@@ -524,8 +524,10 @@ checked source):
 | At 140 m                          | 110 days          | longer than at the sea |
 
 **The two biggest ranges keep a cap all year**: 50 cm above 95 m on the 270 m
-massif north of the island and the 180 m range to the south. The eastern hill,
-150 m, keeps none — a deliberate choice, and it gives the east its own look.
+massif north of the island and the 180 m range to the south, and on the
+Crescent the Spine, up to 311 m, as seven circles along its ridge. The eastern
+hill, 150 m, keeps none — a deliberate choice, and it gives the east its own
+look.
 
 **What it covers.** The ground, and the upward faces of roofs, sills, stones
 and bridge timber (`snowSurface` on each material). The ground keeps half its
@@ -1412,8 +1414,59 @@ now paints in 0.73 s, from 0.91 s. The 5.1 ms step is the patch meshes'
 2.5 ms budget, the roots' 1 ms and the one patch that overran; the tiles
 themselves are grown in the workers.
 
-Not yet on the Crescent: trees, stones, houses, dens and roads stay on
-today's island, so the new land is bare grass. The Spine has no snow cap.
+### Stones, dens, snow and names on the new land
+
+Past today's island the Crescent gets what the island has, by the island's
+own rules and densities. Today's island and everything inside its 2.5 km
+square stay exactly as they were: checked against the build before, its
+heights, stones, grass outlines, dens, boars, trees, map names and snow all
+match.
+
+1. **Stones, one 512 m tile at a time** (`rocks/StoneTiles.ts`,
+   `rocks/tileStones.ts`). A tile is worked out once, when the player comes
+   within the stone range plus 200 m of it and its ground has grown, and
+   never again. It is seeded by the tile, so it always gives the same
+   stones and nothing is saved. It gets 48 tries, what the island throws at
+   the same area (1,139 tries for 420 stones over 2.5 km), and keeps each by
+   `roomForRock`. Stones keep 2.7 m inside every tile edge, and 5.4 m outside
+   the island's square, so no tile waits on another's stones and the order
+   tiles come in changes nothing.
+2. **Spread over steps.** A step makes 16 tries at most, and gives one
+   waiting stone its grass outline (a third of a millisecond, up to one for
+   the biggest), which goes into the grass grid with `GrassBlockerGrid.add`
+   and `Meadow.refreshArea`. A stone can be built only once it has one.
+3. **Dens, all at once on the coarse ground** (`creatures/wildDens.ts`). The
+   map marks every den, and finding them on the fine ground would grow every
+   tile. So once the coarse 8 m ground has grown, 4.5 tries a square
+   kilometre are thrown at the whole world, kept by the island's rule
+   (`isWild`) read through `coarseFooting`, and kept 280 m apart. A boar at
+   a far den is stood on the ground only when it first wakes: reading the
+   ground under it at the start would grow its tile on the page.
+4. **The Spine keeps a snow cap**: seven circles of 1,300 m along its ridge
+   join `SNOWY_RANGES`. Together they hold every metre of it above 95 m, and
+   none reaches today's island's grid.
+5. **Names on the map** from the design plan's map of Frisland: the
+   Wheatlands, the Spine, the Saltmarsh, the Sound and the Long Spit. The plan
+   names no islet but the Isle of Mists, which is not painted.
+
+| Measured on the draft, Node, a walk at 25 m/s over 11 km | Crescent    |
+| -------------------------------------------------------- | ----------- |
+| Tiles worked out on the walk                             | 72          |
+| Stones they gave                                         | 1,515       |
+| Stone work a step, on average                            | 0.11 ms     |
+| Worst step with a tile or an outline in it               | 1.6 ms      |
+| A step's share of one tile, at most                      | 0.43 ms     |
+| Tiles grown on the page by any of it                     | 0           |
+| Dens past the island, worked out once                    | 80, 2 ms    |
+| Dens per km² of wild land, island 2.64                   | 2.74        |
+| Stones built round a spot on open land, Chrome           | 37 in 250 m |
+
+Two things made that step cheap. Each try used to measure all 805 road
+segments, 26 µs, for a tile worth 3.3 ms; `nearRoad` now answers at once for
+a point far from the box round every road. And a tile's 48 tries and its 40
+outlines are spread over steps; done in one step they took 3.6 ms.
+
+Not yet on the Crescent: trees, houses and roads stay on today's island.
 
 ### The ground is not a collision mesh
 
@@ -2061,10 +2114,12 @@ edges (`roadGrassBlockers`).
 middle of it, and meet a hamlet just outside the ring its cottages stand in,
 at the gap nearest the way the road comes from.
 
-**Nothing is scattered into a road.** Trees and stones both ask
-`awayFromRoad` how far they stand from the nearest road's edge, and both are
-placed after the roads so there is something to ask: a trunk keeps 2.5 m off
-the edge, a stone 1 m clear of its own reach. The wood is therefore worked
+**Nothing is scattered into a road.** Trees ask `awayFromRoad` how far they
+stand from the nearest road's edge; stones and dens ask `nearRoad`, the same
+answer, which is known at once far from the box round every road instead of
+measuring all 805 segments. All are placed after the roads so there is
+something to ask: a trunk keeps 2.5 m off the edge, a stone 1 m clear of its
+own reach, a den 30 m. The wood is therefore worked
 out on the first ask (`treePlacements()`) rather than when its file loads,
 because the roads are found while the terrain is built. Before this, five of
 the forty-four trees and eight of the four hundred and twenty stones stood in
@@ -2090,6 +2145,9 @@ satchel is oiled leather with stitched pockets and a brass buckle.
 are in the same places every load and marked on the world map: each at least
 120 m past a settlement's own ground, 30 m off any road, on dry, gentle, inland
 ground. Each keeps two to four boars that root and wander within 34 m of it.
+On the Crescent about eighty more lie past today's island, as many to the
+square kilometre of wild land; see
+[Stones, dens, snow and names on the new land](#stones-dens-snow-and-names-on-the-new-land).
 
 **The easiest enemy, by design.** A calm boar backs away if you come within
 9 m and stops at 15. Cut it and it turns and charges at 6.4 m/s; a charge that
@@ -2124,7 +2182,9 @@ collision solver, so a blow cannot put you inside a wall.
 
 **What the save keeps:** which boars are dead and when, so a den you cleared
 is still empty when you come back the same evening. Where a living boar
-wanders is not kept. A save from before the sword gets the sword, in the first
+wanders is not kept. The Crescent's far dens come a few seconds after the save
+is read, so `Boars` holds a death for a boar not there yet and lays it down
+when its den arrives; saved before then, the death is written back unchanged. A save from before the sword gets the sword, in the first
 free slot, without anything the player arranged being moved.
 
 ## Starting over
@@ -2271,7 +2331,10 @@ island without knowing it.
 
 Only those within 250 m of the player exist at any moment — about 45 of them.
 The rest are shapes waiting to be built; see
-[Render distance and streaming](#render-distance-and-streaming).
+[Render distance and streaming](#render-distance-and-streaming). On the
+Crescent, the land past today's island gets its stones a tile at a time as
+the player nears it; see
+[Stones, dens, snow and names on the new land](#stones-dens-snow-and-names-on-the-new-land).
 
 ### Two meshes per rock
 
@@ -3305,8 +3368,11 @@ sloping beaches made it a brown band 25 m wide.
 
 **Names are text over the picture, not painted into it**, so they stay sharp
 and the same size at any zoom: the village and the five hamlets, the three
-rivers half way along their courses, and the mountains. The mountains have no
-names anywhere else in the game; the map's are in `mapLabels.ts`.
+rivers half way along their courses, and the mountains. On the Crescent also
+the Wheatlands, the Spine, the Saltmarsh, the Sound and the Long Spit, from
+the design plan's map. The mountains and these have no names anywhere else
+in the game; the map's are in `mapLabels.ts`. The map waits for the
+Crescent's dens as well as its coarse ground, and marks every one.
 
 ## Mini-map
 

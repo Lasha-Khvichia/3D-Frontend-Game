@@ -3,7 +3,7 @@ import { FOOT_SPAN, PRINT_FADE_HOURS, PRINT_WINDOW_HOURS } from "./footprintStam
 import { PERMANENT_DEPTH, PERMANENT_EDGE, PERMANENT_LINE, SNOWY_RANGES } from "./snowCover";
 import { SNOW_BANDS } from "./snowDepth";
 
-/** Two vec4 for the shader: where each snowy range is and how far it reaches. */
+/** One vec4 a range for the shader: where each snowy range is and how far it reaches. */
 const ranges = SNOWY_RANGES.flatMap((range) => [range.x, range.z, range.radius, 0]);
 
 /** This step's lying snow, shared with the materials that show it. `SnowGround` sets it. */

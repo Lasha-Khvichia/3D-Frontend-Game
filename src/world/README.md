@@ -44,6 +44,26 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    that took 2.8 s, and the page could not draw or answer a click meanwhile.
    `GroundDetail.ready` settles once a quality's strips are in.
 
+**How the Crescent's new land gets its stones and dens** (`rocks/`,
+`creatures/`). Only on a painted world; today's island takes none of this.
+
+1. Today's 420 stones and six dens are thrown at today's island's 2.5 km
+   square, as always (`scatterBoulders`, `boarDens`).
+2. Each step, `StoneTiles` finds the nearest 512 m tile within the stone
+   range plus 200 m that has not been done and whose ground has grown
+   (`grid.holds`, which asks the workers for it if not).
+3. It makes 16 tries at that tile's stones a step (`scatterTileStones`),
+   seeded by the tile and kept by `roomForRock`, until its 48 are done.
+4. `Boulders` gives each new stone its grass outline, one a step, puts it in
+   the grass grid and refreshes the blades round it. Then it can be built.
+5. Once the coarse ground has grown, `wildDens` throws dens at the whole
+   world past the island, read from the coarse ground (`coarseFooting`), and
+   `Boars.addDens` puts their boars round them. Each boar is stood on the
+   ground when it first wakes, within 220 m.
+6. The map waits for those dens and marks them all, with the Crescent's own
+   names (`map/mapLabels.ts`). The Spine's snow cap is circles in
+   `weather/snow/snowCover.ts`.
+
 **How a model made in Blender gets into the world** (`models/`, `barrels/`).
 
 1. A script in `tools/blender/` wrote one GLB with every detail level, and its
@@ -125,6 +145,9 @@ pipelines, and the dive would freeze the game like the door once did.
   through it.
 - **The player bumps into barrels** and can stand on them; nothing else
   changes them.
+- **On the Crescent the player meets stones and boars on the new land**, and
+  the map names its places. Nothing a player does changes where they are;
+  only a boar's death is saved.
 
 ## Start reading
 
@@ -134,6 +157,8 @@ pipelines, and the dive would freeze the game like the door once did.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
 - Weather: `weather/Weather.ts`.
 - Under water: `UnderwaterFog.ts`, with `src/player/Swimming.ts`.
+- The new land's stones and dens: `rocks/StoneTiles.ts`, then
+  `rocks/tileStones.ts` and `creatures/wildDens.ts`.
 - Models: `barrels/Barrels.ts`, then `models/loadModel.ts` and
   `models/ModelInstances.ts`.
 

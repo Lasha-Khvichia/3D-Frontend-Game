@@ -604,6 +604,21 @@
   color: rgb(92 62 36);
 }
 
+.world-map__label.is-region {
+  font-size: 20px;
+  font-style: italic;
+  font-variant: small-caps;
+  letter-spacing: 0.35em;
+  color: rgb(92 62 36);
+}
+
+.world-map__label.is-sea {
+  font-size: 22px;
+  font-style: italic;
+  letter-spacing: 0.4em;
+  color: rgb(38 70 92);
+}
+
 .world-map__you {
   position: absolute;
   width: 30px;

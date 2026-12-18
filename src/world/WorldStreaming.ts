@@ -73,7 +73,7 @@ export class WorldStreaming {
   /** Builds everything around a point at once. Before the first frame, so it opens complete. */
   prime(eye: Vector3): void {
     this.world.terrain.detail.prime(eye);
-    this.world.boulders.update(eye, this.renderDistance, Infinity);
+    this.world.boulders.prime(eye, this.renderDistance);
     this.showAndHide(eye);
   }
 

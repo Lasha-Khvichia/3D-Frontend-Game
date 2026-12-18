@@ -17,8 +17,12 @@ other folder connects one system to another.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
    chimney, the lanterns, and the barrels.
 3. The woods, stones, streaming by distance and the world's edge are made.
-   `blockGrass` gathers everything the grass must keep out of, in one go.
-   Then the farm, what the player carries, the boars, and the seasons.
+   `blockGrass` gathers everything the grass must keep out of, in one go;
+   `boulders.keepGrassOff` hands that grid to the stones, so stones a
+   bigger world's tiles give later join it one by one. Then the farm, what
+   the player carries, the boars, and the seasons. On a bigger world the
+   boars of the dens past today's island are added once its coarse ground
+   has grown (`buildCreatures`, `wildDens`); nothing waits for them.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
 5. `buildSound` wires every sound to what it hears.

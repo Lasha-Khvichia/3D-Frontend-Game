@@ -30,7 +30,7 @@ export type RockShape = {
 };
 
 /** How wide a boulder spreads, how many swells it has, and how tall it stands. */
-const REACH = [0.5, 1.7] as const;
+export const ROCK_REACH = [0.5, 1.7] as const;
 const LOBES = [1, 2] as const;
 const HEIGHT = [0.35, 1.15] as const;
 /** How wide each lobe is, as a share of the whole rock. */
@@ -39,7 +39,7 @@ const SPREAD = [0.4, 0.8] as const;
 /** Grows one boulder from its name, so the same name is the same stone every load. */
 export function growRock(name: string, x: number, z: number, baseY: number): RockShape {
   const random = createSeededRandom(seedFromText(name));
-  const reach = between(random, REACH[0], REACH[1]);
+  const reach = between(random, ROCK_REACH[0], ROCK_REACH[1]);
   const summit = between(random, HEIGHT[0], HEIGHT[1]);
   const count = Math.round(between(random, LOBES[0], LOBES[1]));
 

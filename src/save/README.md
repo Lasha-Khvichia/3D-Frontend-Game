@@ -19,6 +19,13 @@ A save file (`saveFile.ts`) is a **header** and **sections**:
 The clock is in the header, not a section: the world is built from it, so it
 must be known before there is anything to restore into.
 
+**A section may be restored before all its things exist.** On the Crescent the
+dens past today's island arrive a few seconds after loading, once the coarse
+ground has grown. `boars` restores through `Boars.restoreDeaths`, which lays
+down the boars that are there and keeps the rest of the deaths until their
+dens arrive; `Boars.deaths` writes those kept deaths back too, so a save made
+in the first seconds loses none.
+
 | Section    | File                          | Data                                    |
 | ---------- | ----------------------------- | --------------------------------------- |
 | `player`   | `sections/playerSection.ts`   | where the player stands and faces       |

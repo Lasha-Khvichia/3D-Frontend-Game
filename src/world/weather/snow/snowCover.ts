@@ -1,14 +1,38 @@
 import { MOUNTAIN_RANGES } from "../../terrain/landRelief";
 import { depthAtHeight } from "./snowDepth";
 
-/**
- * The two ranges that keep their snow: the great massif north of the island
- * and the southern one. The eastern hill is 150 m and stays bare rock — the
- * player's choice, and it gives the east a different look.
- */
-export const SNOWY_RANGES = [MOUNTAIN_RANGES[0]!, MOUNTAIN_RANGES[1]!] as const;
+/** Ground within `radius` of the middle belongs to the range. */
+type SnowyRange = { readonly x: number; readonly z: number; readonly radius: number };
 
-/** Above this, on those two ranges, the snow never melts in any year. */
+/**
+ * The Spine, the Crescent's long northern range, as seven circles along its
+ * ridge. Together they hold every metre of it above the snow line, and none
+ * reaches today's island's ground, so the island's snow is what it was.
+ * Repaint the Spine and these must be checked against it again.
+ */
+const SPINE: readonly SnowyRange[] = [
+  [1700, 3000],
+  [2900, 3400],
+  [4100, 3800],
+  [5300, 3850],
+  [6500, 3500],
+  [7700, 2900],
+  [8800, 2400],
+].map(([x, z]) => ({ x: x!, z: z!, radius: 1300 }));
+
+/**
+ * The ranges that keep their snow: the great massif north of the island, the
+ * southern one, and on the Crescent the Spine. The eastern hill is 150 m and
+ * stays bare rock — the player's choice, and it gives the east a different
+ * look.
+ */
+export const SNOWY_RANGES: readonly SnowyRange[] = [
+  MOUNTAIN_RANGES[0]!,
+  MOUNTAIN_RANGES[1]!,
+  ...SPINE,
+];
+
+/** Above this, on those ranges, the snow never melts in any year. */
 export const PERMANENT_LINE = 95;
 /** Metres of fade from bare ground to the full cap, and how deep the cap lies. */
 export const PERMANENT_EDGE = 14;
@@ -25,7 +49,7 @@ export function inSnowyRange(x: number, z: number): number {
   return 0;
 }
 
-/** The cap that outlasts every summer: deep on the two high ranges, nothing anywhere else. */
+/** The cap that outlasts every summer: deep on the high ranges, nothing anywhere else. */
 export function permanentDepthAt(x: number, z: number, height: number): number {
   if (inSnowyRange(x, z) === 0) return 0;
   const over = (height - PERMANENT_LINE) / PERMANENT_EDGE;

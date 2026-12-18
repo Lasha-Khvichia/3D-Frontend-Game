@@ -1,3 +1,4 @@
+import type { Den } from "../creatures/boarDens";
 import type { CoarseGround } from "../terrain/coarseGround";
 import type { Terrain } from "../terrain/Terrain";
 import { drawMapRoads } from "./drawMapRoads";
@@ -24,9 +25,14 @@ let painted: WorldMapPicture | null = null;
  * Paints the world map, once, the first time it is asked for. The island
  * never changes shape, so there is nothing to repaint; and painting four
  * million pixels at startup would slow every load for a map few loads open.
- * `coarse` is the grid's coarse ground, which a bigger world's map reads.
+ * `coarse` is the grid's coarse ground, which a bigger world's map reads;
+ * `dens` is every boar den, the wild ones included.
  */
-export function paintWorldMap(terrain: Terrain, coarse: CoarseGround): WorldMapPicture {
+export function paintWorldMap(
+  terrain: Terrain,
+  coarse: CoarseGround,
+  dens: readonly Den[],
+): WorldMapPicture {
   if (painted) return painted;
   const canvas = document.createElement("canvas");
   canvas.width = MAP_PIXELS;
@@ -38,8 +44,14 @@ export function paintWorldMap(terrain: Terrain, coarse: CoarseGround): WorldMapP
   // Under the houses and trees: a road runs past them, not over them.
   drawMapRoads(context, frame);
   drawMapSymbols(context, frame, terrain.rivers.bridges);
-  drawMapDens(context, frame);
+  drawMapDens(context, frame, dens);
   const { centreX, centreZ, halfExtent } = frame;
-  painted = { canvas, labels: mapLabels(), centreX, centreZ, halfExtent };
+  painted = {
+    canvas,
+    labels: mapLabels(terrain.grid.plan.painted !== null),
+    centreX,
+    centreZ,
+    halfExtent,
+  };
   return painted;
 }

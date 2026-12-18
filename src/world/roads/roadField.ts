@@ -16,6 +16,8 @@ const CELL = 24;
 
 const squares = new Map<number, RoadSegment[]>();
 let laid: readonly RoadSegment[] = [];
+/** The box round every road's ends, and the widest road's half-width. */
+const spread = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, widest: 0 };
 
 /**
  * Where the roads are, for everything that has to know: the ground's colour,
@@ -37,7 +39,14 @@ export const roadField = {
 export function layRoads(segments: readonly RoadSegment[]): void {
   laid = segments;
   squares.clear();
+  Object.assign(spread, { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+  spread.widest = 0;
   for (const segment of segments) {
+    spread.minX = Math.min(spread.minX, segment.ax, segment.bx);
+    spread.maxX = Math.max(spread.maxX, segment.ax, segment.bx);
+    spread.minZ = Math.min(spread.minZ, segment.az, segment.bz);
+    spread.maxZ = Math.max(spread.maxZ, segment.az, segment.bz);
+    spread.widest = Math.max(spread.widest, segment.halfWidth ?? ROAD_HALF_WIDTH);
     const reach = (segment.halfWidth ?? ROAD_HALF_WIDTH) + ROAD_EDGE;
     const fromX = Math.floor((Math.min(segment.ax, segment.bx) - reach) / CELL);
     const toX = Math.floor((Math.max(segment.ax, segment.bx) + reach) / CELL);
@@ -71,6 +80,18 @@ export function roadShareAt(x: number, z: number): number {
     if (most >= 1) return 1;
   }
   return most;
+}
+
+/**
+ * Metres no road's edge can be nearer than: from the point to the box round
+ * every road, less the widest road's half-width. Every segment lies inside
+ * that box, so the nearest road is at least this far; Infinity with none laid.
+ */
+export function pastEveryRoad(x: number, z: number): number {
+  if (laid.length === 0) return Infinity;
+  const outX = Math.max(spread.minX - x, 0, x - spread.maxX);
+  const outZ = Math.max(spread.minZ - z, 0, z - spread.maxZ);
+  return Math.hypot(outX, outZ) - spread.widest;
 }
 
 /** Metres from a point to the nearest part of a segment. */

@@ -1,5 +1,3 @@
-import { LIES_FOR } from "../../world/creatures/Boars";
-import { boarDeaths, restoreBoarDeaths } from "../../world/creatures/boarReturn";
 import { defineSection } from "../saveSection";
 import { isNumberRecord, isPlainObject } from "../shapeChecks";
 
@@ -11,8 +9,7 @@ export const boarSection = defineSection<BoarData>({
   version: 1,
   upgrades: {},
   fits: (data: unknown): data is BoarData => isPlainObject(data) && isNumberRecord(data.deaths),
-  collect: (world) => ({ deaths: boarDeaths(world.boars.all) }),
+  collect: (world) => ({ deaths: world.boars.deaths(world.dayNight.totalHours) }),
   // After the clock, which the world was built from: a boar long dead is back.
-  restore: (world, data) =>
-    restoreBoarDeaths(world.boars.all, data.deaths, world.dayNight.totalHours, LIES_FOR),
+  restore: (world, data) => world.boars.restoreDeaths(data.deaths, world.dayNight.totalHours),
 });

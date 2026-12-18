@@ -6,7 +6,7 @@ import { Boar } from "./Boar";
 import { thinkFor } from "./boarBrain";
 import { boarDens, type Den } from "./boarDens";
 import { BoarHerd } from "./BoarHerd";
-import { returnsAt } from "./boarReturn";
+import { boarDeaths, notBackYet, owedDeaths, restoreBoarDeaths, returnsAt } from "./boarReturn";
 import { walkBoar } from "./walkBoar";
 
 /** Metres from the player within which boars move and are drawn; past it they wait. */
@@ -31,29 +31,46 @@ export type Gore = { fromX: number; fromZ: number };
  * picking meshes — nothing about a boar is pickable.
  */
 export class Boars {
-  readonly dens: readonly Den[];
   readonly herd: BoarHerd;
   readonly all: Boar[] = [];
   private readonly shown: Boar[] = [];
   private readonly gores: Gore[] = [];
   private readonly random = createSeededRandom(seedFromText("boar-moods"));
+  private readonly place = createSeededRandom(seedFromText("boar-places"));
+  /** Deaths a save holds for boars not here yet, and the hour it was read at. */
+  private owed: Record<string, number> = {};
+  private owedAt = 0;
 
   constructor(
     scene: Scene,
     private readonly ground: Ground,
   ) {
-    this.dens = boarDens(ground);
     this.herd = new BoarHerd(scene);
-    const place = createSeededRandom(seedFromText("boar-places"));
-    for (const den of this.dens) {
-      for (let one = 0; one < den.boars; one += 1) {
-        const [angle, far] = [place() * Math.PI * 2, 3 + place() * 10];
-        const [x, z] = [den.x + Math.sin(angle) * far, den.z + Math.cos(angle) * far];
-        const boar = new Boar(`${den.index}-${one}`, den, x, z, place() * Math.PI * 2);
-        boar.y = ground.heightAt(x, z);
-        this.all.push(boar);
-      }
-    }
+    for (const boar of this.settle(boarDens(ground))) boar.y = ground.heightAt(boar.x, boar.z);
+  }
+
+  /**
+   * Boars for dens found after the start: a bigger world's wild dens. Each
+   * is stood on the ground when it first wakes, because reading the ground
+   * under a den kilometres off would grow its tile on the page.
+   */
+  addDens(dens: readonly Den[]): void {
+    const added = this.settle(dens);
+    for (const boar of added) boar.y = Number.NaN;
+    restoreBoarDeaths(added, this.owed, this.owedAt, LIES_FOR);
+    this.owed = owedDeaths(this.all, this.owed);
+  }
+
+  /** Lays the boars a save says are dead back down; keeps the rest for boars still to come. */
+  restoreDeaths(deaths: Readonly<Record<string, number>>, hours: number): void {
+    restoreBoarDeaths(this.all, deaths, hours, LIES_FOR);
+    this.owed = owedDeaths(this.all, deaths);
+    this.owedAt = hours;
+  }
+
+  /** Every boar dead and not back yet, by id, with the hour it died: what the save keeps. */
+  deaths(hours: number): Record<string, number> {
+    return { ...notBackYet(this.owed, hours), ...boarDeaths(this.all) };
   }
 
   /** Moves the boars near `player` on. Returns the charges that landed this step. */
@@ -65,6 +82,7 @@ export class Boars {
         boar.revive(boar.den.x + this.random() * 8 - 4, boar.den.z + this.random() * 8 - 4);
       }
       if (Math.hypot(boar.x - player.x, boar.z - player.z) > AWAKE_WITHIN) continue;
+      if (Number.isNaN(boar.y)) boar.y = this.ground.heightAt(boar.x, boar.z);
       thinkFor(boar, player.x, player.z, seconds, this.random);
       if (boar.alive) walkBoar(boar, this.ground, seconds);
       if (boar.mood === "charge" && Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH) {
@@ -92,5 +110,19 @@ export class Boars {
       cut += 1;
     }
     return cut;
+  }
+
+  /** Puts each den's boars round it, from one seeded stream, in the order the dens come. */
+  private settle(dens: readonly Den[]): Boar[] {
+    const added: Boar[] = [];
+    for (const den of dens) {
+      for (let one = 0; one < den.boars; one += 1) {
+        const [angle, far] = [this.place() * Math.PI * 2, 3 + this.place() * 10];
+        const [x, z] = [den.x + Math.sin(angle) * far, den.z + Math.cos(angle) * far];
+        added.push(new Boar(`${den.id}-${one}`, den, x, z, this.place() * Math.PI * 2));
+      }
+    }
+    this.all.push(...added);
+    return added;
   }
 }

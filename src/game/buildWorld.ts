@@ -52,7 +52,7 @@ export async function buildWorld(
   const wind = new TreeWind(scene.getEngine());
   const woodland = new Woodland(scene, wind, dayNight.sunAndMoon, terrain);
   // Loose stones, built near the player; the god rays hear as they come and go.
-  const boulders = new Boulders(scene, terrain, godRays);
+  const boulders = new Boulders(scene, terrain, godRays, terrain.grid);
 
   // Lanterns go with their settlement: glass as far as the houses, iron as far as the trim.
   const houseGroups = houseDistanceGroups(houses, openings.doors, openings.windows, fires.hearths);
@@ -71,6 +71,8 @@ export async function buildWorld(
   // Grass keeps out of every stone, trunk, wall, barrel and road, shortening beside them.
   const blockers = blockGrass(houses, woodland, boulders, lanterns, barrels);
   grass.setBlockers(blockers);
+  // Stones found later, on a bigger world's far tiles, join that grid one by one.
+  boulders.keepGrassOff(blockers, grass);
 
   await enterStage("life");
   // Breaking ground: it adds a blocker per square, so it shares that grid.

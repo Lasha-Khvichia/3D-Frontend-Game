@@ -8,7 +8,7 @@ const BOULDER_COUNT = 420;
 /** Rejection sampling gives up rather than looping for ever. */
 const ATTEMPTS = 40000;
 /** Stones are thrown at this square; the ground then decides which ones land. */
-const SCATTER_HALF = 1250;
+export const SCATTER_HALF = 1250;
 
 /**
  * Where the loose stones lie.

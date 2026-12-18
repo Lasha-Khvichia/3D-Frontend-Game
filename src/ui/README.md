@@ -46,7 +46,10 @@ bottom, while `C` has the camera out and the game is not paused.
 **The world map** (`WorldMap.tsx`) lays the picture the game painted under
 the names and your arrow. The picture says where its middle is and how far
 it reaches (`centreX`, `centreZ`, `halfExtent`), because a bigger world is
-not centred on today's island.
+not centred on today's island. Each name carries its kind, and its look is
+the class `is-<kind>` in `overlay.css`: settlement, river, mountain, and on
+the Crescent region (the Wheatlands, the Saltmarsh, the Long Spit) and sea
+(the Sound). A new kind needs a rule there, or it is written plain.
 
 **The controls list** (`controlsList.ts`) is written by hand and shown in the
 menu. It names what each key does on land and in deep water. Add a key there

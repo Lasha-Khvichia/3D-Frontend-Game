@@ -1,5 +1,5 @@
 import { SETTLEMENTS } from "../houses/settlements";
-import { awayFromRoad } from "../roads/offTheRoad";
+import { nearRoad } from "../roads/offTheRoad";
 import { treePlacements } from "../trees/treeLayout";
 import type { Ground } from "../terrain/Ground";
 import type { RockShape } from "./rockShape";
@@ -8,7 +8,7 @@ import type { RockShape } from "./rockShape";
 const SPAWN_CLEARANCE = 4;
 /** Room to walk between a stone and a tree, and between two stones. */
 const TREE_GAP = 2.5;
-const ROCK_GAP = 2;
+export const ROCK_GAP = 2;
 /** Stones only where the ground is gentle, so burying the rim hides all of it. */
 const MAX_RISE = 0.3;
 
@@ -36,7 +36,7 @@ export function roomForRock(
   ground.slopeAt(x, z, slope);
   if (Math.hypot(slope.x, slope.z) > MAX_RISE) return false;
   // A boulder in the road is a boulder somebody would have moved.
-  if (awayFromRoad(x, z) < reach + OFF_THE_ROAD) return false;
+  if (nearRoad(x, z, reach + OFF_THE_ROAD)) return false;
 
   for (const settlement of SETTLEMENTS) {
     if (Math.hypot(settlement.centreX - x, settlement.centreZ - z) < settlement.clearance + reach)

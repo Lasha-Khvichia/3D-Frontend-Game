@@ -422,7 +422,14 @@ columns, rows); anything that covers the whole land takes its size from it,
 never from `GRID_HALF_EXTENT` round the origin. The sea, the road survey,
 the mountain shade's window, the map's frame and the world's edge already
 do. Check a change against both worlds: the island must keep its
-fingerprints, and the Crescent must still build.
+fingerprints, and the Crescent must still build. **The land past today's
+island gets its own stones and dens, never today's scatter stretched**:
+stones a 512 m tile at a time as the player nears it (`StoneTiles`: seeded
+by the tile, kept clear of its edges so no tile depends on another, spread
+over steps), dens once over the whole world from the coarse ground
+(`wildDens`, `coarseFooting`). Anything new scattered over the Crescent
+follows one of those two patterns. Today's 2.5 km square keeps its old
+scatter untouched.
 
 **The drawn ground is not the grid.** It is a tree of patches
 (`terrain/patches/`), full detail near the player and coarser further off,
@@ -570,8 +577,10 @@ for water at nine places: a river narrower than a square hides between fewer.
 Roads leave the village at the ends of its street and stop outside a hamlet's
 ring of cottages, which keeps them out of people's houses. The village
 street's cobbles are thin instances hashed from the ground, like the grass.
-**Anything scattered over the island asks `awayFromRoad` (`offTheRoad.ts`) and
-is placed after the roads** — trees and stones both do. The wood is worked out
+**Anything scattered over the island asks `awayFromRoad` or `nearRoad`
+(`offTheRoad.ts`) and is placed after the roads** — trees, stones and dens
+do. `nearRoad` gives the same answer without measuring all 800 segments far
+from every road; use it in anything that asks often. The wood is worked out
 on the first call to `treePlacements()`, never when its file loads, for that
 reason: a scatter that runs at import time is told there are no roads, with no
 error.
@@ -587,6 +596,9 @@ from the camera.
 
 **Boars live at seeded dens and only near you** (`src/world/creatures/`):
 `boarDens` is worked out on first use, after the roads exist, like the wood.
+On the Crescent `wildDens` adds dens past the island once the coarse ground
+has grown: their boars read the ground only when they wake, and `Boars`
+keeps a saved death for a boar not there yet (`restoreDeaths`, `deaths`).
 Only boars within 220 m step or draw; all of them are three thin-instance
 templates updated in place. Combat is distance and bearing, never picking. A
 blow moves the player through `PlayerController.knockBack`, which lifts them so

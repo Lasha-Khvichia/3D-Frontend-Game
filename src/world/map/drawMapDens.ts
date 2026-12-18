@@ -1,4 +1,4 @@
-import { knownDens } from "../creatures/boarDens";
+import type { Den } from "../creatures/boarDens";
 import { toMapPixel, type MapFrame } from "./mapFrame";
 
 const INK = "rgb(72, 50, 30)";
@@ -10,8 +10,12 @@ const IVORY = "rgb(236, 226, 200)";
  * tusks curling up from it, so you know where not to go wandering — or where
  * to go looking.
  */
-export function drawMapDens(context: CanvasRenderingContext2D, frame: MapFrame): void {
-  for (const den of knownDens()) {
+export function drawMapDens(
+  context: CanvasRenderingContext2D,
+  frame: MapFrame,
+  dens: readonly Den[],
+): void {
+  for (const den of dens) {
     const { px, py } = toMapPixel(frame, den.x, den.z);
     context.fillStyle = HIDE;
     context.strokeStyle = INK;

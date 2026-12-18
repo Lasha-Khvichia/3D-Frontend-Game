@@ -37,3 +37,20 @@ export function restoreBoarDeaths(
     boar.diedAt = died;
   }
 }
+
+/** The deaths whose boars are not among `boars`: a save's, kept for boars still to come. */
+export function owedDeaths(
+  boars: readonly Boar[],
+  deaths: Readonly<Record<string, number>>,
+): Record<string, number> {
+  const here = new Set(boars.map((boar) => boar.id));
+  return Object.fromEntries(Object.entries(deaths).filter(([id]) => !here.has(id)));
+}
+
+/** Those deaths whose boar is not back yet at `hours`. */
+export function notBackYet(
+  deaths: Readonly<Record<string, number>>,
+  hours: number,
+): Record<string, number> {
+  return Object.fromEntries(Object.entries(deaths).filter(([, died]) => hours < returnsAt(died)));
+}
