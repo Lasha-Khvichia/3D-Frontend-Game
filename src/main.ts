@@ -1,11 +1,13 @@
 import "./styles/base.css";
 import { GameRuntime } from "./core/GameRuntime";
+import { bindSettings } from "./game/bindSettings";
 import { buildWorld } from "./game/buildWorld";
+import { enterStage } from "./game/loadingStages";
+import { openWhenReady } from "./game/openWhenReady";
 import { attachSave } from "./save/attachSave";
 import { openSave } from "./save/openSave";
-import { showOpeningWorld, showWorldNow, stepWorld } from "./game/stepWorld";
+import { showOpeningWorld, stepWorld } from "./game/stepWorld";
 import { createMainScene } from "./scenes/createMainScene";
-import { SettingsBinder } from "./settings/SettingsBinder";
 import { publishStats } from "./ui/bridge";
 import { mountOverlay } from "./ui/mountOverlay";
 import { registerTerrainShade } from "./world/light/TerrainShadePlugin";
@@ -26,6 +28,8 @@ if (!overlayRoot) {
 mountOverlay(overlayRoot);
 // Read while the engine starts: the world is built from the saved clock.
 const opening = openSave();
+// The loading screen is in index.html, up since the first paint; it says each step.
+await enterStage("engine");
 
 // The overlay is already up, so a game that cannot get any graphics would sit
 // on a pause menu that never answers. Say why instead; the error still goes
@@ -45,23 +49,10 @@ registerHeightMist();
 
 // Every system in the world, built and wired to each other (src/game/).
 const opened = await opening;
-const world = buildWorld(scene, canvas, opened.game?.file.totalHours ?? null);
+const world = await buildWorld(scene, canvas, opened.game?.file.totalHours ?? null);
 
-const settings = new SettingsBinder({
-  resolution: runtime.resolution,
-  camera: world.player.controller.camera,
-  controller: world.player.controller,
-  dayNight: world.dayNight,
-  godRays: world.godRays,
-  streaming: world.streaming,
-  sky: world.sky,
-  weather: world.weather,
-  sound: world.sound,
-  woodland: world.woodland,
-  groundDetail: world.terrain.groundDetail,
-  barrels: world.barrels,
-  followClock: () => showWorldNow(world),
-});
+await enterStage("place");
+const settings = bindSettings(world, runtime.resolution);
 
 // Where the player left off, before the first frame is drawn (src/save/).
 const save = attachSave(world, opened);
@@ -81,8 +72,6 @@ runtime.setFrameUpdate((progress) => {
   world.carrying.present();
 });
 
-runtime.start();
-
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     settings.dispose();
@@ -95,3 +84,8 @@ if (import.meta.hot) {
     runtime.dispose();
   });
 }
+
+// Last, so a hot reload during loading still finds its clean-up above. The
+// loading screen stays until everything has arrived and been drawn once, and
+// the loop starts once everything the first frame shows has arrived.
+await openWhenReady(world, scene, () => runtime.start());

@@ -4,6 +4,9 @@ The game's source: a Babylon.js world with a React menu over it.
 
 ## How the game starts
 
+0. The loading screen is plain HTML in `index.html`, styled by
+   `ui/loading.css`, so it is on screen at the first paint, before any script
+   has loaded. Each step below names itself on it (`game/loadingStages.ts`).
 1. `main.ts` mounts the React overlay, starts opening the saved game
    (`save/openSave.ts`), then asks for a graphics engine (WebGPU, else
    WebGL2). If none can be made, the overlay says why.
@@ -12,13 +15,15 @@ The game's source: a Babylon.js world with a React menu over it.
    any material exists.
 3. `game/buildWorld.ts` builds every system and wires them together, at the
    saved game's hour.
-4. `settings/SettingsBinder.ts` pushes the saved settings into the world.
-   That is also what fetches the ground textures, for the chosen quality.
-5. The save's sections are put back (`save/attachSave.ts`), and the fixed
-   60-step loop starts.
-6. Models made in Blender (`world/models/`) arrive a moment later, and are
-   drawn as soon as they do. Whatever stops the player or keeps the grass off
-   was built in step 3, so nothing waits for them.
+4. `settings/SettingsBinder.ts` pushes the saved settings into the world
+   (`game/bindSettings.ts`). That is also what fetches the ground textures,
+   for the chosen quality.
+5. The save's sections are put back (`save/attachSave.ts`).
+6. `game/openWhenReady.ts` waits for what arrives later (the ground's
+   textures, the barrels from Blender, the clouds), then starts the fixed
+   60-step loop, draws the view every way play can first draw it, and waits
+   for the graphics card to finish building its shaders. Then the loading
+   screen fades and the pause menu is there.
 
 ## Who reaches what
 

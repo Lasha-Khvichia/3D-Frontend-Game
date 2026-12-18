@@ -64,6 +64,12 @@ export function createSmokeParticles(scene: Scene, at: Vector3, texture: Texture
   smoke.minAngularSpeed = -0.4;
   smoke.maxAngularSpeed = 0.4;
 
+  // Starts as a standing plume, not a first puff: a chimney comes into reach
+  // already smoking, and the game opens paused, where nothing would rise.
+  // 42 cycles of 5 frames outlast the longest-lived puff (4.2 / 0.02 = 210).
+  smoke.preWarmCycles = 42;
+  smoke.preWarmStepOffset = 5;
+
   smoke.layerMask = FINE_DETAIL_LAYER;
   smoke.preventAutoStart = true;
   return smoke;

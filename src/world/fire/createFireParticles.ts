@@ -60,6 +60,10 @@ export function createFireParticles(scene: Scene, at: Vector3, texture: Texture)
   fire.minAngularSpeed = -1.6;
   fire.maxAngularSpeed = 1.6;
 
+  // Already burning when it starts, like the smoke (1.05 / 0.012 = 88 frames).
+  fire.preWarmCycles = 18;
+  fire.preWarmStepOffset = 5;
+
   // Sub-pixel on the mini-map, and it would only smear the map's colours.
   fire.layerMask = FINE_DETAIL_LAYER;
   fire.preventAutoStart = true;

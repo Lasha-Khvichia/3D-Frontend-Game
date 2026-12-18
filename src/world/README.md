@@ -21,17 +21,31 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 4. Within 150 m, `GroundDetailPlugin` lays photographed textures over that
    colour. On High their bumps tilt the light too. Rain, frost and snow are
    drawn over them.
+5. The textures are fetched and decoded in a worker
+   (`groundStrip.worker.ts`, `decodeGroundStrip.ts`), which on WebGPU also
+   builds every smaller copy (mip level) of every layer. On the main thread
+   that took 2.8 s, and the page could not draw or answer a click meanwhile.
+   `GroundDetail.ready` settles once a quality's strips are in.
 
 **How a model made in Blender gets into the world** (`models/`, `barrels/`).
 
 1. A script in `tools/blender/` wrote one GLB with every detail level, and its
    textures, into `public/models/`.
 2. The system that uses it (`Barrels`) builds its colliders and grass blockers
-   at once, then asks `loadModel` for the GLB. The game does not wait.
+   at once, then asks `loadModel` for the GLB. The world does not wait; the
+   loading screen does (`Barrels.ready`), so the first frame has it.
 3. `loadModel` reads and decompresses the GLB, and turns it to the game's
    axes. `ModelInstances` makes one thin-instance mesh per level.
 4. Every step, each copy gets the level its distance needs. The Model detail
    setting moves those distances nearer.
+
+**What arrives after the world is built** says so with a promise the
+loading screen waits for (`src/game/openWhenReady.ts`): `GroundDetail.ready`,
+`Barrels.ready`, `Sky.cloudsReady`. Anything new that loads later needs one
+there, or the first frame is drawn without it and the graphics card builds
+its shaders twice. The clouds are traced once on arrival though the game is
+paused, or they stay missing behind the menu. `SunGodRays.attach` lets the
+loading screen draw the view with the sun's shafts both on and off.
 
 **How grass is drawn.** Two patches of thin-instanced blades follow the
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
@@ -41,7 +55,9 @@ player (`Meadow`, `GrassField`). The season colours the shared blade, and
 village.
 
 1. Every step, `VillageFires` moves it to the hearth nearest the player, or to
-   the hearth of the house they stand in.
+   the hearth of the house they stand in, and starts the flames and smoke of
+   the hearths within reach. Both start already burning, pre-warmed by
+   Babylon (`preWarmCycles`): the game opens paused, where nothing rises.
 2. `FireShadows` keeps the light's shadow switched on for the whole game.
 3. Outside every house, its cube map is drawn once, empty, and then left
    alone. It casts no shadow and costs no drawing.

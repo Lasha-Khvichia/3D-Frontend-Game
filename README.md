@@ -1382,10 +1382,13 @@ surface: colour (1.8 MB) and relief (1.8 MB), WebP.
 **Babylon's WebGPU engine mipmaps only the first layer of a texture array.**
 The rest were left empty, and every far surface but the meadow drew black.
 On WebGPU the levels are built on the CPU (`halveLayers`) and written over the
-top; WebGL builds all layers itself.
+top; WebGL builds all layers itself. Decoding and averaging both strips took
+2.8 s on the main thread, so both happen in a worker (`groundStrip.worker.ts`):
+0.2 s a strip, the bytes identical on every level.
 
-The strips are fetched only when a quality needs them, and the ground is drawn
-plain until they arrive, so nothing waits for them. Babylon keeps drawing the
+The strips are fetched only when a quality needs them. At the start the
+loading screen waits for them, so the first frame has them; changed in the
+menu later, the ground is drawn plain until they arrive. Babylon keeps drawing the
 old shader while the new one compiles, so the ground never blinks out.
 
 ### Grass blades each have their own shade
@@ -1544,6 +1547,61 @@ not emptied (`ModelInstances.redraw`).
 
 Frame times are four alternating rounds each. Draw calls were measured with
 the first layout of 65 barrels, so they are an upper bound for 45.
+
+## Loading
+
+The game opens behind a loading screen: a brass dial onto a village by the
+sea while one day passes, the game's name, the stage, a bar, and one key from
+the controls as a tip. It is plain HTML in `index.html` with its own
+stylesheet (`src/ui/loading.css`), so it is drawn at the first paint, before
+any script has loaded. Its parts move by CSS on `transform` and `opacity`
+only, which the browser runs off the main thread: through a 2 s script block
+it still drew a frame every 16 ms.
+
+It stays until the first minutes of play need nothing more
+(`src/game/openWhenReady.ts`):
+
+1. the world is built, naming each part as it goes (`loadingStages.ts`);
+2. the ground's textures, the barrels and the clouds have arrived;
+3. the loop starts, every material compiles, and the view is drawn four ways
+   round with the sun's shafts on and off;
+4. the graphics card has finished building its shaders (one pixel read back:
+   a drawn frame does not wait for them).
+
+### Measured before and after
+
+On this machine (NVIDIA RTX 40-series, WebGPU, 1600 × 900, dev server):
+
+|                                       | Before                                             | After                                 |
+| ------------------------------------- | -------------------------------------------------- | ------------------------------------- |
+| Ground textures decoded and mipmapped | 2.8 s on the main thread, after the menu was up    | 0.2 s each in a worker                |
+| Shaders built for the opening view    | about 2 s frozen, after the menu was up            | behind the loading screen             |
+| Shaders built by the first Resume     | 13                                                 | 1 (the moon's disc)                   |
+| Shaders built by turning round once   | not measured                                       | 0                                     |
+| Page answers a click                  | after about 6.8 s, though the menu showed at 2.6 s | when the screen goes, at 7.4 to 8.5 s |
+
+The production build showed the screen at 0.1 s and opened at 9.0 s, with
+106 shaders built behind it and nothing in the console.
+
+The menu used to show the world wrong until the first step: the mini-map
+over the island's middle, no clouds, hearths unlit, no smoke, near trees
+casting no shadow. `showOpeningWorld` now does what that step would, and
+flames and smoke start already burning (`preWarmCycles`).
+
+### What it cannot hide
+
+While the graphics card builds shaders, the browser's graphics process
+draws nothing else, the loading screen included: about 4 s here, under
+"Compiling shaders". No page can draw through that. Babylon 9 has a way to
+build pipelines in the background (`preWarmPipeline`, internal and used by
+nothing in Babylon itself); it is the next thing to try.
+
+### Adding something that loads later
+
+Give it a promise that settles once it is in, or has failed, and add it to
+the arrivals in `openWhenReady`. Without it the first frame is drawn without
+it, and every material it touches builds its shaders twice. Anything the
+first step changes on screen belongs in `showOpeningWorld`.
 
 ## Frame rate
 

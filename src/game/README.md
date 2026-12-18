@@ -33,7 +33,30 @@ system is called in a fixed order:
 A new system is a line in its builder and a line here.
 
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step
-has run. This brings everything up to the opening moment, then draws it.
+has run. This brings everything up to the opening moment, then draws it:
+anything the first step would change on screen (the mini-map's place, the
+hoe's aiming mark, which hearths burn, which trees cast shadows) is done
+here, or the menu shows it wrong and Resume builds its shaders all at once.
+
+**Loading** (`loadingStages.ts`, `openWhenReady.ts`). `buildWorld` is async:
+between its parts it names the stage on the loading screen and lets the page
+paint (`enterStage`). After the world is built, `openWhenReady`:
+
+1. waits for the ground's textures, the barrels and the clouds (each at most
+   20 s; whatever has not come is named in the console);
+2. starts the loop, so the first frame is drawn with all of them in it and
+   no shader is built twice;
+3. waits for every material to compile, then draws the view four ways round
+   with the sun's shafts on and off, one frame each;
+4. waits for the graphics card to finish (one pixel read back), then fades
+   the screen.
+
+On WebGPU a material needs a pipeline for each target it is drawn into, and
+a drawn frame does not wait for it. Without step 3 the first Resume built 13
+at once; now it builds one.
+
+`bindSettings.ts` hands the settings binder every system the menu reaches;
+it is here because `main.ts` passed 100 lines.
 
 **Saving** lives in `src/save/`. `buildWorld` takes the saved clock
 (`savedHours`, or null for a new game), because the world is built at that
@@ -50,5 +73,6 @@ through the settings store and the bridge.
 
 ## Start reading
 
-`buildWorld.ts`, then `stepWorld.ts`. Each `build*.ts` is one part of the
+`buildWorld.ts`, then `stepWorld.ts`. For the loading screen,
+`openWhenReady.ts`, then `loadingStages.ts`. Each `build*.ts` is one part of the
 world; read the one for the system you are changing.

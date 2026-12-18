@@ -1,0 +1,502 @@
+/*
+ * The loading screen (index.html): one day passing over a small village by
+ * the sea, seen through a brass dial, while the world is built.
+ *
+ * Linked from index.html, not imported by a script, so it is in place for the
+ * first paint. Every moving part animates transform or opacity only: the
+ * browser runs those off the main thread, so the day keeps turning while the
+ * world is built and the page cannot run a line of script.
+ *
+ * One day is --day long. Every part that follows the day uses the same
+ * duration and delay, and its keyframes are fractions of that day:
+ * 0% sunrise, 25% noon, 50% sunset, 75% midnight.
+ */
+
+.loading {
+  /* The menus' palette (overlay.css), repeated: this sheet loads before any script. */
+  --parchment: #efe2c4;
+  --brass: #c9973f;
+  --brass-bright: #e2b763;
+  --brass-deep: #94681f;
+  --walnut-deep: #2e1d11;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  --lens: clamp(200px, 40vmin, 360px);
+  --day: 14s;
+  /* The day opens late in the afternoon, so even a short load sees the sun go down and the lamps come on. */
+  --at: calc(var(--day) * -0.4);
+
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--lens) * 0.1);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(201, 151, 63, 0.1), transparent 70%),
+    radial-gradient(ellipse at 50% 40%, #1b2133 0%, #0d0f16 72%);
+  color: var(--parchment);
+  font-family: var(--serif);
+  transition: opacity 0.7s ease;
+}
+
+.loading--done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The dial: a ring of hour marks round a round window onto the day. */
+.loading__dial {
+  position: relative;
+  width: var(--lens);
+  height: var(--lens);
+  border-radius: 50%;
+}
+
+.loading__dial::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--lens) * -0.07);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from -0.5deg,
+    rgba(226, 183, 99, 0.75) 0deg 1deg,
+    transparent 1deg 15deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 71%, transparent 72%);
+  mask: radial-gradient(circle, transparent 66%, #000 67%, #000 71%, transparent 72%);
+}
+
+.loading__lens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(#0a1230 0%, #18244e 62%, #27345f 100%);
+  border: 3px solid var(--brass);
+  box-shadow:
+    0 0 0 5px var(--walnut-deep),
+    0 0 0 6px var(--brass-deep),
+    0 24px 70px rgba(0, 0, 0, 0.65),
+    inset 0 0 40px rgba(0, 0, 0, 0.45);
+  /* Keeps the rounded clip from being redrawn as the parts inside it move. */
+  isolation: isolate;
+}
+
+.loading__lens > * {
+  position: absolute;
+  animation-duration: var(--day);
+  animation-delay: var(--at);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+.loading__sky {
+  inset: 0;
+}
+
+.loading__sky--dawn {
+  background: linear-gradient(#2c3b70 0%, #8d6c9c 42%, #ee9f78 70%, #ffd6a0 100%);
+  animation-name: loading-dawn;
+}
+
+.loading__sky--day {
+  background: linear-gradient(#4a8dd4 0%, #8cc1eb 55%, #d3ebf6 100%);
+  animation-name: loading-day;
+}
+
+.loading__sky--dusk {
+  background: linear-gradient(#262c60 0%, #8a4c77 40%, #e6764b 66%, #ffc078 100%);
+  animation-name: loading-dusk;
+}
+
+.loading__stars {
+  inset: 0 0 35% 0;
+  background:
+    radial-gradient(1.4px 1.4px at 12% 22%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 24% 9%, #fff 60%, transparent),
+    radial-gradient(1.6px 1.6px at 33% 31%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 45% 15%, #fff 60%, transparent),
+    radial-gradient(1.8px 1.8px at 57% 26%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 64% 6%, #fff 60%, transparent),
+    radial-gradient(1.4px 1.4px at 72% 34%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 81% 17%, #fff 60%, transparent),
+    radial-gradient(1.6px 1.6px at 89% 40%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 18% 45%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 39% 52%, #fff 60%, transparent),
+    radial-gradient(1.4px 1.4px at 52% 41%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 8% 60%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 94% 62%, #fff 60%, transparent);
+  animation-name: loading-stars;
+}
+
+/* The sun and the moon ride opposite ends of one wheel turning about the horizon. */
+.loading__wheel {
+  left: 50%;
+  top: 66%;
+  width: 0;
+  height: 0;
+  animation-name: loading-wheel;
+}
+
+.loading__sun,
+.loading__moon {
+  position: absolute;
+  width: calc(var(--lens) * 0.12);
+  height: calc(var(--lens) * 0.12);
+  left: calc(var(--lens) * -0.06);
+  border-radius: 50%;
+}
+
+.loading__sun {
+  top: calc(var(--lens) * -0.43);
+  background: radial-gradient(circle, #fff7dc 0%, #ffdc8f 48%, #f7b04a 100%);
+  box-shadow:
+    0 0 calc(var(--lens) * 0.07) calc(var(--lens) * 0.025) rgba(255, 196, 104, 0.55),
+    0 0 calc(var(--lens) * 0.2) calc(var(--lens) * 0.05) rgba(255, 170, 80, 0.25);
+}
+
+.loading__moon {
+  top: calc(var(--lens) * 0.31);
+  width: calc(var(--lens) * 0.09);
+  height: calc(var(--lens) * 0.09);
+  left: calc(var(--lens) * -0.045);
+  /* A crescent: the lit edge is a shadow cast inside an empty disc. */
+  box-shadow:
+    inset calc(var(--lens) * -0.022) calc(var(--lens) * 0.008) 0 0 #eef1f8,
+    0 0 calc(var(--lens) * 0.05) rgba(220, 230, 255, 0.25);
+}
+
+.loading__land {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.loading__land--day {
+  --far: #6a7ea2;
+  --snow: #eef2f7;
+  --sea: #3f77a6;
+  --near: #4d6a38;
+  --wood: #2f4a2a;
+  --wall: #d8c7a4;
+  --roof: #7a4630;
+}
+
+.loading__land--night {
+  --far: #1d2541;
+  --snow: #5d6888;
+  --sea: #13213a;
+  --near: #172216;
+  --wood: #0f170f;
+  --wall: #3a342c;
+  --roof: #23150f;
+  animation-name: loading-night;
+}
+
+.loading__birds {
+  left: 0;
+  top: 30%;
+  width: 14%;
+  animation-name: loading-birds;
+}
+
+/* Windows light up as the land goes dark. */
+.loading__window {
+  width: calc(var(--lens) * 0.018);
+  height: calc(var(--lens) * 0.016);
+  background: #ffcf70;
+  box-shadow: 0 0 calc(var(--lens) * 0.025) calc(var(--lens) * 0.006) rgba(255, 190, 90, 0.8);
+  animation-name: loading-lamps;
+}
+
+.loading__smoke {
+  /* Over the chimney's top. */
+  left: 32%;
+  top: 52.5%;
+  animation: none;
+}
+
+.loading__smoke i {
+  position: absolute;
+  width: calc(var(--lens) * 0.05);
+  height: calc(var(--lens) * 0.05);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(222, 222, 232, 0.6) 0%, rgba(222, 222, 232, 0) 70%);
+  opacity: 0;
+  animation: loading-smoke 4.2s ease-out infinite;
+}
+
+.loading__smoke i:nth-child(2) {
+  animation-delay: -1.4s;
+}
+
+.loading__smoke i:nth-child(3) {
+  animation-delay: -2.8s;
+}
+
+.loading__shimmer {
+  left: 62%;
+  top: 71%;
+  width: 32%;
+  height: 12%;
+  background:
+    linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.7), transparent) 10% 15% / 40% 1.5px
+      no-repeat,
+    linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.55), transparent) 55% 55% / 30% 1.5px
+      no-repeat,
+    linear-gradient(90deg, transparent, rgba(255, 236, 190, 0.5), transparent) 25% 90% / 35% 1.5px
+      no-repeat;
+  animation: loading-shimmer 3.4s ease-in-out infinite alternate;
+}
+
+.loading__words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: calc(var(--lens) * 0.9);
+}
+
+.loading__title {
+  margin: 0;
+  font-size: clamp(26px, 4.4vmin, 46px);
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 18px rgba(226, 183, 99, 0.35);
+}
+
+.loading__title::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 10px auto 0;
+  width: 70%;
+  background: linear-gradient(90deg, transparent, var(--brass), transparent);
+}
+
+.loading__stage {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  opacity: 0.78;
+}
+
+.loading--error .loading__stage {
+  max-width: min(520px, 86vw);
+  color: #f2b48c;
+  font-style: normal;
+  text-align: center;
+  opacity: 1;
+}
+
+.loading--error .loading__dots {
+  display: none;
+}
+
+.loading__dots span {
+  display: inline-block;
+  animation: loading-dot 1.4s ease-in-out infinite;
+}
+
+.loading__dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.loading__dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.loading__bar {
+  width: 100%;
+  height: 2px;
+  background: rgba(239, 226, 196, 0.14);
+  overflow: hidden;
+}
+
+.loading__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brass-deep), var(--brass-bright));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s ease-out;
+}
+
+.loading__tip {
+  position: absolute;
+  bottom: 6vh;
+  max-width: min(560px, 86vw);
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.loading__tip kbd {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 4px;
+  color: var(--brass-bright);
+  font-family: var(--serif);
+  font-size: 13px;
+}
+
+/* Someone who asked their system for less motion gets a still evening. */
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    --at: calc(var(--day) * -0.53);
+  }
+
+  .loading *,
+  .loading *::before {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes loading-wheel {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+@keyframes loading-dawn {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  11%,
+  86% {
+    opacity: 0;
+  }
+}
+
+@keyframes loading-day {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  39% {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-dusk {
+  0%,
+  37%,
+  63%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-stars {
+  0%,
+  56%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  67%,
+  86% {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-night {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  8%,
+  43% {
+    opacity: 0;
+  }
+  59%,
+  88% {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-lamps {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  6%,
+  48% {
+    opacity: 0;
+  }
+  56%,
+  92% {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-birds {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  12% {
+    opacity: 0.8;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: translateX(760%);
+  }
+}
+
+@keyframes loading-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--lens) * 0.05), calc(var(--lens) * -0.16)) scale(1.9);
+  }
+}
+
+@keyframes loading-shimmer {
+  from {
+    opacity: 0.35;
+    transform: translateX(-4%);
+  }
+  to {
+    opacity: 0.9;
+    transform: translateX(4%);
+  }
+}
+
+@keyframes loading-dot {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}

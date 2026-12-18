@@ -76,9 +76,22 @@ export class SunGodRays {
     this.enabled = enabled;
   }
 
+  /** False when the settings have turned the shafts off: they will not show at all. */
+  get isEnabled(): boolean {
+    return this.enabled;
+  }
+
   /** Called every step with the direction towards the sun. */
   update(sun: Vector3): void {
-    const wanted = this.enabled && sun.y > 0 && isNearView(this.camera, sun, SHAFT_MARGIN);
+    this.attach(this.enabled && sun.y > 0 && isNearView(this.camera, sun, SHAFT_MARGIN));
+  }
+
+  /**
+   * Puts the shafts on the view or takes them off. The step decides it from
+   * the sun; the loading screen also does it by hand, to draw the view both
+   * ways before play, and the next step decides again.
+   */
+  attach(wanted: boolean): void {
     if (wanted === this.attached) return;
 
     this.attached = wanted;

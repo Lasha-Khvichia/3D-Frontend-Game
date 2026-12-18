@@ -34,6 +34,8 @@ export class Barrels {
   private model: ModelInstances | null = null;
   private quality: ModelQuality = "high";
   private eye = { x: 0, z: 0 };
+  /** Settles once the model has arrived and is drawn, or has failed and the village goes without. */
+  readonly ready: Promise<void>;
 
   /** `onDrawn` is told of each mesh once, when the model arrives: shadows and sun rays need it. */
   constructor(
@@ -61,7 +63,7 @@ export class Barrels {
       circleBlocker(x, z, BARREL_RADIUS * scale),
     );
     this.material = createBarrelMaterial(scene);
-    void this.load(onDrawn);
+    this.ready = this.load(onDrawn);
   }
 
   /** Each barrel at the detail its distance needs. */

@@ -8,6 +8,21 @@ bag, the world map, prompts and notices.
 **The game and React meet in one place, `bridge.ts`.** The game publishes
 stats; React sends commands. React state is never written at frame rate.
 
+**The loading screen** is not React. It is plain HTML in `index.html` with
+its own stylesheet (`loading.css`), linked from the page head, so it shows
+at the first paint, before any script. A brass dial looks onto a village by
+the sea while a day passes: sun and moon on one turning wheel, the sky
+fading dawn, day, dusk and night, windows lighting, smoke rising. Every
+moving part animates `transform` or `opacity` only, which the browser runs
+off the main thread, so it keeps moving while the world is built.
+`followLoadingScreen.ts` (started by `mountOverlay`) writes the stage and
+the bar from the `loading` stat, picks one key from `controlsList.ts` as the
+tip, and fades the screen out and removes it when `loading.done` is set or
+the game cannot start. An error while loading (an `Error` the page did not
+catch) is said in place of the stage, or the screen would sit on its last
+stage for ever, like a slow load. The palette is the menus' own, repeated in the sheet
+because it loads before any script.
+
 **The pause menu** is a drawer with two levels: the section names
 (`menuSections.ts`), then one section's rows. A settings component renders
 rows only. A save that cannot be kept is said under the title, like a refused
@@ -40,3 +55,5 @@ bridge to the running game.
 ## Start reading
 
 `mountOverlay.tsx`, `Overlay.tsx`, then `bridge.ts` and `bridgeMessages.ts`.
+For the loading screen, `index.html`, `loading.css`, then
+`followLoadingScreen.ts`.

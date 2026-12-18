@@ -27,6 +27,8 @@ export class Sky {
   private readonly paint: SkyPaint = createSkyPaint();
   private readonly lighting: CloudLighting = createCloudLighting(this.paint);
   private readonly bodies: CloudedBodies;
+  /** Settles once the clouds are built, or have failed and the sky goes without. */
+  readonly cloudsReady: Promise<void>;
 
   constructor(
     scene: Scene,
@@ -37,9 +39,12 @@ export class Sky {
     for (const mesh of this.meshes) dayNight.sunAndMoon.glow.exclude(mesh);
     // The first camera drawn is the view: the player's eyes, or the fly camera.
     const view = (): Camera => scene.activeCameras?.[0] ?? scene.activeCamera!;
-    void loadCloudPass(scene, view, this.weather, this.lighting).then((pass) => {
+    this.cloudsReady = loadCloudPass(scene, view, this.weather, this.lighting).then((pass) => {
       this.pass = pass;
       pass?.setQuality(this.quality);
+      // Traced now, though the game is paused: the clouds arrive after the
+      // opening is painted, and would stay missing behind the menu.
+      pass?.refresh();
     });
     scene.onBeforeRenderObservable.add(() => {
       // A star is a point on any screen: sized to one pixel of whatever is drawing.

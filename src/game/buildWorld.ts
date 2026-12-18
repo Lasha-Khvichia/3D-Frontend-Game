@@ -21,21 +21,30 @@ import { buildLand } from "./buildLand";
 import { buildSound } from "./buildSound";
 import { buildVillage } from "./buildVillage";
 import { buildWeather } from "./buildWeather";
+import { enterStage } from "./loadingStages";
 
-export type World = ReturnType<typeof buildWorld>;
+export type World = Awaited<ReturnType<typeof buildWorld>>;
 
 /**
  * Builds the whole world and wires its systems to each other: the land and
  * sky, the village, the woods and stones, what is shown by distance, and the
  * weather. `stepWorld` runs what this builds. `savedHours` is the saved
  * game's clock, or null for a new game: the world is built at that hour.
+ * Between its parts the loading screen is told, and painted (`enterStage`).
  */
-export function buildWorld(scene: Scene, canvas: HTMLCanvasElement, savedHours: number | null) {
+export async function buildWorld(
+  scene: Scene,
+  canvas: HTMLCanvasElement,
+  savedHours: number | null,
+) {
+  await enterStage("land");
   const land = buildLand(scene, canvas, savedHours);
   const { terrain, dayNight, godRays, grass, player, sky } = land;
+  await enterStage("village");
   const village = buildVillage(scene, land);
   const { houses, openings, fires, lanterns, barrels } = village;
 
+  await enterStage("woods");
   const wind = new TreeWind(scene.getEngine());
   const woodland = new Woodland(scene, wind, dayNight.sunAndMoon, terrain);
   // Loose stones, built near the player; the god rays hear as they come and go.
@@ -59,6 +68,7 @@ export function buildWorld(scene: Scene, canvas: HTMLCanvasElement, savedHours: 
   const blockers = blockGrass(houses, woodland, boulders, lanterns, barrels);
   grass.setBlockers(blockers);
 
+  await enterStage("life");
   // Breaking ground: it adds a blocker per square, so it shares that grid.
   const farming = new Farming(scene, terrain, grass, blockers);
 

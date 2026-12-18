@@ -1,8 +1,11 @@
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { publishPrompt } from "../ui/bridge";
 import { cloudShadowField } from "../world/sky/cloudShadowField";
 import type { World } from "./buildWorld";
 import { fight } from "./fight";
 import { workTheGround } from "./workTheGround";
+
+const FORWARD = Vector3.Forward();
 
 /**
  * One simulation step of the whole world, every system in its order.
@@ -73,6 +76,17 @@ export function showOpeningWorld(world: World): void {
   world.boars.update(0, world.player.controller.bean.position, world.dayNight.totalHours);
   world.falling.update(world.eye);
   showWorldNow(world);
+  // Where the first step would put them. Without it the menu showed the
+  // mini-map over the island's middle, unlit hearths and no tree shadows, and
+  // Resume built the shaders for all of them at once.
+  const { controller } = world.player;
+  world.miniMap.update(0, controller.bean, false, world.dayNight.sunAndMoon);
+  world.woodland.update(world.eye);
+  world.fires.update(0, world.eye);
+  world.fireShadows.update(world.fires.houseInside);
+  const facing = controller.camera.getDirection(FORWARD);
+  const snow = world.snow.depthUnderFoot;
+  world.farming.update(world.eye, facing, false, snow, world.carrying.holdingHoe);
 }
 
 /**

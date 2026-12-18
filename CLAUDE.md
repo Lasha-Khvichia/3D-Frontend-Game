@@ -61,6 +61,23 @@ for the rest of a session, after its GPU process has crashed a few times)
 used to leave PAUSED on screen over a game that never existed, answering no
 click. `main.ts` now publishes `startFailure` and `StartFailure` covers the
 screen with the reason and what to do.
+
+**The loading screen is HTML, not React, and holds until the GPU is done.**
+It is in `index.html` with `src/ui/loading.css`, so it shows before any
+script loads; `followLoadingScreen` drives it from the `loading` stat and
+removes it. Animate only `transform` and `opacity` there: anything else
+stops dead while the world is built. `buildWorld` is async and names its
+stages between parts (`enterStage`), and `World` is its awaited return.
+`openWhenReady` then waits for what arrives later, starts the loop, draws
+the view every way, and reads one pixel back, **because on WebGPU a drawn
+frame does not wait for its shaders**: closing on the frame left the page
+frozen for 2.3 s just after. Anything new that loads after the build needs a
+promise in its arrivals, or the first frame is drawn without it and its
+shaders are built twice. Anything the first step changes on screen belongs
+in `showOpeningWorld`, or the menu shows it wrong and Resume builds its
+shaders at once. While the graphics card builds shaders the whole page stops
+drawing, the loading screen too, for about 4 s here; nothing on a page can
+draw through that.
 `FixedStepLoop` runs game logic at a fixed 60 steps per second and renders as
 often as the browser allows. **All gameplay logic belongs in the simulation step**,
 never in `runRenderLoop` and never tied to frame time.
@@ -356,7 +373,8 @@ skirts copy the shares too. Nothing is read past `FADE_TO` (150 m). The strips a
 built in Blender by `tools/blender/build_ground_textures.py`; their layer order is
 the shares' order. **Babylon's WebGPU engine mipmaps only layer 0 of a texture
 array** — the rest stay empty and far ground draws black, with no error — so on
-WebGPU `loadGroundStrip` builds every level on the CPU and writes it over the top.
+WebGPU every level is built on the CPU, in a worker (`decodeGroundStrip`; 2.8 s on
+the main thread), and `loadGroundStrip` writes it over the top.
 Creating the array with `generateMipMaps: false` and a `mipLevelCount` does not
 work: WebGPU then allocates one level and rejects the uploads. Use one texture
 array per strip, never one texture per layer: the ground's material is near the
@@ -796,7 +814,7 @@ src/world/seasons/  the growing year: leaf colour, bare winter, falling leaves, 
 src/world/light/    mountains shading the valleys: the worker's sweep, its texture and plugin
 src/world/shadows/  the sun's shadow maps: one box on Low and High, cascades on Far
 src/world/nightLights/  lanterns, lit windows, and the lamp light every material adds
-src/game/      the world built and wired together, and the order it steps in
+src/game/      the world built and wired together, the order it steps in, and loading
 src/audio/     every sound, made in code with Web Audio; footsteps/ by the ground underfoot
 src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations

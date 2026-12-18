@@ -30,6 +30,8 @@ export type GameStats = {
   paused: boolean;
   /** Why the game could not start at all, or "" when it did. */
   startFailure: string;
+  /** What the loading screen says, how far along its bar is (0 to 1), and whether the world is ready. */
+  loading: { readonly stage: string; readonly share: number; readonly done: boolean };
   /** The player's health, 0 to 100, in whole points. */
   health: number;
   /** True while the player is knocked out and the screen goes black. */
@@ -87,6 +89,7 @@ export const EMPTY_STATS: GameStats = {
   firstPerson: true,
   paused: true,
   startFailure: "",
+  loading: { stage: "Loading", share: 0, done: false },
   health: 100,
   blackout: false,
   pointerLockRefused: "",

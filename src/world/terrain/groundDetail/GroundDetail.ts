@@ -22,6 +22,8 @@ import { loadGroundStrip } from "./loadGroundStrip";
 export class GroundDetail {
   colours: RawTexture2DArray | null = null;
   reliefs: RawTexture2DArray | null = null;
+  /** Settles once every strip the current quality needs has arrived, or failed, and the ground has been told. */
+  ready: Promise<void> = Promise.resolve();
   private quality: GroundQuality = "off";
   private readonly fetched = new Map<string, Promise<void>>();
   private readonly refresh: () => void;
@@ -49,7 +51,7 @@ export class GroundDetail {
     const needed: Promise<void>[] = [];
     if (quality !== "off") needed.push(this.fetch(COLOUR_STRIP, (it) => (this.colours = it)));
     if (quality === "high") needed.push(this.fetch(RELIEF_STRIP, (it) => (this.reliefs = it)));
-    void Promise.all(needed).then(this.refresh);
+    this.ready = Promise.all(needed).then(this.refresh);
     // At once as well, for a quality that needs nothing new, such as Off.
     this.refresh();
   }

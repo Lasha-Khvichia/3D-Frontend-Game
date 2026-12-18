@@ -2,7 +2,12 @@ import { Constants } from "@babylonjs/core/Engines/constants";
 import { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import type { Scene } from "@babylonjs/core/scene";
-import { halveLayers } from "./halveLayers";
+import {
+  decodeGroundStrip,
+  type DecodedStrip,
+  type StripAnswer,
+  type StripRequest,
+} from "./decodeGroundStrip";
 
 /**
  * Fetches one strip of square layers, stacked top to bottom, and makes it a
@@ -11,32 +16,16 @@ import { halveLayers } from "./halveLayers";
  * One array is one sampler. Eight separate textures would take eight, and the
  * ground's material already holds the shadow maps, the clouds, the mountains'
  * shade and the footprints; WebGL2 promises only sixteen.
- *
- * Decoded with no colour conversion and no premultiplied alpha. These are
- * ratios and normals, not pictures: a browser that "corrected" them would
- * change the ground's colour and tilt its light.
  */
 export async function loadGroundStrip(scene: Scene, path: string): Promise<RawTexture2DArray> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${path}`);
-  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-  const bitmap = await createImageBitmap(await response.blob(), {
-    colorSpaceConversion: "none",
-    premultiplyAlpha: "none",
-  });
-  const { width, height } = bitmap;
-  const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error(`${path}: no 2D canvas to decode it on`);
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const pixels = new Uint8Array(context.getImageData(0, 0, width, height).data.buffer);
-  const layers = height / width;
-
+  const url = new URL(`${import.meta.env.BASE_URL}${path}`, location.href).href;
   // Every level is allocated and built by the GPU, but Babylon's WebGPU engine
   // builds them for the first layer only (`halveLayers`). There, every level
-  // below the first is built here and sent over the top, for all layers.
+  // below the first is built in the worker and sent over the top, for all layers.
+  const isWebGPU = scene.getEngine().isWebGPU;
+  const { width, layers, levels } = await decodeOffThread(url, isWebGPU);
   const texture = new RawTexture2DArray(
-    pixels,
+    levels[0]!,
     width,
     width,
     layers,
@@ -46,12 +35,8 @@ export async function loadGroundStrip(scene: Scene, path: string): Promise<RawTe
     false,
     Texture.TRILINEAR_SAMPLINGMODE,
   );
-  if (scene.getEngine().isWebGPU) {
-    let level: Uint8Array = pixels;
-    for (let size = width, index = 1; size > 1; size /= 2, index += 1) {
-      level = halveLayers(level, size, layers);
-      texture.updateMipLevel(level, index);
-    }
+  for (let index = 1; index < levels.length; index += 1) {
+    texture.updateMipLevel(levels[index]!, index);
   }
   texture.name = path;
   texture.wrapU = Texture.WRAP_ADDRESSMODE;
@@ -59,4 +44,24 @@ export async function loadGroundStrip(scene: Scene, path: string): Promise<RawTe
   // The ground is mostly seen at a slant; without this it blurs a few metres out.
   texture.anisotropicFilteringLevel = 8;
   return texture;
+}
+
+/** Decodes in a worker; where there are no workers (the headless harness), in place. */
+function decodeOffThread(url: string, allLevels: boolean): Promise<DecodedStrip> {
+  if (typeof Worker === "undefined") return decodeGroundStrip(url, allLevels);
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./groundStrip.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    worker.onmessage = (event: MessageEvent<StripAnswer>) => {
+      worker.terminate();
+      if ("error" in event.data) reject(new Error(event.data.error));
+      else resolve(event.data.strip);
+    };
+    worker.onerror = (error) => {
+      worker.terminate();
+      reject(new Error(`ground strip worker failed: ${error.message}`));
+    };
+    worker.postMessage({ url, allLevels } satisfies StripRequest);
+  });
 }

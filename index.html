@@ -4,10 +4,87 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Game</title>
+    <!-- Linked here, not imported by a script, so the loading screen is drawn at the first paint. -->
+    <link rel="stylesheet" href="/src/ui/loading.css" />
   </head>
   <body>
     <canvas id="render-canvas" touch-action="none"></canvas>
     <div id="overlay-root"></div>
+
+    <!-- Kept up to date by src/ui/followLoadingScreen.ts, and removed once the world is ready. -->
+    <div id="loading-screen" class="loading">
+      <div class="loading__dial" aria-hidden="true">
+        <div class="loading__lens">
+          <div class="loading__sky loading__sky--dawn"></div>
+          <div class="loading__sky loading__sky--day"></div>
+          <div class="loading__sky loading__sky--dusk"></div>
+          <div class="loading__stars"></div>
+          <div class="loading__wheel">
+            <div class="loading__sun"></div>
+            <div class="loading__moon"></div>
+          </div>
+          <svg class="loading__birds" viewBox="0 0 40 14">
+            <path
+              d="M2 6 Q5 3 8 6 Q11 3 14 6 M18 3 Q21 0 24 3 Q27 0 30 3 M24 11 Q27 8 30 11 Q33 8 36 11"
+              fill="none"
+              stroke="#2b2c38"
+              stroke-width="1.3"
+            />
+          </svg>
+          <svg class="loading__land loading__land--day" viewBox="0 0 300 300">
+            <symbol id="loading-land" viewBox="0 0 300 300">
+              <path
+                style="fill: var(--far)"
+                d="M0 200 L0 170 L22 158 L40 163 L62 138 L78 150 L96 124 L114 146 L130 140 L152 164 L176 150 L198 168 L224 158 L248 174 L272 180 L300 190 L300 200 Z"
+              />
+              <path
+                style="fill: var(--snow)"
+                d="M96 124 L89 134 L93 132 L96 136 L100 132 L104 134 Z M62 138 L56 145 L60 143 L63 146 L67 143 L71 145 Z"
+              />
+              <path style="fill: var(--sea)" d="M0 199 H300 V300 H0 Z" />
+              <path
+                style="fill: var(--near)"
+                d="M0 300 L0 206 C30 200 60 194 100 195 C135 196 160 202 182 211 C204 220 222 236 236 300 Z"
+              />
+              <path
+                style="fill: var(--wood)"
+                d="M14 203 L19 186 L24 203 Z M26 200 L32 180 L38 200 Z M40 199 L45 185 L50 199 Z M140 201 L146 184 L152 201 Z M152 204 L157 190 L162 204 Z"
+              />
+              <path
+                style="fill: var(--wall)"
+                d="M62 186 H80 V197 H62 Z M86 184 H108 V197 H86 Z M114 188 H128 V198 H114 Z"
+              />
+              <path
+                style="fill: var(--roof)"
+                d="M59 187 L71 177 L83 187 Z M83 185 L97 172 L111 185 Z M101 171 H105 V181 H101 Z M111 189 L121 180 L131 189 Z"
+              />
+            </symbol>
+            <use href="#loading-land" />
+          </svg>
+          <svg class="loading__land loading__land--night" viewBox="0 0 300 300">
+            <use href="#loading-land" />
+          </svg>
+          <div class="loading__window" style="left: 22.8%; top: 62.9%"></div>
+          <div class="loading__window" style="left: 29.8%; top: 62.5%"></div>
+          <div class="loading__window" style="left: 33.1%; top: 62.5%"></div>
+          <div class="loading__window" style="left: 39.4%; top: 63.5%"></div>
+          <div class="loading__smoke"><i></i><i></i><i></i></div>
+          <div class="loading__shimmer"></div>
+        </div>
+      </div>
+      <div class="loading__words">
+        <h1 class="loading__title">Ember Days</h1>
+        <p class="loading__stage" role="status">
+          <span class="loading__stage-text">Loading</span
+          ><span class="loading__dots" aria-hidden="true"
+            ><span>.</span><span>.</span><span>.</span></span
+          >
+        </p>
+        <div class="loading__bar"><div class="loading__fill"></div></div>
+      </div>
+      <p class="loading__tip"></p>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
