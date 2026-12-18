@@ -1,5 +1,5 @@
 import { CostQueue } from "./costQueue";
-import { placeOf, ROUTE_CELL, type RoadCountry } from "./roadCountry";
+import { ROUTE_CELL, xOfColumn, zOfRow, type RoadCountry } from "./roadCountry";
 import { cellAt, freeCellNear } from "./nearestFreeCell";
 import { stepCost } from "./roadStepCost";
 
@@ -31,14 +31,14 @@ export function routeOverLand(
   from: RoadPoint,
   to: RoadPoint,
 ): RoadPoint[] | null {
-  const { cells } = country;
+  const squares = country.columns * country.rows;
   const start = freeCellNear(country, from);
   const goal = freeCellNear(country, to);
   if (start < 0 || goal < 0) return null;
 
-  const spent = new Float32Array(cells * cells).fill(Infinity);
-  const cameFrom = new Int32Array(cells * cells).fill(-1);
-  const done = new Uint8Array(cells * cells);
+  const spent = new Float32Array(squares).fill(Infinity);
+  const cameFrom = new Int32Array(squares).fill(-1);
+  const done = new Uint8Array(squares);
   const queue = new CostQueue();
   spent[start] = 0;
   queue.push(start, 0);
@@ -48,8 +48,8 @@ export function routeOverLand(
     if (here === goal) return pathTo(country, cameFrom, goal);
     if (done[here]) continue;
     done[here] = 1;
-    const column = here % cells;
-    const row = (here - column) / cells;
+    const column = here % country.columns;
+    const row = (here - column) / country.columns;
     for (const [alongX, alongZ] of STEPS) {
       const next = cellAt(country, column + alongX, row + alongZ);
       if (next < 0 || country.blocked[next] || done[next]) continue;
@@ -66,20 +66,20 @@ export function routeOverLand(
 
 /** The cheapest a walk to the goal could possibly be: its plain length. */
 function straightTo(country: RoadCountry, from: number, goal: number): number {
-  const { cells } = country;
-  const fromColumn = from % cells;
-  const goalColumn = goal % cells;
-  const fromRow = (from - fromColumn) / cells;
-  const goalRow = (goal - goalColumn) / cells;
+  const { columns } = country;
+  const fromColumn = from % columns;
+  const goalColumn = goal % columns;
+  const fromRow = (from - fromColumn) / columns;
+  const goalRow = (goal - goalColumn) / columns;
   return Math.hypot(fromColumn - goalColumn, fromRow - goalRow) * ROUTE_CELL;
 }
 
 function pathTo(country: RoadCountry, cameFrom: Int32Array, goal: number): RoadPoint[] {
-  const { cells } = country;
+  const { columns } = country;
   const back: RoadPoint[] = [];
   for (let step = goal; step >= 0; step = cameFrom[step] ?? -1) {
-    const column = step % cells;
-    back.push({ x: placeOf(column), z: placeOf((step - column) / cells) });
+    const column = step % columns;
+    back.push({ x: xOfColumn(country, column), z: zOfRow(country, (step - column) / columns) });
   }
   return back.reverse();
 }

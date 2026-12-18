@@ -5,11 +5,8 @@ import {
   TILE_SHIFT,
   type GroundTile,
 } from "./buildGroundTile";
-import { GRID_SIZE, GridSurface, locate } from "./GridSurface";
+import { GridSurface } from "./GridSurface";
 import type { LandPlan } from "./shapeGround";
-
-const LAST = GRID_SIZE - 1;
-const TILES_ACROSS = Math.ceil(GRID_SIZE / TILE_SAMPLES);
 
 /**
  * The height of the whole world, sampled every 4 m, and the river water
@@ -31,20 +28,28 @@ export class HeightGrid extends GridSurface {
   private readonly heights: (Float32Array | undefined)[];
   /** Each tile's river water, or null where no river comes near. */
   private readonly rivers: (Float32Array | null)[];
+  /** Tiles along x. */
+  readonly tilesAcross: number;
+  /** Tiles along z. */
+  readonly tilesDown: number;
+  private readonly lastColumn: number;
+  private readonly lastRow: number;
 
   /** The springs and rivers the ground was shaped by: what the rivers' meshes are built from. */
   constructor(readonly plan: LandPlan) {
-    super();
-    this.heights = new Array<Float32Array | undefined>(TILES_ACROSS * TILES_ACROSS).fill(undefined);
-    this.rivers = new Array<Float32Array | null>(TILES_ACROSS * TILES_ACROSS).fill(null);
+    super(plan.extent);
+    this.tilesAcross = Math.ceil(this.columns / TILE_SAMPLES);
+    this.tilesDown = Math.ceil(this.rows / TILE_SAMPLES);
+    this.lastColumn = this.columns - 1;
+    this.lastRow = this.rows - 1;
+    const tiles = this.tilesAcross * this.tilesDown;
+    this.heights = new Array<Float32Array | undefined>(tiles).fill(undefined);
+    this.rivers = new Array<Float32Array | null>(tiles).fill(null);
   }
-
-  /** Tiles along each side of the grid. */
-  readonly tilesAcross = TILES_ACROSS;
 
   /** Takes a tile built elsewhere, in a worker. A tile already built here is kept: they are identical. */
   accept(column: number, row: number, tile: GroundTile): void {
-    const index = row * TILES_ACROSS + column;
+    const index = row * this.tilesAcross + column;
     if (this.heights[index] !== undefined) return;
     this.heights[index] = tile.heights;
     this.rivers[index] = tile.rivers;
@@ -52,17 +57,17 @@ export class HeightGrid extends GridSurface {
 
   /** The stored sample, clamped to the edge of the grid. The hottest read in the game. */
   override sample(column: number, row: number): number {
-    const c = column < 0 ? 0 : column > LAST ? LAST : column;
-    const r = row < 0 ? 0 : row > LAST ? LAST : row;
-    const tile = (r >> TILE_SHIFT) * TILES_ACROSS + (c >> TILE_SHIFT);
+    const c = column < 0 ? 0 : column > this.lastColumn ? this.lastColumn : column;
+    const r = row < 0 ? 0 : row > this.lastRow ? this.lastRow : row;
+    const tile = (r >> TILE_SHIFT) * this.tilesAcross + (c >> TILE_SHIFT);
     const heights = this.heights[tile] ?? this.build(tile);
     return heights[((r & TILE_MASK) << TILE_SHIFT) | (c & TILE_MASK)] ?? 0;
   }
 
   /** River surface at a sample, or minus infinity where there is none, or off the grid. */
   riverAt(column: number, row: number): number {
-    if (column < 0 || row < 0 || column > LAST || row > LAST) return -Infinity;
-    const tile = (row >> TILE_SHIFT) * TILES_ACROSS + (column >> TILE_SHIFT);
+    if (column < 0 || row < 0 || column > this.lastColumn || row > this.lastRow) return -Infinity;
+    const tile = (row >> TILE_SHIFT) * this.tilesAcross + (column >> TILE_SHIFT);
     if (this.heights[tile] === undefined) this.build(tile);
     const rivers = this.rivers[tile];
     if (!rivers) return -Infinity;
@@ -81,7 +86,7 @@ export class HeightGrid extends GridSurface {
    * counted as minus infinity.
    */
   riverSurfaceAt(x: number, z: number): number {
-    const { column, row, acrossX, acrossZ } = locate(x, z);
+    const { column, row, acrossX, acrossZ } = this.locate(x, z);
     let sum = 0;
     let weight = 0;
     const add = (level: number, share: number): void => {
@@ -102,8 +107,8 @@ export class HeightGrid extends GridSurface {
 
   /** Builds a tile on this thread: something read it before a worker had grown it. */
   private build(tile: number): Float32Array {
-    const column = tile % TILES_ACROSS;
-    const row = Math.floor(tile / TILES_ACROSS);
+    const column = tile % this.tilesAcross;
+    const row = Math.floor(tile / this.tilesAcross);
     const built = buildGroundTile(column, row, this.plan);
     this.accept(column, row, built);
     return built.heights;

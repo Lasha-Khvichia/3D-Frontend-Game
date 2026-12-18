@@ -1,5 +1,5 @@
 import { roadField, ROAD_HALF_WIDTH } from "../roads/roadField";
-import { METRES_PER_PIXEL, toMapPixel } from "./mapFrame";
+import { toMapPixel, type MapFrame } from "./mapFrame";
 
 /** Ink for the casing either side of a road, and what fills it. */
 const CASING = "rgba(72, 50, 30, 0.45)";
@@ -16,16 +16,16 @@ const THINNEST = 2.0;
  * ink so it reads against the fields, the village street wider and stone
  * grey. Laid under the houses and trees, which are drawn over the top.
  */
-export function drawMapRoads(context: CanvasRenderingContext2D): void {
+export function drawMapRoads(context: CanvasRenderingContext2D, frame: MapFrame): void {
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
   for (const pass of ["casing", "fill"] as const) {
     for (const road of roadField.segments) {
       const half = road.halfWidth ?? ROAD_HALF_WIDTH;
-      const wide = Math.max(THINNEST, (half * 2) / METRES_PER_PIXEL);
-      const from = toMapPixel(road.ax, road.az);
-      const to = toMapPixel(road.bx, road.bz);
+      const wide = Math.max(THINNEST, (half * 2) / frame.metresPerPixel);
+      const from = toMapPixel(frame, road.ax, road.az);
+      const to = toMapPixel(frame, road.bx, road.bz);
       context.strokeStyle = pass === "casing" ? CASING : half >= A_STREET ? STONE : DIRT;
       context.lineWidth = pass === "casing" ? wide + EDGE * 2 : wide;
       context.beginPath();

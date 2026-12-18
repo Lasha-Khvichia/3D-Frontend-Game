@@ -1,6 +1,8 @@
-import { GRID_SIZE, GridSurface } from "./GridSurface";
+import type { GridExtent } from "./gridExtent";
+import { GridSurface } from "./GridSurface";
+import type { PaintedLand } from "./paintedLand";
 import { planRiver, type PlannedRiver } from "./rivers/plannedRiver";
-import { RIVER_COURSES } from "./rivers/riverCourses";
+import type { RiverCourse } from "./rivers/riverCourses";
 import { riverProfile } from "./rivers/riverProfile";
 import { planSpringHill, reachIntoHill, type SpringHill } from "./rivers/springHill";
 import { traceRiver } from "./rivers/traceRiver";
@@ -17,14 +19,18 @@ import { terrainHeightAt } from "./terrainHeight";
  * those few thousand points is worked out one sample at a time, with the plan
  * as it stands so far.
  */
-export function planLand(): LandPlan {
-  const traced = RIVER_COURSES.map((course, index) => ({
+export function planLand(
+  extent: GridExtent,
+  painted: PaintedLand | null,
+  courses: readonly RiverCourse[],
+): LandPlan {
+  const traced = courses.map((course, index) => ({
     course,
     ...reachIntoHill(traceRiver(course, index * 13.7)),
   }));
   const hills: SpringHill[] = [];
   const rivers: PlannedRiver[] = [];
-  const ground = new GroundSoFar({ hills, rivers });
+  const ground = new GroundSoFar({ extent, painted, hills, rivers });
 
   for (const { points, mouth } of traced) {
     const spring = points[mouth]!;
@@ -35,7 +41,7 @@ export function planLand(): LandPlan {
     rivers.push(planRiver(course, points, riverProfile(ground, course, points, mouth)));
     ground.forgetShaped();
   }
-  return { hills, rivers };
+  return { extent, painted, hills, rivers };
 }
 
 /** The ground with only the hills and rivers planned so far, worked out a sample at a time. */
@@ -45,7 +51,7 @@ class GroundSoFar extends GridSurface {
   private readonly found: ShapedSample = { height: 0, river: -Infinity };
 
   constructor(private readonly plan: LandPlan) {
-    super();
+    super(plan.extent);
   }
 
   /** Called whenever the plan grows: the shaped ground it remembers is out of date. */
@@ -54,7 +60,7 @@ class GroundSoFar extends GridSurface {
   }
 
   protected stored(column: number, row: number): number {
-    const key = row * GRID_SIZE + column;
+    const key = row * this.columns + column;
     const known = this.shaped.get(key);
     if (known !== undefined) return known;
     shapeSample(column, row, this.raw, this.plan, this.found);
@@ -63,12 +69,12 @@ class GroundSoFar extends GridSurface {
   }
 
   private readonly raw = (column: number, row: number): number => {
-    const c = Math.min(GRID_SIZE - 1, Math.max(0, column));
-    const r = Math.min(GRID_SIZE - 1, Math.max(0, row));
-    const key = r * GRID_SIZE + c;
+    const c = Math.min(this.columns - 1, Math.max(0, column));
+    const r = Math.min(this.rows - 1, Math.max(0, row));
+    const key = r * this.columns + c;
     const known = this.grown.get(key);
     if (known !== undefined) return known;
-    const height = Math.fround(terrainHeightAt(this.xOf(c), this.zOf(r)));
+    const height = Math.fround(terrainHeightAt(this.xOf(c), this.zOf(r), this.plan.painted));
     this.grown.set(key, height);
     return height;
   };

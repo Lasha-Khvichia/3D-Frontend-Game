@@ -7,7 +7,7 @@ import { HeightGrid } from "./HeightGrid";
 import { buildRoads } from "../roads/buildRoads";
 import { terrainMaterial } from "./terrainMaterial";
 import { Rivers } from "./rivers/Rivers";
-import { coastDistance } from "./islandShape";
+import { landInside } from "./islandShape";
 import { SEA_LEVEL } from "./terrainConstants";
 import { createPatchMesh } from "./patches/createPatchMesh";
 import { TerrainDetail } from "./patches/TerrainDetail";
@@ -55,7 +55,7 @@ export class Terrain extends WorldEntity implements Ground {
       mesh.material = material;
       return mesh;
     });
-    this.sea = createSea(scene);
+    this.sea = createSea(scene, grid.extent);
   }
 
   get id(): string {
@@ -84,7 +84,7 @@ export class Terrain extends WorldEntity implements Ground {
   }
 
   inlandAt(x: number, z: number): number {
-    return coastDistance(x, z);
+    return landInside(x, z, this.grid.plan.painted);
   }
 
   override dispose(): void {

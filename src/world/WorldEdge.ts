@@ -13,6 +13,11 @@ import { SHELF_WIDTH } from "./terrain/terrainConstants";
 const TURN_BACK_AT = -(SHELF_WIDTH - 15);
 /** How far up the beach they are put back. */
 const SET_DOWN_INLAND = 12;
+/** Metres either side of a point the slope of the distance to the coast is read over. */
+const PROBE = 4;
+/** The longest single step toward land, and the most steps tried. */
+const LONGEST_STEP = 50;
+const MOST_STEPS = 400;
 const NOTICE = "You are too far from Land";
 const NOTICE_SECONDS = 3.5;
 
@@ -40,21 +45,27 @@ export class WorldEdge {
       if (this.noticeLeft <= 0) publishNotice("");
     }
 
-    const { x, z } = traveller.bean.position;
+    let { x, z } = traveller.bean.position;
     if (this.ground.inlandAt(x, z) > TURN_BACK_AT) return;
 
-    // Back along the line they came out on, towards the middle of the island,
-    // until the ground is a beach worth standing on.
-    const bearing = Math.atan2(x, z);
-    let reach = Math.hypot(x, z);
-    while (
-      reach > 0 &&
-      this.ground.inlandAt(Math.sin(bearing) * reach, Math.cos(bearing) * reach) < SET_DOWN_INLAND
-    ) {
-      reach -= 4;
+    // Up the slope of the distance to the coast, which leads straight to the
+    // nearest beach whatever the shape of the land, until the ground is a
+    // beach worth standing on.
+    let facing = 0;
+    for (let step = 0; step < MOST_STEPS; step += 1) {
+      const inland = this.ground.inlandAt(x, z);
+      if (inland >= SET_DOWN_INLAND) break;
+      const towardX = this.ground.inlandAt(x + PROBE, z) - this.ground.inlandAt(x - PROBE, z);
+      const towardZ = this.ground.inlandAt(x, z + PROBE) - this.ground.inlandAt(x, z - PROBE);
+      const length = Math.hypot(towardX, towardZ);
+      if (length === 0) break;
+      const stride = Math.min(LONGEST_STEP, Math.max(1, SET_DOWN_INLAND - inland));
+      x += (towardX / length) * stride;
+      z += (towardZ / length) * stride;
+      facing = Math.atan2(towardX, towardZ);
     }
-    // Facing inland: forward is (sin yaw, cos yaw), so the opposite bearing.
-    traveller.teleportTo(Math.sin(bearing) * reach, Math.cos(bearing) * reach, bearing + Math.PI);
+    // Facing inland: forward is (sin yaw, cos yaw).
+    traveller.teleportTo(x, z, facing);
     publishNotice(NOTICE);
     this.noticeLeft = NOTICE_SECONDS;
   }

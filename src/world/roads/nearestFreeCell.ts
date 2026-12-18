@@ -1,4 +1,4 @@
-import { cellOf, type RoadCountry } from "./roadCountry";
+import { columnOf, rowOf, type RoadCountry } from "./roadCountry";
 import type { RoadPoint } from "./routeOverLand";
 
 /**
@@ -7,8 +7,8 @@ import type { RoadPoint } from "./routeOverLand";
  * cannot start is worse than one that starts a few metres over.
  */
 export function freeCellNear(country: RoadCountry, place: RoadPoint): number {
-  const column = cellOf(place.x);
-  const row = cellOf(place.z);
+  const column = columnOf(country, place.x);
+  const row = rowOf(country, place.z);
   for (let ring = 0; ring <= 4; ring += 1) {
     for (let down = -ring; down <= ring; down += 1) {
       for (let across = -ring; across <= ring; across += 1) {
@@ -22,7 +22,7 @@ export function freeCellNear(country: RoadCountry, place: RoadPoint): number {
 }
 
 export function cellAt(country: RoadCountry, column: number, row: number): number {
-  const { cells } = country;
-  if (column < 0 || row < 0 || column >= cells || row >= cells) return -1;
-  return row * cells + column;
+  const { columns, rows } = country;
+  if (column < 0 || row < 0 || column >= columns || row >= rows) return -1;
+  return row * columns + column;
 }

@@ -2,7 +2,7 @@ import type { Terrain } from "../terrain/Terrain";
 import { drawMapRoads } from "./drawMapRoads";
 import { drawMapDens } from "./drawMapDens";
 import { drawMapSymbols } from "./drawMapSymbols";
-import { MAP_HALF_EXTENT, MAP_PIXELS } from "./mapFrame";
+import { mapFrameOf, MAP_PIXELS } from "./mapFrame";
 import { mapLabels, type MapLabel } from "./mapLabels";
 import { paintMapGround } from "./paintMapGround";
 
@@ -10,7 +10,10 @@ import { paintMapGround } from "./paintMapGround";
 export type WorldMapPicture = {
   readonly canvas: HTMLCanvasElement;
   readonly labels: readonly MapLabel[];
-  /** Metres from the island's middle to each edge of the picture. */
+  /** The world position at the middle of the picture. */
+  readonly centreX: number;
+  readonly centreZ: number;
+  /** Metres from the middle to each edge of the picture. */
   readonly halfExtent: number;
 };
 
@@ -28,11 +31,13 @@ export function paintWorldMap(terrain: Terrain): WorldMapPicture {
   canvas.height = MAP_PIXELS;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("the browser gave no 2D canvas for the world map");
-  paintMapGround(context, terrain);
+  const frame = mapFrameOf(terrain.grid.extent);
+  paintMapGround(context, terrain, frame);
   // Under the houses and trees: a road runs past them, not over them.
-  drawMapRoads(context);
-  drawMapSymbols(context, terrain.rivers.bridges);
-  drawMapDens(context);
-  painted = { canvas, labels: mapLabels(), halfExtent: MAP_HALF_EXTENT };
+  drawMapRoads(context, frame);
+  drawMapSymbols(context, frame, terrain.rivers.bridges);
+  drawMapDens(context, frame);
+  const { centreX, centreZ, halfExtent } = frame;
+  painted = { canvas, labels: mapLabels(), centreX, centreZ, halfExtent };
   return painted;
 }

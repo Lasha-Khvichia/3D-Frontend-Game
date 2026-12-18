@@ -43,6 +43,11 @@ settings store; `SettingsBinder` carries it into the game.
 **The fly camera's hint** (`FlyHint.tsx`): one line of its keys at the
 bottom, while `C` has the camera out and the game is not paused.
 
+**The world map** (`WorldMap.tsx`) lays the picture the game painted under
+the names and your arrow. The picture says where its middle is and how far
+it reaches (`centreX`, `centreZ`, `halfExtent`), because a bigger world is
+not centred on today's island.
+
 **The controls list** (`controlsList.ts`) is written by hand and shown in the
 menu. It names what each key does on land and in deep water. Add a key there
 when you add one to the game.

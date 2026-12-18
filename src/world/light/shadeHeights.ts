@@ -2,28 +2,31 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import type { Scene } from "@babylonjs/core/scene";
 import type { HeightGrid } from "../terrain/HeightGrid";
-import { GRID_HALF_EXTENT, SEA_LEVEL } from "../terrain/terrainConstants";
+import { extentSpan } from "../terrain/gridExtent";
+import { SEA_LEVEL } from "../terrain/terrainConstants";
 import { SHADE_CELL, type ShadeHeights } from "./terrainShade";
 import { SHADE_LOWEST, SHADE_RANGE, SHADE_SOFTNESS, terrainShadeField } from "./terrainShadeField";
 
 /**
- * The island's heights every `SHADE_CELL` metres, for the shade to be worked
+ * The world's heights every `SHADE_CELL` metres, for the shade to be worked
  * out on: the ground, or the sea's surface where that is higher, since the
  * water is what is drawn there.
  */
 export function sampleShadeHeights(grid: HeightGrid): ShadeHeights {
-  const size = Math.floor((GRID_HALF_EXTENT * 2) / SHADE_CELL) + 1;
-  const heights = new Float32Array(size * size);
+  const { width, depth } = extentSpan(grid.extent);
+  const columns = Math.floor(width / SHADE_CELL) + 1;
+  const rows = Math.floor(depth / SHADE_CELL) + 1;
+  const heights = new Float32Array(columns * rows);
   const stride = SHADE_CELL / (grid.xOf(1) - grid.xOf(0));
-  for (let row = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1) {
-      heights[row * size + column] = Math.max(
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      heights[row * columns + column] = Math.max(
         SEA_LEVEL,
         grid.sample(column * stride, row * stride),
       );
     }
   }
-  return { heights, size };
+  return { heights, columns, rows };
 }
 
 /**

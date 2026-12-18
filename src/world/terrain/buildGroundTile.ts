@@ -1,6 +1,6 @@
-import { GRID_SIZE, sampleX, sampleZ } from "./GridSurface";
 import { shapeSample, type LandPlan, type ShapedSample } from "./shapeGround";
 import type { RawGround } from "./smoothHighGround";
+import { GRID_SPACING } from "./terrainConstants";
 import { terrainHeightAt } from "./terrainHeight";
 
 /** A tile is this power of two samples on a side: 128 samples 4 m apart is 512 m. */
@@ -32,24 +32,26 @@ export type GroundTile = {
  * built again comes back identical, to the bit.
  */
 export function buildGroundTile(tileColumn: number, tileRow: number, plan: LandPlan): GroundTile {
+  const { originX, originZ, columns, rows } = plan.extent;
   const column = tileColumn * TILE_SAMPLES;
   const row = tileRow * TILE_SAMPLES;
-  const width = Math.min(TILE_SAMPLES, GRID_SIZE - column);
-  const depth = Math.min(TILE_SAMPLES, GRID_SIZE - row);
+  const width = Math.min(TILE_SAMPLES, columns - column);
+  const depth = Math.min(TILE_SAMPLES, rows - row);
 
   const left = Math.max(0, column - 1);
   const top = Math.max(0, row - 1);
-  const span = Math.min(GRID_SIZE - 1, column + width) - left + 1;
-  const tall = Math.min(GRID_SIZE - 1, row + depth) - top + 1;
+  const span = Math.min(columns - 1, column + width) - left + 1;
+  const tall = Math.min(rows - 1, row + depth) - top + 1;
   const grown = new Float32Array(span * tall);
   for (let r = 0; r < tall; r += 1) {
+    const z = (top + r) * GRID_SPACING + originZ;
     for (let c = 0; c < span; c += 1) {
-      grown[r * span + c] = terrainHeightAt(sampleX(left + c), sampleZ(top + r));
+      grown[r * span + c] = terrainHeightAt((left + c) * GRID_SPACING + originX, z, plan.painted);
     }
   }
   const raw: RawGround = (c, r) => {
-    const clampedC = Math.min(GRID_SIZE - 1, Math.max(0, c));
-    const clampedR = Math.min(GRID_SIZE - 1, Math.max(0, r));
+    const clampedC = Math.min(columns - 1, Math.max(0, c));
+    const clampedR = Math.min(rows - 1, Math.max(0, r));
     return grown[(clampedR - top) * span + (clampedC - left)] ?? 0;
   };
 

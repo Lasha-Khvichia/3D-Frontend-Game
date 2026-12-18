@@ -1,12 +1,16 @@
-import { MAP_PIXELS, METRES_PER_PIXEL } from "./mapFrame";
+import { MAP_PIXELS, type MapFrame } from "./mapFrame";
 
 const INK = "rgb(72, 50, 30)";
+/** Lengths the scale may show, shortest first; it shows the longest that fits. */
+const SCALE_METRES = [500, 1000, 2000, 5000] as const;
+/** Pixels the scale may run to. */
+const SCALE_ROOM = 400;
 
 /** Round the edge: a double ruled frame, a compass rose and a scale. */
-export function drawMapFurniture(context: CanvasRenderingContext2D): void {
+export function drawMapFurniture(context: CanvasRenderingContext2D, frame: MapFrame): void {
   drawFrame(context);
   drawCompass(context, 190, MAP_PIXELS - 200, 110);
-  drawScale(context, MAP_PIXELS - 560, MAP_PIXELS - 120);
+  drawScale(context, frame.metresPerPixel, MAP_PIXELS - 560, MAP_PIXELS - 120);
 }
 
 function drawFrame(context: CanvasRenderingContext2D): void {
@@ -49,9 +53,15 @@ function drawCompass(
   context.fillText("N", x, y - radius - 16);
 }
 
-/** Half a kilometre, ruled in alternating ink and paper. */
-function drawScale(context: CanvasRenderingContext2D, x: number, y: number): void {
-  const length = 500 / METRES_PER_PIXEL;
+/** Half a kilometre on today's island, more on a bigger map, ruled in alternating ink and paper. */
+function drawScale(
+  context: CanvasRenderingContext2D,
+  metresPerPixel: number,
+  x: number,
+  y: number,
+): void {
+  const metres = SCALE_METRES.filter((each) => each / metresPerPixel <= SCALE_ROOM).at(-1) ?? 500;
+  const length = metres / metresPerPixel;
   for (let part = 0; part < 4; part += 1) {
     context.fillStyle = part % 2 === 0 ? INK : "rgb(236, 222, 190)";
     context.fillRect(x + (part * length) / 4, y, length / 4, 12);
@@ -63,5 +73,5 @@ function drawScale(context: CanvasRenderingContext2D, x: number, y: number): voi
   context.font = "28px Georgia, 'Palatino Linotype', serif";
   context.textAlign = "center";
   context.fillText("0", x, y - 12);
-  context.fillText("500 m", x + length, y - 12);
+  context.fillText(metres < 1000 ? `${metres} m` : `${metres / 1000} km`, x + length, y - 12);
 }

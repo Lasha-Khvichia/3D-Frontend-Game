@@ -23,8 +23,8 @@ function OpenWorldMap({ picture }: { picture: WorldMapPicture }) {
   const size = picture.canvas.width;
   const perPixel = (picture.halfExtent * 2) / size;
   const toPixel = (x: number, z: number) => ({
-    px: (x + picture.halfExtent) / perPixel,
-    py: (picture.halfExtent - z) / perPixel,
+    px: (x - picture.centreX + picture.halfExtent) / perPixel,
+    py: (picture.halfExtent - z + picture.centreZ) / perPixel,
   });
   const you = playerPose ? toPixel(playerPose.x, playerPose.z) : { px: size / 2, py: size / 2 };
   const [fit] = useState(() => (Math.min(window.innerWidth, window.innerHeight) * 0.94) / size);

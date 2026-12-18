@@ -27,8 +27,8 @@ export class TerrainDetail {
     private readonly build: (patch: TerrainPatch) => Mesh,
   ) {
     const span = PATCH_CELLS << COARSEST_LEVEL;
-    for (let row = 0; row + span < grid.size; row += span) {
-      for (let column = 0; column + span < grid.size; column += span) {
+    for (let row = 0; row + span < grid.rows; row += span) {
+      for (let column = 0; column + span < grid.columns; column += span) {
         this.roots.push(new TerrainPatch(grid, COARSEST_LEVEL, column, row));
       }
     }

@@ -36,7 +36,7 @@ export function stepWorld(world: World, seconds: number): void {
   world.falling.update(eye);
   sky.update(seconds, eye);
   godRays.setCloudCover(sky.sunlightThrough);
-  world.terrainShade.update(cloudShadowField.toward);
+  world.terrainShade.update(cloudShadowField.toward, eye);
   world.miniMap.update(
     seconds,
     player.controller.bean,
@@ -102,7 +102,7 @@ export function showWorldNow(world: World): void {
   world.snow.update(hours);
   world.seasons.update(0, hours, eye, world.snow.depthUnderFoot, dayNight.sunAndMoon.sunHeight);
   world.grass.setSnowDepth(world.snow.depthUnderFoot);
-  world.terrainShade.update(dayNight.sunAndMoon.sunDirection);
+  world.terrainShade.update(dayNight.sunAndMoon.sunDirection, eye);
   lightTheNight(world, 0);
   dayNight.refresh();
   world.sky.repaint();

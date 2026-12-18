@@ -1,6 +1,7 @@
 import { SETTLEMENTS } from "../houses/settlements";
 import { createNoise2D } from "./noise2d";
 import { layeredNoise } from "./layeredNoise";
+import { paintedAt, type PaintedLand } from "./paintedLand";
 
 /** The island's average radius, before the lobes and bays bend it. */
 const BASE_RADIUS = 980;
@@ -31,6 +32,34 @@ const WARP_WAVELENGTH = 620;
 /** Land kept past every settlement's own clearance, whatever the coast does. */
 const SETTLEMENT_SHORE = 170;
 
+/**
+ * A painted coast is pushed about too, less and over shorter distances: it
+ * was drawn on purpose, and only needs the wobble a map-maker's pen leaves
+ * out. Gentle enough that a 300 m sand spit stays in one piece.
+ */
+const PAINTED_WARP_METRES = 35;
+const PAINTED_WARP_WAVELENGTH = 380;
+/**
+ * Metres over which today's coast and a painted one are rounded into each
+ * other where they meet, so the join is a curve of beach and not a corner.
+ */
+const JOIN_ROUNDING = 120;
+
+/**
+ * No point of today's island is further than this from the middle of the
+ * map: its widest lobe pushed out by the furthest the warp can move a point
+ * (the noise never passes ±2), or a settlement's disc of kept land. Past it,
+ * today's coast cannot be the one further out, so a painted world never asks.
+ */
+const ISLAND_REACH = Math.max(
+  BASE_RADIUS * (1 + LOBES.reduce((sum, [, strength]) => sum + strength, 0)) +
+    2 * WARP_METRES * Math.SQRT2,
+  ...SETTLEMENTS.map(
+    (settlement) =>
+      Math.hypot(settlement.centreX, settlement.centreZ) + settlement.clearance + SETTLEMENT_SHORE,
+  ),
+);
+
 const warpAlongX = createNoise2D(71);
 const warpAlongZ = createNoise2D(172);
 
@@ -45,7 +74,7 @@ const warpAlongZ = createNoise2D(172);
  * Every settlement is unioned in as a disc of land of its own. The coast is
  * noise, and noise does not know where people live.
  */
-export function coastDistance(x: number, z: number): number {
+function coastDistance(x: number, z: number): number {
   const warpedX =
     x + layeredNoise(warpAlongX, x / WARP_WAVELENGTH, z / WARP_WAVELENGTH, 2, 0.3) * WARP_METRES;
   const warpedZ =
@@ -63,4 +92,25 @@ export function coastDistance(x: number, z: number): number {
     inside = Math.max(inside, settlement.clearance + SETTLEMENT_SHORE - away);
   }
   return inside;
+}
+
+/**
+ * How far a point is inside the land of a world: today's island, joined to
+ * the painted land of a bigger world if there is one. The join keeps
+ * whichever coast is further out, rounded where the two meet, so today's
+ * island is untouched wherever the painted land stays clear of it.
+ */
+export function landInside(x: number, z: number, painted: PaintedLand | null): number {
+  if (!painted) return coastDistance(x, z);
+  const wave = PAINTED_WARP_WAVELENGTH;
+  const warpedX = x + layeredNoise(warpAlongX, x / wave, z / wave, 2, 0.3) * PAINTED_WARP_METRES;
+  const warpedZ = z + layeredNoise(warpAlongZ, x / wave, z / wave, 2, 0.3) * PAINTED_WARP_METRES;
+  const drawn = paintedAt(painted, painted.inside, warpedX, warpedZ);
+  // The same answer as below, without working out a coast that cannot win.
+  if (ISLAND_REACH - Math.hypot(x, z) <= drawn - JOIN_ROUNDING) return drawn;
+  const own = coastDistance(x, z);
+  const apart = Math.abs(own - drawn);
+  if (apart >= JOIN_ROUNDING) return Math.max(own, drawn);
+  const share = 1 - apart / JOIN_ROUNDING;
+  return Math.max(own, drawn) + share * share * JOIN_ROUNDING * 0.25;
 }

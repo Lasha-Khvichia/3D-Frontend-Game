@@ -1,8 +1,8 @@
 import type { Terrain } from "../terrain/Terrain";
-import { GRID_HALF_EXTENT, GRID_SPACING, SEA_LEVEL } from "../terrain/terrainConstants";
-import { MAP_HALF_EXTENT, MAP_PIXELS, METRES_PER_PIXEL } from "./mapFrame";
+import { GRID_SPACING, SEA_LEVEL } from "../terrain/terrainConstants";
+import { MAP_PIXELS, type MapFrame } from "./mapFrame";
 import { paperGrain } from "./paperGrain";
-import { blendField, sampleMapFields } from "./sampleMapFields";
+import { blendField, mapFieldStride, sampleMapFields } from "./sampleMapFields";
 
 type Rgb = readonly [number, number, number];
 const PAPER: Rgb = [0.93, 0.86, 0.7];
@@ -15,7 +15,7 @@ const COAST_INK: Rgb = [0.3, 0.2, 0.12];
 const HIGHLIGHT: Rgb = [0.97, 0.93, 0.83];
 
 /**
- * The island on old paper: sea in a blue-green wash with ripples ruled round
+ * The land on old paper: sea in a blue-green wash with ripples ruled round
  * the coast, meadows in pale ochre, hills and mountains shaded in sepia as if
  * lit from the north-west, rivers inked in, and a firm line along the shore.
  *
@@ -24,12 +24,19 @@ const HIGHLIGHT: Rgb = [0.97, 0.93, 0.83];
  * the coast and the ripples come from the depth of the sea alone. Asking the
  * coastline's noise for each of four million pixels took seconds.
  */
-export function paintMapGround(context: CanvasRenderingContext2D, terrain: Terrain): void {
+export function paintMapGround(
+  context: CanvasRenderingContext2D,
+  terrain: Terrain,
+  frame: MapFrame,
+): void {
   const { grid } = terrain;
-  const size = grid.size;
-  const { river, shade, steepness } = sampleMapFields(terrain);
+  const { extent } = grid;
+  const { centreX, centreZ, halfExtent, metresPerPixel } = frame;
+  const fields = sampleMapFields(terrain, mapFieldStride(metresPerPixel));
+  const { river, shade, steepness, columns, rows } = fields;
   const blend = (field: Float32Array, gx: number, gz: number): number =>
-    blendField(field, size, gx, gz);
+    blendField(field, columns, rows, gx, gz);
+  const fieldSpacing = GRID_SPACING * fields.stride;
 
   const image = context.createImageData(MAP_PIXELS, MAP_PIXELS);
   const colour = [0, 0, 0];
@@ -38,11 +45,11 @@ export function paintMapGround(context: CanvasRenderingContext2D, terrain: Terra
       colour[channel]! += (ink[channel]! - colour[channel]!) * share;
   };
   for (let py = 0; py < MAP_PIXELS; py += 1) {
-    const z = MAP_HALF_EXTENT - (py + 0.5) * METRES_PER_PIXEL;
+    const z = halfExtent - (py + 0.5) * metresPerPixel + centreZ;
     for (let px = 0; px < MAP_PIXELS; px += 1) {
-      const x = (px + 0.5) * METRES_PER_PIXEL - MAP_HALF_EXTENT;
-      const gx = (x + GRID_HALF_EXTENT) / GRID_SPACING;
-      const gz = (z + GRID_HALF_EXTENT) / GRID_SPACING;
+      const x = (px + 0.5) * metresPerPixel - halfExtent + centreX;
+      const gx = (x - extent.originX) / fieldSpacing;
+      const gz = (z - extent.originZ) / fieldSpacing;
       const depth = SEA_LEVEL - grid.heightAt(x, z);
       const grain = paperGrain(px, py);
       colour[0] = PAPER[0] * grain;
@@ -66,7 +73,7 @@ export function paintMapGround(context: CanvasRenderingContext2D, terrain: Terra
       // The shore as a line a couple of pixels wide, however gently the beach
       // slopes: distance from the waterline is depth over steepness.
       const fromShore = Math.abs(depth) / Math.max(0.004, blend(steepness, gx, gz));
-      if (fromShore < METRES_PER_PIXEL * 1.3) mix(COAST_INK, 0.85);
+      if (fromShore < metresPerPixel * 1.3) mix(COAST_INK, 0.85);
       const at = (py * MAP_PIXELS + px) * 4;
       image.data[at] = colour[0]! * 255;
       image.data[at + 1] = colour[1]! * 255;

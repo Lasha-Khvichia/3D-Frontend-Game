@@ -41,7 +41,14 @@ Pictures come from headless Chrome. WebGPU there needs
 `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan
 --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader --no-sandbox`, and
 **real time** — under `--virtual-time-budget` it draws a frame or two and stops,
-which looks exactly like a broken shader.
+which looks exactly like a broken shader. Since Chrome 159 that WebGPU fails
+headless with `createBuffer ... too large when mappedAtCreation`, on both
+worlds; boot on WebGL instead with `--disable-features=WebGPU
+--use-angle=swiftshader --enable-unsafe-swiftshader` (shaders then compile for
+over a minute). To call into the running game from an evaluated script,
+import the module by the address the page used (its `?t=` included, from
+`performance.getEntriesByType("resource")`): the bare path gives a second,
+empty copy of it.
 
 ## How the app is put together
 
@@ -395,6 +402,19 @@ plan, rounded to 32 bits after each step: a pass over the whole grid, or a
 step that reads a neighbour's finished height, makes tiles disagree at their
 edges and with the plan the rivers were measured on. The tiled ground is
 bit-identical to the old single array; keep it so.
+
+**The Crescent is behind `?world=crescent`** (`src/game/chosenWorld.ts`);
+without it the game is today's island, bit for bit, and must stay so until
+the Crescent is playable. Its land is a painted 16-bit PNG
+(`public/terrain/crescent-height.png`: 16 m a pixel, centimetres above
+−100 m, row 0 the north edge) read with the browser's `DecompressionStream`,
+turned into a distance-to-coast field and joined to today's coast
+(`landInside`). **Every grid carries its extent** (`grid.extent`: corner,
+columns, rows); anything that covers the whole land takes its size from it,
+never from `GRID_HALF_EXTENT` round the origin. The sea, the road survey,
+the mountain shade's window, the map's frame and the world's edge already
+do. Check a change against both worlds: the island must keep its
+fingerprints, and the Crescent must still build.
 
 **The drawn ground is not the grid.** It is a tree of patches
 (`terrain/patches/`), full detail near the player and coarser further off,

@@ -37,6 +37,13 @@ const RIDGE_WAVELENGTH = 270;
 const RIDGE_OCTAVES = 4;
 /** Share of a range that is a solid massif, the rest being ridges on top of it. */
 const MASSIF_SHARE = 0.3;
+/**
+ * Painted ground taller than the first of these gets ridges, all of it by the
+ * second: lowland stays smooth and rolling, mountains get crests and gullies.
+ */
+const RUGGED_FROM = 30;
+const RUGGED_BY = 150;
+
 /** How far past a settlement's clearance the land stays low and level. */
 const LOWLAND_REACH = 240;
 
@@ -66,6 +73,19 @@ export function mountainsAt(x: number, z: number): number {
     total += fall * range.height * (MASSIF_SHARE + (1 - MASSIF_SHARE) * ridges);
   }
   return total;
+}
+
+/**
+ * Painted ground given the detail a height map at 16 m cannot hold: high
+ * ground broken into the same ridges as the mountains above, by the same
+ * share of massif, so painted mountains and today's look alike.
+ */
+export function paintedRelief(rise: number, x: number, z: number): number {
+  if (rise <= 0) return 0;
+  const rugged = smoothStep(RUGGED_FROM, RUGGED_BY, rise);
+  if (rugged <= 0) return rise;
+  const ridges = ridgedNoise(ridgeNoise, x / RIDGE_WAVELENGTH, z / RIDGE_WAVELENGTH, RIDGE_OCTAVES);
+  return rise * (1 - rugged * (1 - MASSIF_SHARE - (1 - MASSIF_SHARE) * ridges));
 }
 
 /**

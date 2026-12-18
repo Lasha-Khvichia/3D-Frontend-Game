@@ -13,6 +13,12 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 
 **How the ground is drawn** (`terrain/`).
 
+0. The world is chosen: today's island, or the Crescent round it with
+   `?world=crescent`. The Crescent's painted height map is fetched and read
+   into a distance-to-coast field and a rise (`terrain/crescent.ts`,
+   `readHeightPng.ts`, `paintedLand.ts`), and joined to today's coast
+   (`landInside` in `islandShape.ts`). The grid takes its corner and size
+   from the world (`gridExtent.ts`).
 1. The springs and rivers are decided first (`terrain/landPlan.ts`): a few
    thousand samples of ground, worked out one at a time.
 2. The height grid is grown in tiles of 512 m by up to four workers
@@ -85,6 +91,15 @@ fog ever sees it, and the mini-map, drawn earlier, keeps clear air. The sea
 draws both faces (`createSea`), so a diver sees the surface from below; the
 river sheets already did.
 
+**What follows the world's size.** The sea is centred on the grid
+(`createSea`). Roads survey the settlements and 1,200 m round them
+(`roads/roadCountry.ts`). The mountain shade sweeps the whole world and
+sends a 3 km window round the player (`light/TerrainShadeMap.ts`). The world
+map is framed on the grid's middle (`map/mapFrame.ts`). The world's edge puts
+the player on the nearest beach, up the slope of the distance to the coast
+(`WorldEdge.ts`). Anything new that covers the whole land takes its size from
+`grid.extent`, never from a fixed half-width round the origin.
+
 **Under water is numbers only.** Never change `fogMode`, `fogEnabled` or a
 material's `backFaceCulling` on a dive. Each one makes new shaders or
 pipelines, and the dive would freeze the game like the door once did.
@@ -105,6 +120,8 @@ pipelines, and the dive would freeze the game like the door once did.
 ## Start reading
 
 - Ground: `terrain/Terrain.ts`, then `terrain/groundDetail/GroundDetail.ts`.
+- The Crescent: `terrain/crescent.ts`, then `terrain/paintedLand.ts` and
+  `landInside` in `terrain/islandShape.ts`.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
 - Weather: `weather/Weather.ts`.
 - Under water: `UnderwaterFog.ts`, with `src/player/Swimming.ts`.

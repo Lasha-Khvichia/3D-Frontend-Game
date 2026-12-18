@@ -1,8 +1,10 @@
 import { carvedHeight, riverLevel } from "./rivers/carveRiver";
 import { nearestPoint, type PlannedRiver, type RiverHit } from "./rivers/plannedRiver";
 import { raiseForHill, type SpringHill } from "./rivers/springHill";
+import type { GridExtent } from "./gridExtent";
+import type { PaintedLand } from "./paintedLand";
 import { smoothedHeight, type RawGround } from "./smoothHighGround";
-import { sampleX, sampleZ } from "./GridSurface";
+import { GRID_SPACING } from "./terrainConstants";
 
 /**
  * Everything decided about the island before any of its ground is kept: the
@@ -10,6 +12,10 @@ import { sampleX, sampleZ } from "./GridSurface";
  * Small, and enough to work out any sample of the ground on its own.
  */
 export type LandPlan = {
+  /** Where the world's height grid lies. */
+  readonly extent: GridExtent;
+  /** A bigger world's painted land, joined to today's island; null for today's island alone. */
+  readonly painted: PaintedLand | null;
   readonly hills: readonly SpringHill[];
   readonly rivers: readonly PlannedRiver[];
 };
@@ -36,8 +42,8 @@ export function shapeSample(
   plan: LandPlan,
   out: ShapedSample,
 ): void {
-  const x = sampleX(column);
-  const z = sampleZ(row);
+  const x = column * GRID_SPACING + plan.extent.originX;
+  const z = row * GRID_SPACING + plan.extent.originZ;
   let height = smoothedHeight(raw, column, row);
   for (const hill of plan.hills) height = raiseForHill(height, hill, x, z);
   let river = -Infinity;

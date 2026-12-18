@@ -1299,10 +1299,80 @@ a new change to the ground is one more step in `shapeSample`, reading only
 the sample and the plan, rounded to 32 bits — or tiles stop agreeing with
 each other and with the plan.
 
-Not done yet: tiles are never dropped. On today's island everything reads
-the whole grid at start anyway (the roads, the patch tree, the mountain
-shade, the map), so all 49 tiles are grown during loading. Dropping far tiles
-and growing near ones ahead of the player comes with a bigger map.
+Not done yet: tiles are never dropped. Everything reads the whole grid at
+start (the patch tree, the mountain shade, the map), so every tile is grown
+during loading. Dropping far tiles and growing near ones ahead of the player
+is the next step for the Crescent.
+
+### The Crescent, behind a switch
+
+**`?world=crescent` builds the Crescent instead of today's island**
+(`src/game/chosenWorld.ts`). Without it the game is today's island, bit for
+bit. The Crescent stays behind the switch until it is playable.
+
+The Crescent is the land on the design plan's map: about 52 km² round the
+Sound, with today's island as its western horn, the Wheatlands. Its grid is
+13.3 by 11.3 km, 572 tiles, on the same 4 m lattice and tile edges as today's
+(`CRESCENT_EXTENT`). Every grid now carries its extent: its corner, columns
+and rows (`gridExtent.ts`).
+
+1. **A painted height map**, `public/terrain/crescent-height.png`: 832 × 704
+   pixels, 16 m each, 16-bit greyscale. A pixel holds centimetres above
+   −100 m, so 10,000 is sea level. Row 0 is the north edge, at z = 6,128;
+   column 0 is the west edge, at x = −2,560.
+2. **Read in the browser** (`readHeightPng.ts`), unpacked by the browser's
+   own `DecompressionStream`, with no library. Anything but plain 16-bit
+   greyscale is refused by name.
+3. **Turned into two fields** (`paintedLand.ts`): how far each pixel is
+   inside the land, from an exact distance transform blurred twice, and how
+   high the land rises.
+4. **Joined to today's island** (`landInside`): whichever coast is further
+   out wins, rounded over 120 m where they meet. The painted coast gets a
+   gentler wobble of its own, 35 m over 380 m.
+5. **Relief on top**: today's hills and mountains, then the painted rise,
+   roughened into ridges where it climbs past 30 m (`paintedRelief`).
+
+**Today's island is untouched.** With no painted land every function takes
+its old path. Checked against the build before: heights, rivers, roads,
+bridges, the mountain shade's heights and sweep, the map's fields and frame,
+the patch tree and the drawn ground all match to the bit.
+
+**Far from today's island its coast is not worked out at all**
+(`ISLAND_REACH`): past its widest possible reach it cannot be the coast
+further out. That halved the time to grow the Crescent's grid.
+
+Today's three rivers ran to today's coast, which is now inland. On the
+Crescent each runs on to the new coast and 250 m out to sea
+(`CRESCENT_RIVERS`).
+
+**To repaint the map**, keep its size, 16-bit greyscale and the encoding
+above, and save over the file. Blender, Krita and most terrain tools write
+16-bit PNG. Land is anything above 0 m; the sea's depth is ignored, because
+the shelf and seabed come from the distance to the coast.
+
+What follows the world's size:
+
+| System         | On a bigger world                                                     |
+| -------------- | --------------------------------------------------------------------- |
+| Sea            | Centred on the grid, its longest side plus the view distance each way |
+| Roads          | Surveyed over the settlements and 1,200 m round them                  |
+| Mountain shade | Swept whole; a 3,072 m window round the player goes to the GPU        |
+| World map      | Framed on the grid's middle, a 2 km scale, fields every 8 m           |
+| World edge     | Puts the player on the nearest beach                                  |
+
+Measured on the draft, both worlds:
+
+|                                         | Today's island | Crescent     |
+| --------------------------------------- | -------------- | ------------ |
+| Grid grown in Node, one thread          | 0.29 s         | 2.9 s        |
+| Rivers, roads and patches (`Terrain`)   | 0.23 s         | 0.79 s       |
+| Patch tree at start                     | 0.05 s         | 0.58 s       |
+| Map fields                              | 0.05 s         | 0.20 s       |
+| "Raising the island", Chrome, dev build | 0.8 s          | 2.5 s, 3.3 s |
+| Height and river tiles                  | 3.6 MB         | 36.6 MB      |
+
+Not yet on the Crescent: trees, stones, houses, dens and roads stay on
+today's island, so the new land is bare grass. The Spine has no snow cap.
 
 ### The ground is not a collision mesh
 
@@ -1770,6 +1840,11 @@ The edge is measured in distance from the coast, not from the middle of the
 map, so it follows the island's shape — the same distance out from every
 beach, bays and headlands included. Wading out takes about 22 seconds.
 
+**You are put back on the nearest beach**: the walk goes up the slope of the
+distance to the coast, in steps no longer than 50 m. Walking back towards the
+middle of the map, as it once did, would carry a swimmer in the Crescent's
+Sound across the whole bay.
+
 ### Swimming
 
 The shelf never passes 1.05 m, so the sea is waded. Deep water is the rivers:
@@ -1899,7 +1974,9 @@ to each of the five hamlets, and a ring joining each hamlet to its neighbour.
 ### They are found over the land, not ruled across the map
 
 Each road is the **cheapest walk** between two places over a 16 m cost grid
-(`roadCountry`, `routeOverLand`), where cheap means level and low:
+(`roadCountry`, `routeOverLand`), where cheap means level and low. The grid
+covers the settlements and 1,200 m round them (`ROAD_MARGIN`), which on
+today's island is the whole height grid:
 
 | What a road is charged for   | How much                                 |
 | ---------------------------- | ---------------------------------------- |
@@ -3078,6 +3155,12 @@ the height grid at 8 m, 385 × 385 cells, from the side facing the light, and
 works out each cell's **shade height**: the height below which that spot is in
 the terrain's shadow. One visit per cell, 2 to 6 ms.
 
+**On a bigger world only a window goes to the GPU.** The whole world is swept,
+so a mountain far off still shades the valley, and the window 385 cells a
+side round the player is cut out and sent. It moves when the player is 256 m
+from its middle, which leaves 1,280 m of shade ahead, past the farthest fog.
+Today's island is one window, which never moves.
+
 It runs again when the light has moved half a degree, about every 2 real
 seconds, and the answer goes to the GPU as a texture packed two bytes a height
 (about 590 KB). `TerrainShadePlugin`, on every standard material, dims **only
@@ -3168,7 +3251,12 @@ sit on top of them (`drawMapRoads`).
   steeper than they are so gentle ground still reads, with snow caps left pale
 - rivers inked in blue, every house as a little roofed block, every tree as a
   crown, every bridge as a plank
-- a double ruled frame, a compass rose and a 500 m scale
+- a double ruled frame, a compass rose and a scale: 500 m on today's
+  island, 2 km on the Crescent
+
+The picture is framed on the middle of the height grid (`mapFrameOf`). On a
+map whose pixel is several metres, the fields it is painted from are sampled
+every 8 m, and a river anywhere in a sample's square still counts.
 
 The coast is drawn from depth over steepness — the distance to the waterline —
 so it is a couple of pixels wide everywhere. Drawn from depth alone, the gently

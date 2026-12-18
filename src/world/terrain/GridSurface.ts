@@ -1,7 +1,5 @@
-import { GRID_HALF_EXTENT, GRID_SPACING } from "./terrainConstants";
-
-/** Samples along each side of the world's height grid. */
-export const GRID_SIZE = (GRID_HALF_EXTENT * 2) / GRID_SPACING + 1;
+import type { GridExtent } from "./gridExtent";
+import { GRID_SPACING } from "./terrainConstants";
 
 /**
  * A surface given by heights on the world's grid, 4 m apart, and the shape of
@@ -13,30 +11,43 @@ export const GRID_SIZE = (GRID_HALF_EXTENT * 2) / GRID_SPACING + 1;
  * deciding where the rivers run. Both read the same surface through this.
  */
 export abstract class GridSurface {
-  /** Samples along each side. */
-  readonly size = GRID_SIZE;
+  /** Samples along x. */
+  readonly columns: number;
+  /** Samples along z. */
+  readonly rows: number;
+  private readonly originX: number;
+  private readonly originZ: number;
+
+  constructor(readonly extent: GridExtent) {
+    this.columns = extent.columns;
+    this.rows = extent.rows;
+    this.originX = extent.originX;
+    this.originZ = extent.originZ;
+  }
 
   /** The height at one sample, which is always inside the grid. */
   protected abstract stored(column: number, row: number): number;
 
+  /** Where a column of samples lies along x. */
   xOf(column: number): number {
-    return sampleX(column);
+    return column * GRID_SPACING + this.originX;
   }
 
+  /** Where a row of samples lies along z. */
   zOf(row: number): number {
-    return sampleZ(row);
+    return row * GRID_SPACING + this.originZ;
   }
 
   /** The stored sample, clamped to the edge of the grid. */
   sample(column: number, row: number): number {
-    const c = Math.min(this.size - 1, Math.max(0, column));
-    const r = Math.min(this.size - 1, Math.max(0, row));
+    const c = Math.min(this.columns - 1, Math.max(0, column));
+    const r = Math.min(this.rows - 1, Math.max(0, row));
     return this.stored(c, r);
   }
 
   /** Height of the drawn surface at any point. */
   heightAt(x: number, z: number): number {
-    const { column, row, acrossX, acrossZ } = locate(x, z);
+    const { column, row, acrossX, acrossZ } = this.locate(x, z);
     const corner = this.sample(column, row);
     const diagonal = this.sample(column + 1, row + 1);
     // The cell is split corner to diagonal. Which half the point is in decides
@@ -54,7 +65,7 @@ export abstract class GridSurface {
    * each metre along x and along z. Constant across each triangle.
    */
   slopeAt(x: number, z: number, out: { x: number; z: number }): void {
-    const { column, row, acrossX, acrossZ } = locate(x, z);
+    const { column, row, acrossX, acrossZ } = this.locate(x, z);
     const corner = this.sample(column, row);
     const diagonal = this.sample(column + 1, row + 1);
     if (acrossX >= acrossZ) {
@@ -67,26 +78,13 @@ export abstract class GridSurface {
     out.x = (diagonal - side) / GRID_SPACING;
     out.z = (side - corner) / GRID_SPACING;
   }
-}
 
-/** Where a column of samples lies along x. */
-export function sampleX(column: number): number {
-  return column * GRID_SPACING - GRID_HALF_EXTENT;
-}
-
-/** Where a row of samples lies along z. */
-export function sampleZ(row: number): number {
-  return row * GRID_SPACING - GRID_HALF_EXTENT;
-}
-
-/** The cell a point is in, and how far across it the point lies, 0 to 1 each way. */
-export function locate(
-  x: number,
-  z: number,
-): { column: number; row: number; acrossX: number; acrossZ: number } {
-  const gridX = (x + GRID_HALF_EXTENT) / GRID_SPACING;
-  const gridZ = (z + GRID_HALF_EXTENT) / GRID_SPACING;
-  const column = Math.floor(gridX);
-  const row = Math.floor(gridZ);
-  return { column, row, acrossX: gridX - column, acrossZ: gridZ - row };
+  /** The cell a point is in, and how far across it the point lies, 0 to 1 each way. */
+  locate(x: number, z: number): { column: number; row: number; acrossX: number; acrossZ: number } {
+    const gridX = (x - this.originX) / GRID_SPACING;
+    const gridZ = (z - this.originZ) / GRID_SPACING;
+    const column = Math.floor(gridX);
+    const row = Math.floor(gridZ);
+    return { column, row, acrossX: gridX - column, acrossZ: gridZ - row };
+  }
 }
