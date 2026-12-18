@@ -2668,6 +2668,16 @@ frame rate. Walking two directions at once is not faster than one.
 
 Walk 4.5 m/s, run 8 m/s on Shift.
 
+**The player's own eyes never draw their body** (`OWN_BODY_LAYER`). The eyes
+are drawn between the last two steps; the body stands where the newest step
+put it. At the normal speed the eyes stay inside the capsule, whose faces
+point outward, so nothing showed. With the travel speed raised to 8, a sprint
+is 1.07 m a step: the eyes left the body in 58 of 153 frames and watched it
+run on ahead. Leaving it off the eyes' layer changes no shader. The fly
+camera and the mini-map still draw it, and its shadow is still cast, because
+a shadow map draws its own list of casters. The god rays' pass has no list
+and follows the eyes' mask, so the body no longer blocks the sun either.
+
 Jumping peaks at 1.11 m and lands after about 0.64 s. Two forgiveness windows
 make it feel right: 0.12 s of coyote time after leaving the ground, and 0.12 s
 of input buffering so a press just before landing still jumps.

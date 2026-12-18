@@ -17,6 +17,7 @@ import type { Ground } from "../world/terrain/Ground";
 import { HeadBob } from "./HeadBob";
 import { SmoothedEye } from "./SmoothedEye";
 import { feetPlacedAt, Swimming } from "./Swimming";
+import { WITHOUT_OWN_BODY } from "./ownBodyLayer";
 
 const WALK_SPEED = 4.5;
 /** Holding Shift. About 1.8x walking, roughly a real sprint. */
@@ -101,6 +102,9 @@ export class PlayerController {
     this.camera = new TargetCamera("player-camera", new Vector3(0, PLAYER_EYE_HEIGHT, 0), scene);
     this.camera.minZ = 0.1;
     this.camera.maxZ = VIEW_DISTANCE_METRES;
+    // The eyes glide between steps and the body stands at the newest, so at
+    // speed the eyes fall behind it: they never draw it.
+    this.camera.layerMask = WITHOUT_OWN_BODY;
 
     // Required because the head bob writes rotation.z. Babylon only refreshes a
     // camera's up vector when rotation.z CHANGES, and it bakes the yaw and pitch

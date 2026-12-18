@@ -603,6 +603,9 @@ It moves on the step and is drawn between steps like the eyes, turns by
 the world is only built round them. Pause is pointer lock there too. What is
 drawn over the world (rendering groups 1 and 2: the hands, the aiming mark)
 must carry `EYES_ONLY_LAYER`, or it floats through walls in the fly view.
+The eyes in turn never draw the player's body (`OWN_BODY_LAYER`): they glide
+between steps and the body stands at the newest, so at a high travel speed
+the eyes fall a metre behind it and watch it run ahead.
 **The eyes and the fly camera draw to different targets** whenever the god
 rays are attached (their texture, not the screen), and WebGPU needs a pipeline
 per material per target. One frame through the fly camera once the world is

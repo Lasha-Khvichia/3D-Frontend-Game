@@ -4,6 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { OWN_BODY_LAYER } from "./ownBodyLayer";
 
 export const PLAYER_HEIGHT = 1.8;
 export const PLAYER_RADIUS = 0.4;
@@ -29,6 +30,8 @@ export function createPlayerBean(scene: Scene): Mesh {
   bean.ellipsoid = new Vector3(PLAYER_RADIUS, PLAYER_HEIGHT / 2, PLAYER_RADIUS);
   bean.checkCollisions = true;
   bean.isPickable = false;
+  // Never drawn by the player's own eyes, which fall behind it at speed.
+  bean.layerMask = OWN_BODY_LAYER;
 
   return bean;
 }

@@ -60,6 +60,12 @@ same keys fly a camera instead.
    (`PlayerController.takeTurn`) and is drawn between its last two steps.
 5. `C` again puts the view back in the eyes. Escape pauses, as in the eyes.
 
+**The eyes never draw the body** (`OWN_BODY_LAYER`). The eyes are drawn
+between the last two steps and the body stands at the newest, so at speed the
+eyes fall behind it: at the top travel speed, a sprint is 1.07 m a step, and
+the body ran on ahead of the camera. The fly camera and the mini-map still
+draw it, and it still casts its shadow.
+
 What is in the hands, and the aiming mark, carry `EYES_ONLY_LAYER`: they are
 drawn over the whole world, and the fly camera's mask leaves them out.
 
