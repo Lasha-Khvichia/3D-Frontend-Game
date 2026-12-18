@@ -21,8 +21,9 @@ makes the preset "custom".
 file does not have yet is taken from the file's preset, so a player on Low
 never gets a new value at High.
 
-**The save** (`saveStore.ts`) is a separate channel: the clock, a held weather
-and where the player stands. Everything else is a function of the date.
+**The saved game is not here.** It is a separate channel in `src/save/`, kept
+in IndexedDB. The settings are how you like to play and belong to the browser;
+a save is how far you have got and belongs to a slot.
 
 ## Who reaches what
 

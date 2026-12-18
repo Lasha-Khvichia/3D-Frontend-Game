@@ -18,13 +18,14 @@ systems-heavy game, not as one-off scenes.
 | Command                | What it does                          |
 | ---------------------- | ------------------------------------- |
 | `npm run dev`          | Dev server on http://localhost:5173   |
-| `npm run build`        | `tsc --noEmit`, then production build |
+| `npm run build`        | `tsc --noEmit`, `check:saves`, build  |
+| `npm run check:saves`  | Every save example loads, bad refused |
 | `npm run typecheck`    | Type check only                       |
 | `npm run format`       | Prettier write                        |
 | `npm run format:check` | Prettier check                        |
 
-**There is no test runner and no ESLint.** `npm run build` plus `npm run format:check`
-is the whole automated gate. Do not invent `npm test`. On a Windows checkout with
+**There is no test runner and no ESLint.** `npm run build` (which runs
+`check:saves`) plus `npm run format:check` is the whole automated gate. Do not invent `npm test`. On a Windows checkout with
 `core.autocrlf=true` every file is CRLF on disk and `format:check` flags all of
 them; the repository itself is LF. Check style with
 `npx prettier --check . --end-of-line auto` there.
@@ -76,11 +77,11 @@ resolution to as little as 70% while frames run slow; README "Frame rate" has
 the measured costs of every pass.
 
 Pause is pointer lock: the game is paused whenever the browser does not have the
-mouse. The menu is a left drawer with **two levels**: four big leaning names
+mouse. The menu is a left drawer with **two levels**: big leaning names
 (`menuSections.ts`), then one section's rows (`OpenSection`). A settings
 component renders rows only — its name and its wrapper belong to the menu. The
 leaning band behind it is wider than the drawer, which hides what runs past its
-sides; nothing readable leans except those four names. **A refused lock must never be silent** — the menu stays up either way,
+sides; nothing readable leans except those names. **A refused lock must never be silent** — the menu stays up either way,
 so `reportPause` publishes the browser's reason and the pause menu prints it
 under the title, above the fold. Swallowing it looks exactly like a game that
 will not start. The world map (`M`) uses the same rule — it lets go of the mouse to
@@ -519,10 +520,10 @@ error.
 
 **The menus share one palette**, colour tokens on `.overlay` in
 `overlay.css` (parchment, walnut, ink, brass). New overlay UI uses them, not
-fresh colours. **Starting over reloads the page** after `GameSave` has stopped
-writing — it saves on `pagehide`, and a reload would otherwise write the game
-straight back. Anything new that is kept in the browser must be cleared there
-too. **The waist** (`Waist.ts`) is a frame on the camera turned back by the
+fresh colours. **Starting over, or playing another slot, reloads the page**
+after `GameSave` has stopped writing — it saves on `pagehide`, and a reload
+would otherwise write the game straight back. Anything new that is kept in
+the browser outside the save must be cleared there too. **The waist** (`Waist.ts`) is a frame on the camera turned back by the
 camera's tilt each drawn frame; anything worn on the body hangs from it, not
 from the camera.
 
@@ -754,12 +755,20 @@ the code that reads them.
 into the running game, nothing writes back. Bump `STORAGE_KEY` when a default
 changes in a way a saved file must not override.
 
-**The saved game is a separate channel from the settings** (`saveStore.ts`,
-its own key): the game writes it, the game reads it at boot. It holds only
-what the date cannot rebuild — the clock, a held weather, and where the player
-stands — because everything else is a function of the hour. The clock must be
-restored **where `DayNightCycle` is built** (`buildLand`), not jumped to
-afterwards, or the wet and snow trails replay from the wrong date. The
+**The saved game is a separate channel from the settings** (`src/save/`,
+IndexedDB, three slots): the game writes it, the game reads it at boot. It
+holds only what the date cannot rebuild, because everything else is a
+function of the hour. **To save something new, add a section**: one file in
+`src/save/sections/` made with `defineSection`, one line in `SAVE_SECTIONS`.
+To change a section's data, raise its `version`, add `upgrades[old]`, and add
+a real save from the build before to `src/save/examples/`. Never edit a
+shipped upgrade, `fromFormat1` or an example, and never reuse a key in
+`RETIRED_SECTIONS`. **A save that cannot be read is refused whole and never
+written over**: the game starts new with writing off. The clock is the
+header, not a section, and must be restored **where `DayNightCycle` is
+built** (`buildWorld(…, savedHours)`), not jumped to afterwards, or the wet
+and snow trails replay from the wrong date. Section data is plain JSON
+values: the same file is exported. The
 forecast (`forecast.ts`) runs the same functions of the date the day will run,
 so it can never disagree with the weather that arrives.
 
@@ -793,6 +802,7 @@ src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge
 src/settings/  settings store and the binder into the game
+src/save/      the saved game: slots in IndexedDB, sections, upgrades, export
 tools/blender/ Blender scripts that build the game's art files, run headless
 public/textures/  what those scripts build, served as files
 ```

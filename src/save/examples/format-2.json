@@ -1,0 +1,86 @@
+{
+  "format": 2,
+  "savedAt": 1797578884346,
+  "playSeconds": 0,
+  "totalHours": 1426,
+  "place": "Near the village",
+  "sections": {
+    "player": {
+      "version": 1,
+      "data": {
+        "x": 15.5,
+        "z": -40.25,
+        "yaw": 1.1999999883659986
+      }
+    },
+    "farm": {
+      "version": 1,
+      "data": {
+        "tilled": [2148171771, 2148171772, 2148237307]
+      }
+    },
+    "carrying": {
+      "version": 1,
+      "data": {
+        "slots": [
+          {
+            "id": "hoe",
+            "count": 1
+          },
+          {
+            "id": "sword",
+            "count": 1
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "id": "lantern",
+            "count": 1
+          }
+        ],
+        "chosen": 1
+      }
+    },
+    "boars": {
+      "version": 1,
+      "data": {
+        "deaths": {}
+      }
+    },
+    "weather": {
+      "version": 1,
+      "data": {
+        "held": "fog"
+      }
+    }
+  }
+}

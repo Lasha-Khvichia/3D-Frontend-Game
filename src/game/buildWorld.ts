@@ -27,10 +27,11 @@ export type World = ReturnType<typeof buildWorld>;
 /**
  * Builds the whole world and wires its systems to each other: the land and
  * sky, the village, the woods and stones, what is shown by distance, and the
- * weather. `stepWorld` runs what this builds.
+ * weather. `stepWorld` runs what this builds. `savedHours` is the saved
+ * game's clock, or null for a new game: the world is built at that hour.
  */
-export function buildWorld(scene: Scene, canvas: HTMLCanvasElement) {
-  const land = buildLand(scene, canvas);
+export function buildWorld(scene: Scene, canvas: HTMLCanvasElement, savedHours: number | null) {
+  const land = buildLand(scene, canvas, savedHours);
   const { terrain, dayNight, godRays, grass, player, sky } = land;
   const village = buildVillage(scene, land);
   const { houses, openings, fires, lanterns, barrels } = village;

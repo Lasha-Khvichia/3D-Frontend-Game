@@ -2,7 +2,6 @@ import type { Scene } from "@babylonjs/core/scene";
 import { MiniMap } from "../minimap/MiniMap";
 import { attachPlayer } from "../player/attachPlayer";
 import { PLAYER_HEIGHT } from "../player/createPlayerBean";
-import { readSave } from "../settings/saveStore";
 import { DayNightCycle } from "../world/DayNightCycle";
 import { Meadow } from "../world/Meadow";
 import { SunGodRays } from "../world/SunGodRays";
@@ -19,7 +18,7 @@ export type Land = ReturnType<typeof buildLand>;
  * The island, the player standing on it, and the sky and light over both:
  * what everything else in the world is placed into.
  */
-export function buildLand(scene: Scene, canvas: HTMLCanvasElement) {
+export function buildLand(scene: Scene, canvas: HTMLCanvasElement, savedHours: number | null) {
   // The island first: everything after it stands on it.
   const terrain = new Terrain(scene);
   // What the player walks on: the terrain, with ice to stand on and snow to wade through.
@@ -28,8 +27,7 @@ export function buildLand(scene: Scene, canvas: HTMLCanvasElement) {
   const terrainShade = new TerrainShadeMap(scene, terrain.grid);
   // The saved clock, if there is one: everything that is a function of the
   // hour — weather, snow, wet ground, sky — comes back with it.
-  const saved = readSave();
-  const dayNight = new DayNightCycle(scene, saved ? { startHours: saved.totalHours } : {});
+  const dayNight = new DayNightCycle(scene, savedHours === null ? {} : { startHours: savedHours });
   const { sunAndMoon } = dayNight;
   const miniMap = new MiniMap(scene);
   const grass = new Meadow(scene, terrainSoil(terrain));

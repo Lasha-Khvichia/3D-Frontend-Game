@@ -35,9 +35,9 @@ A new system is a line in its builder and a line here.
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step
 has run. This brings everything up to the opening moment, then draws it.
 
-**Saving** (`GameSave.ts`, `restoreSave.ts`). The clock, a held weather, the
-player's place, broken ground and dead boars, every 20 real seconds and when
-the page closes.
+**Saving** lives in `src/save/`. `buildWorld` takes the saved clock
+(`savedHours`, or null for a new game), because the world is built at that
+hour; everything else in the save is put back afterwards by `attachSave`.
 
 **Fights** (`fight.ts`): a boar's charge takes health and throws the player
 through `knockBack`; at no health the player is carried home.

@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && npm run check:saves && vite build",
+    "check:saves": "vite build --ssr src/save/checkSaveExamples.ts --outDir node_modules/.save-check --emptyOutDir --logLevel warn && node node_modules/.save-check/checkSaveExamples.js",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

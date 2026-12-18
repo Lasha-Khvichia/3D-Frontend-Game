@@ -22,7 +22,7 @@ import { useMapOpen } from "./worldMapOpen";
  * but the level you are on.
  */
 export function PauseMenu() {
-  const { paused, pointerLockRefused, startFailure } = useGameStats();
+  const { paused, pointerLockRefused, startFailure, saveRefused } = useGameStats();
   // The world map and the bag pause the game too, and each is what should show.
   const mapOpen = useMapOpen();
   const bagOpen = useBagOpen();
@@ -44,6 +44,7 @@ export function PauseMenu() {
               page in your browser&rsquo;s site settings, then click the world again.
             </p>
           ) : null}
+          {saveRefused ? <p className="menu__refused">{saveRefused}</p> : null}
         </div>
         <div className="menu__scroll">
           {opened ? (

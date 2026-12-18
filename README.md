@@ -142,13 +142,14 @@ The store is one-way: the menu writes, the game reads, nothing writes back.
 
 ## Commands
 
-| Command             | What it does                                 |
-| ------------------- | -------------------------------------------- |
-| `npm run dev`       | Dev server on http://localhost:5173          |
-| `npm run build`     | Type check, then production build to `dist/` |
-| `npm run typecheck` | Type check only                              |
-| `npm run preview`   | Serve the production build                   |
-| `npm run format`    | Prettier                                     |
+| Command               | What it does                                  |
+| --------------------- | --------------------------------------------- |
+| `npm run dev`         | Dev server on http://localhost:5173           |
+| `npm run build`       | Type check, save check, then build to `dist/` |
+| `npm run check:saves` | Load every save example; refuse damaged ones  |
+| `npm run typecheck`   | Type check only                               |
+| `npm run preview`     | Serve the production build                    |
+| `npm run format`      | Prettier                                      |
 
 ## Rules that are easy to break
 
@@ -1071,26 +1072,45 @@ distance test. By day the list is empty and the loop ends at once.
 
 ## Saving, and tomorrow's weather
 
-**A saved game is four numbers**: the clock, any weather the menu is holding,
-and where the player stands and faces (`src/settings/saveStore.ts`, its own
-`localStorage` key beside the settings). Everything else — the weather, the
-snow, the wet ground, the sky, the growing year, every lit window in the
-village — is a function of the hour, so restoring the hour brings all of it
-back exactly as it was left.
+**A saved game holds only what the date cannot rebuild** (`src/save/`): the
+clock, where the player stands, broken ground, what they carry, dead boars and
+a weather the menu holds. Everything else — the weather, the snow, the wet
+ground, the sky, the growing year, every lit window in the village — is a
+function of the hour, so restoring the hour brings all of it back.
 
-- It is written every 20 real seconds, and again when the tab is hidden or
-  closed, which is the last moment a browser allows (`GameSave`).
+**Three slots, in IndexedDB.** Each save is a header (the clock, time played,
+when, where) and one **section per system**, each with its own version and
+its own upgrades. Adding something to the save is one section file and one
+line in `SAVE_SECTIONS`; an older save without it loads with that system as a
+new game has it. `src/save/README.md` has the recipe.
+
+- Written every 20 real seconds, and again when the tab is hidden or closed
+  (`GameSave`). A write is one record in one transaction, committed at once.
 - The clock is restored where the day and night are built
-  (`DayNightCycle({ startHours })`), before anything reads it, so the wet and
-  snow trails replay from the restored date rather than jumping to it.
-- The player is put back with `teleportTo` and the held weather with
-  `Weather.force`, both before the first frame is drawn (`restoreSave`).
-- Storage that throws — a private window, storage turned off — is caught and
-  ignored: the game runs, it simply will not come back where it left off.
+  (`DayNightCycle({ startHours })`), so the wet and snow trails replay from
+  the restored date rather than jumping to it.
+- **A save that cannot be read is never written over.** One bad section
+  refuses the whole file; the game starts new with saving off, and the menu
+  says why. The file can still be exported.
+- The save that was kept in the browser's simple storage before slots
+  (format 1) moves into slot 1 on the first start. The old entry is removed
+  only once the copy has been read back.
+- No storage at all — a private window, storage turned off — and the game
+  runs, and says it will not be kept.
 
-Not saved, deliberately: the trodden snow trail (576 KB of typed array, far
-too big for `localStorage`, and it would be wrong against a new position),
-which doors and shutters were left open, and whether the game was paused.
+Measured in headless Chrome (WebGPU): a save is 635 bytes; writing it on
+`pagehide` blocks the page for 0.3 ms; a save made as the tab is closed is
+there when it opens again.
+
+**Saves in the menu.** Play another slot (this one is saved first, then the
+page reloads), start a new game in an empty one, export a slot to a JSON file,
+or import a file into an empty slot. Delete asks twice. `npm run check:saves`,
+part of the build, loads a real save of every layout and version and refuses
+damaged and newer ones.
+
+Not saved, deliberately: the trodden snow trail (576 KB of typed array, and
+it would be wrong against a new position), which doors and shutters were left
+open, and whether the game was paused.
 
 **The forecast is not a guess.** `forecastFor(day)` runs the same functions of
 the date the day itself will run (`sampleWeather`, `dayPlans`), sampling every
@@ -1887,9 +1907,10 @@ free slot, without anything the player arranged being moved.
 ## Starting over
 
 **Start over from the first day**, under the pause menu's buttons, wipes the
-saved game and loads the page again: the clock back to 1 March, the field
-unbroken, the starting kit. Two clicks, because there is no undo — the first
-only asks, and settles back after four seconds. Settings are kept.
+slot being played and loads the page again: the clock back to 1 March, the
+field unbroken, the starting kit. Two clicks, because there is no undo — the
+first only asks, and settles back after four seconds. Settings and the other
+slots are kept.
 
 The page is loaded again rather than every system being reset in place,
 because almost everything is built from the clock and the save at boot and

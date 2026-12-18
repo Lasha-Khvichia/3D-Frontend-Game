@@ -3,6 +3,7 @@ import { dateAt, type CalendarDate } from "../world/calendar/calendar";
 import type { Forecast } from "../world/weather/forecast";
 import type { Stack } from "../items/slots";
 import type { WeatherKind } from "../world/weather/weatherKinds";
+import type { SlotSummary } from "../save/slotSummary";
 
 /** Everything the game publishes to React. Game -> React, one way. */
 export type GameStats = {
@@ -45,6 +46,14 @@ export type GameStats = {
   chosenSlot: number;
   /** Where the player stands and faces, published when the world map opens. */
   playerPose: { readonly x: number; readonly z: number; readonly yaw: number } | null;
+  /** Every save slot, as the Saves section lists them. */
+  saves: readonly SlotSummary[];
+  /** The slot being played. */
+  activeSave: number;
+  /** Why this game will not be kept, or "" when it will. */
+  saveRefused: string;
+  /** What happened to the last file imported. */
+  saveMessage: string;
 };
 
 /** Everything React asks the game to do. React -> game, one way. */
@@ -57,7 +66,11 @@ export type OverlayCommand =
   | { readonly type: "open-map" }
   | { readonly type: "choose-slot"; readonly slot: number }
   | { readonly type: "move-item"; readonly from: number; readonly to: number }
-  | { readonly type: "reset-game" };
+  | { readonly type: "reset-game" }
+  | { readonly type: "play-save"; readonly slot: number }
+  | { readonly type: "delete-save"; readonly slot: number }
+  | { readonly type: "export-save"; readonly slot: number }
+  | { readonly type: "import-save"; readonly slot: number; readonly text: string };
 
 export const EMPTY_STATS: GameStats = {
   backend: "unknown",
@@ -82,4 +95,8 @@ export const EMPTY_STATS: GameStats = {
   inventory: [],
   chosenSlot: 0,
   playerPose: null,
+  saves: [],
+  activeSave: 1,
+  saveRefused: "",
+  saveMessage: "",
 };

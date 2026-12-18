@@ -1,8 +1,8 @@
 import "./styles/base.css";
 import { GameRuntime } from "./core/GameRuntime";
 import { buildWorld } from "./game/buildWorld";
-import { GameSave } from "./game/GameSave";
-import { restoreSave } from "./game/restoreSave";
+import { attachSave } from "./save/attachSave";
+import { openSave } from "./save/openSave";
 import { showOpeningWorld, showWorldNow, stepWorld } from "./game/stepWorld";
 import { createMainScene } from "./scenes/createMainScene";
 import { SettingsBinder } from "./settings/SettingsBinder";
@@ -24,6 +24,8 @@ if (!overlayRoot) {
 }
 
 mountOverlay(overlayRoot);
+// Read while the engine starts: the world is built from the saved clock.
+const opening = openSave();
 
 // The overlay is already up, so a game that cannot get any graphics would sit
 // on a pause menu that never answers. Say why instead; the error still goes
@@ -42,7 +44,8 @@ registerLampLight();
 registerHeightMist();
 
 // Every system in the world, built and wired to each other (src/game/).
-const world = buildWorld(scene, canvas);
+const opened = await opening;
+const world = buildWorld(scene, canvas, opened.game?.file.totalHours ?? null);
 
 const settings = new SettingsBinder({
   resolution: runtime.resolution,
@@ -60,10 +63,8 @@ const settings = new SettingsBinder({
   followClock: () => showWorldNow(world),
 });
 
-// Where the player left off, before the first frame is drawn.
-restoreSave(world);
-const { bean, camera } = world.player.controller;
-const save = new GameSave(world.dayNight, world.weather, bean, camera, world.carrying, world.boars);
+// Where the player left off, before the first frame is drawn (src/save/).
+const save = attachSave(world, opened);
 
 // After the settings, which carry the render distance.
 showOpeningWorld(world);
