@@ -5,14 +5,14 @@ and never touches the render loop.
 
 ## Controls
 
-| Input                     | Action                                              |
-| ------------------------- | --------------------------------------------------- |
-| Click the canvas          | Lock the mouse and look around                      |
-| `W` `A` `S` `D` or arrows | Walk                                                |
-| Mouse                     | Turn the body, tilt the view                        |
-| `C`                       | Swap between the player's eyes and the orbit camera |
-| `M`                       | Open or close the world map                         |
-| `Esc`                     | Release the mouse, or close the world map           |
+| Input                     | Action                                    |
+| ------------------------- | ----------------------------------------- |
+| Click the canvas          | Lock the mouse and look around            |
+| `W` `A` `S` `D` or arrows | Walk                                      |
+| Mouse                     | Turn the body, tilt the view              |
+| `C`                       | Fly the camera round the world, and back  |
+| `M`                       | Open or close the world map               |
+| `Esc`                     | Release the mouse, or close the world map |
 
 ## Pause and settings
 
@@ -77,8 +77,39 @@ changes: the clock, the weather, the cloud quality, the window size or the
 field of view. Anything new that runs on real time, or in a before-render
 check, must stop the same way.
 
-There is no pause in the orbit view (`C`), because the mouse is free there by
-design.
+The fly camera (`C`) pauses the same way: it keeps the mouse to look with.
+
+### The fly camera
+
+`C` takes the view out of the player's eyes. The player stands still, and the
+same keys fly a camera instead; `C` again puts the view back.
+
+| Keys    | What the camera does                                    |
+| ------- | ------------------------------------------------------- |
+| W A S D | flies where it looks, up and down included              |
+| Space   | up                                                      |
+| Shift   | down                                                    |
+| Wheel   | speed, 1.25 times a notch, 2 to 50 m/s; it starts at 10 |
+| Mouse   | looks, with the player's own sensitivity and inversion  |
+
+It passes through everything but the ground and stops 0.4 m above it. **It
+never goes further than 150 m from the player**: the world is built round the
+player, and past that stones and trees not yet built would show. A line of
+its keys sits at the bottom of the screen while it is out (`FlyHint`). What is
+in the player's hands and the aiming mark are drawn over the whole world, so
+the fly camera leaves them out (`EYES_ONLY_LAYER`).
+
+The first press of `C` in a session used to freeze the game. The eyes draw
+into the god rays' texture while the sun is near the view, and the fly camera
+straight to the screen; on WebGPU every material needs a pipeline for each.
+One frame drawn through the fly camera once the world is ready builds them
+behind the menu. Measured with the shader cache off:
+
+| First press of `C` | Before               | After          |
+| ------------------ | -------------------- | -------------- |
+| Facing the sun     | 23 pipelines, 1.1 s  | 2, worst 24 ms |
+| Facing away        | 12 pipelines, 1.05 s | 0, worst 14 ms |
+| Every later press  | 0, worst 11 ms       | 0, worst 10 ms |
 
 | Setting              | Effect                                                                       |
 | -------------------- | ---------------------------------------------------------------------------- |
@@ -2901,7 +2932,7 @@ casters and hands them to the new generator when the level changes.
 
 **The cascades are built with no camera.** Babylon keys a shadow generator by
 the camera it was given, and one given the player's camera casts nothing in the
-orbit view or the mini-map. With none, it follows whichever camera draws.
+fly camera or the mini-map. With none, it follows whichever camera draws.
 
 ### Mountains shade the valleys
 
@@ -3014,7 +3045,7 @@ names anywhere else in the game; the map's are in `mapLabels.ts`.
 
 ## Mini-map
 
-Bottom-left, 180 px square, **first person only**. Pressing `C` for the orbit
+Bottom-left, 180 px square, **first person only**. Pressing `C` for the fly
 camera removes it entirely.
 
 It is a real second camera, not a drawing, so it shows real geometry and real

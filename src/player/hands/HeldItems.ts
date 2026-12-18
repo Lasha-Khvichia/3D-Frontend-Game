@@ -12,6 +12,7 @@ import { restPlaces, show, swayAt } from "./handPlaces";
 import { SwordSwing } from "./SwordSwing";
 import { SWORD_REST, swordPose } from "./swordPoses";
 import { Waist } from "./Waist";
+import { EYES_ONLY_LAYER } from "../eyesOnlyLayer";
 
 /** After the world and after the aiming mark, so nothing is ever drawn over your hands. */
 const IN_HAND = 2;
@@ -54,6 +55,7 @@ export class HeldItems {
       node.checkCollisions = false;
       node.receiveShadows = false;
       node.renderingGroupId = IN_HAND;
+      node.layerMask = EYES_ONLY_LAYER;
       godRays.excludeFromOcclusion(node);
     }
   }

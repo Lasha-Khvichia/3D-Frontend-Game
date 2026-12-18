@@ -7,8 +7,8 @@ import { useMapOpen } from "./worldMapOpen";
  * act on.
  *
  * Only while you are actually playing. With the mouse let go — paused, in the
- * bag, on the map, or out at the orbit camera — you are pointing with a cursor
- * and a second mark in the middle would be a lie.
+ * bag, on the map — you are pointing with a cursor, and with the fly camera out
+ * there is nothing in reach: a mark in the middle would be a lie.
  */
 export function Crosshair() {
   const { paused, firstPerson } = useGameStats();

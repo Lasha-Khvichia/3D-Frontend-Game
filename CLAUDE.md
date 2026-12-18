@@ -209,7 +209,7 @@ goes without, with no error.
 
 **A shadow generator given a camera casts nothing in any other view.** Babylon
 keys generators by camera, and the cascades once built with the player's
-camera left the orbit view and the mini-map with no shadows. The sun's
+camera left the fly camera and the mini-map with no shadows. The sun's
 cascades and the fire's cube map are built with none.
 
 **A single sheet of geometry has no back.** A wall is a solid box so its inside
@@ -596,6 +596,18 @@ that stands on grass needs a blocker, or blades grow up through it.
 **Nothing pushes the player sideways unless the player asked.** The solver has
 no friction, so gravity on a slope slides you. `PlayerController` restores x and
 z after a move that was grounded and had no horizontal input.
+
+**`C` flies a camera; the player stands still** (`src/player/FlyCamera.ts`).
+It moves on the step and is drawn between steps like the eyes, turns by
+`PlayerController.takeTurn`, and stays within 150 m of the player, because
+the world is only built round them. Pause is pointer lock there too. What is
+drawn over the world (rendering groups 1 and 2: the hands, the aiming mark)
+must carry `EYES_ONLY_LAYER`, or it floats through walls in the fly view.
+**The eyes and the fly camera draw to different targets** whenever the god
+rays are attached (their texture, not the screen), and WebGPU needs a pipeline
+per material per target. One frame through the fly camera once the world is
+ready (`attachPlayer`) builds those behind the menu; without it the first `C`
+froze for 1.1 s. Any new camera needs the same.
 
 **Deep water is swum, not waded** (`src/player/Swimming.ts`). Past
 `MAX_WADE_DEPTH` strokes replace the legs, jumps and gravity; the move still

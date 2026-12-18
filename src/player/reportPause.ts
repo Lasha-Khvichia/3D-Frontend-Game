@@ -6,17 +6,16 @@ import type { PlayerInput } from "./PlayerInput";
  * browser refuses the mouse.
  *
  * Paused is exactly "the browser does not have the mouse", which is what
- * Escape does. In the orbit view the mouse is free by design, so it is never
- * paused there.
+ * Escape does — in the player's eyes and in the fly camera alike.
  *
  * The refusal used to be swallowed. The menu then stayed up with nothing on
  * screen to say why, which reads as a game that will not start at all. The
  * reason is published only when the words change, or React re-renders on
  * every click.
  */
-export function reportPause(input: PlayerInput, isFirstPerson: () => boolean): () => void {
+export function reportPause(input: PlayerInput): () => void {
   const publishPauseState = (): void => {
-    publishPaused(isFirstPerson() && !input.isPointerLocked);
+    publishPaused(!input.isPointerLocked);
   };
 
   let refused = "";

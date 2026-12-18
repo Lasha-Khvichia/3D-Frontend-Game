@@ -5,6 +5,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Ground } from "../terrain/Ground";
 import { middleOf, SOIL_CELL } from "./tilledField";
+import { EYES_ONLY_LAYER } from "../../player/eyesOnlyLayer";
 
 /** How far the mark floats above the ground, so it is never buried by it. */
 const PROUD = 0.02;
@@ -46,6 +47,7 @@ export class TillTarget {
     this.mesh.checkCollisions = false;
     this.mesh.receiveShadows = false;
     this.mesh.renderingGroupId = OVER_THE_WORLD;
+    this.mesh.layerMask = EYES_ONLY_LAYER;
     this.mesh.setEnabled(false);
   }
 

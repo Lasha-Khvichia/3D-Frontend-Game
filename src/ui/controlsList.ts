@@ -17,7 +17,10 @@ export const CONTROLS: readonly { readonly keys: string; readonly does: string }
   { keys: "L", does: "Move the lantern between your hand and your belt" },
   { keys: "E", does: "Open and close shutters. Break the ground you are aiming at" },
   { keys: "F", does: "Bar a door from inside, bolt a window" },
-  { keys: "C", does: "Step out to the orbit camera, and back" },
+  {
+    keys: "C",
+    does: "Take the camera out to fly round the world, up to 150 m from you, and back. W A S D fly, Space up, Shift down, the wheel sets the speed",
+  },
   { keys: "T", does: "Hold to lift the mini-map to straight overhead" },
   { keys: "M", does: "Open the world map" },
   { keys: "Escape", does: "Pause. Walking into a door opens it; no key needed" },

@@ -26,7 +26,6 @@ export class PlayerInput {
   private readonly look = { x: 0, y: 0 };
   private pendingLookX = 0;
   private pendingLookY = 0;
-  private pointerLockWanted = true;
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     if (isTyping(event.target)) return;
@@ -85,7 +84,6 @@ export class PlayerInput {
 
   /** Must be called inside a real click, or the browser refuses the lock. */
   requestPointerLock(): void {
-    if (!this.pointerLockWanted) return;
     // Refused if asked too soon after Escape, with no key or click behind it,
     // or because the browser blocks pointer lock for this page. The pause menu
     // stays up either way, so the reason is reported rather than swallowed:
@@ -122,14 +120,15 @@ export class PlayerInput {
     return RUN_KEYS.some((code) => this.heldKeys.has(code));
   }
 
-  /** Space held: in deep water it swims straight up. On land Space jumps, on its press. */
+  /** Space held: straight up, swimming or flying the camera. On land Space jumps, on its press. */
   get isRising(): boolean {
     return this.heldKeys.has("Space");
   }
 
   /**
-   * Shift held: in deep water it dives. The same key runs on land; Ctrl was
-   * asked for, but Ctrl+W closes the tab and no page can stop it.
+   * Shift held: down, diving in deep water or flying the camera. The same
+   * key runs on land; Ctrl was asked for, but Ctrl+W closes the tab and no
+   * page can stop it.
    */
   get isDiving(): boolean {
     return this.isRunning;
@@ -148,13 +147,6 @@ export class PlayerInput {
   /** Drops presses nothing consumed, so they cannot fire a step late. */
   endStep(): void {
     this.pressedKeys.clear();
-  }
-
-  setPointerLockWanted(wanted: boolean): void {
-    this.pointerLockWanted = wanted;
-    if (!wanted && document.pointerLockElement === this.canvas) {
-      document.exitPointerLock();
-    }
   }
 
   dispose(): void {

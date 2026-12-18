@@ -44,7 +44,7 @@ export class MiniMap {
     this.picture.onRedraw = () => drawMiniMapDecor(readMiniMapCanvas(), this.decor);
   }
 
-  /** The orbit view has no mini-map. */
+  /** The fly camera (`C`) has no mini-map. */
   setShown(shown: boolean): void {
     this.picture.setShown(shown);
   }

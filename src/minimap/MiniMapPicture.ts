@@ -55,7 +55,7 @@ export class MiniMapPicture {
     scene.onAfterRenderObservable.add(() => this.layIn());
   }
 
-  /** Hidden in the orbit view: no picture drawn, nothing laid in. */
+  /** Hidden while the fly camera is out: no picture drawn, nothing laid in. */
   setShown(shown: boolean): void {
     this.shown = shown;
   }

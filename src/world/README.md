@@ -75,6 +75,9 @@ pipelines, and the dive would freeze the game like the door once did.
 - **The Graphics menu** sets Ground detail (Off, Low, High) and Model detail
   (Low, Medium, High), together with shadows, clouds and sun effects, through
   the settings store.
+- **The aiming mark** (`farm/TillTarget`) carries `EYES_ONLY_LAYER`, so the
+  fly camera leaves it out: it is drawn over the world and would float
+  through it.
 - **The player bumps into barrels** and can stand on them; nothing else
   changes them.
 

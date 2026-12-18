@@ -48,6 +48,27 @@ into a river must not take you under. `StrideTracker` hears no steps, jumps
 or landings while swimming. `teleportTo` puts a body in deep water at
 floating height, not on the bed (`feetPlacedAt`).
 
+**The fly camera** (`C`, `FlyCamera.ts`). The player stands still and the
+same keys fly a camera instead.
+
+1. `C` starts it at the player's eyes, looking the same way (`begin`).
+2. Each step, W A S D fly where it looks, Space goes up, Shift down. The
+   wheel multiplies the speed by 1.25 a notch, from 2 to 50 m/s (10 to start).
+3. It goes through everything but the ground, stays 0.4 m above it, and never
+   goes further than 150 m from the player, where the world stops being built.
+4. Each drawn frame it turns by the mouse with the player's own sensitivity
+   (`PlayerController.takeTurn`) and is drawn between its last two steps.
+5. `C` again puts the view back in the eyes. Escape pauses, as in the eyes.
+
+What is in the hands, and the aiming mark, carry `EYES_ONLY_LAYER`: they are
+drawn over the whole world, and the fly camera's mask leaves them out.
+
+**Loading builds the fly camera's pipelines.** The eyes draw into the god
+rays' texture while the sun is near the view; the fly camera draws straight
+to the screen. On WebGPU each needs its own pipeline for every material, so
+the first press of `C` froze the game for 1.1 s. Once the world is ready,
+`attachPlayer` draws one frame through the fly camera, behind the menu.
+
 **Each drawn frame**, `SmoothedEye` places the camera between the last two
 steps, and the mouse turns it.
 
@@ -57,14 +78,15 @@ steps, and the mouse turns it.
 ## Who reaches what
 
 - **The player**, by keyboard and mouse, while the mouse is locked. The game
-  is paused whenever it is not. In deep water W, Shift and Space swim.
+  is paused whenever it is not, in the eyes and in the fly camera alike. In
+  deep water W, Shift and Space swim; with `C` they fly the camera.
 - **Other systems** read the player: its eye, its feet, its strides. Only
   three things move it from outside: a boar's blow (`knockBack`), being
   carried home, and the save or the world's edge (`teleportTo`).
 
 ## Start reading
 
-`Player.ts`, `attachPlayer.ts`, then `PlayerController.ts`. For water: `Swimming.ts`. For movement
+`Player.ts`, `attachPlayer.ts`, then `PlayerController.ts`. For water: `Swimming.ts`. For `C`: `attachPlayer.ts`, `FlyCamera.ts`. For movement
 rules: `stepOver.ts`, `fallPastWalls.ts`, `findLedge.ts`,
 `standableGround.ts`. The root `README.md` sections "Player" and "Parkour"
 have the measurements.

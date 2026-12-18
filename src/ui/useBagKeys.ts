@@ -18,7 +18,7 @@ export function useBagKeys(): void {
         sendCommand({ type: "resume" });
         return;
       }
-      // Only from play: not from the pause menu, and not from the orbit view.
+      // Only from play: not from the pause menu, and not from the fly camera.
       if (event.code !== "Tab" || document.pointerLockElement === null) return;
       event.preventDefault();
       setBagOpen(true);

@@ -24,7 +24,8 @@ const RUN_SPEED = 8;
 const GRAVITY = -22;
 /** Radians of turn per pixel of mouse movement. */
 const LOOK_SENSITIVITY = 0.0022;
-const MAX_PITCH = (85 * Math.PI) / 180;
+/** Furthest the view tilts up or down. The fly camera keeps the same. */
+export const MAX_PITCH = (85 * Math.PI) / 180;
 /** Eye position measured from the capsule's centre, not from the ground. */
 const EYE_OFFSET = PLAYER_EYE_HEIGHT - PLAYER_HEIGHT / 2;
 /** Slack for float noise when comparing intended fall against actual fall. */
@@ -88,6 +89,8 @@ export class PlayerController {
   /** The speed carried into the water, all three ways. */
   private readonly carried = new Vector3();
   private readonly look = { yaw: 0, pitch: 0, speedScale: 1 };
+  /** This frame's mouse turn, in radians. */
+  private readonly turn = { x: 0, y: 0 };
 
   constructor(
     private readonly scene: Scene,
@@ -271,12 +274,23 @@ export class PlayerController {
   }
 
   private applyLook(): void {
+    const turn = this.takeTurn();
+    this.yaw += turn.x;
+    this.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.pitch + turn.y));
+    this.bean.rotation.y = this.yaw;
+  }
+
+  /**
+   * The mouse's movement since it was last taken, as radians of turn, with
+   * the player's own sensitivity and inversion. The fly camera turns by it
+   * too, so both feel the same. The same object every time.
+   */
+  takeTurn(): { readonly x: number; readonly y: number } {
     const look = this.input.takeLook();
     const speed = LOOK_SENSITIVITY * this.sensitivityScale;
-    const vertical = this.invertLook ? -look.y : look.y;
-    this.yaw += look.x * speed;
-    this.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.pitch + vertical * speed));
-    this.bean.rotation.y = this.yaw;
+    this.turn.x = look.x * speed;
+    this.turn.y = (this.invertLook ? -look.y : look.y) * speed;
+    return this.turn;
   }
 
   private applyMovement(seconds: number): void {

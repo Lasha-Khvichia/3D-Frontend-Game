@@ -35,7 +35,7 @@ export class Sky {
     this.dome = new SkyDome(scene, this.paint);
     this.bodies = new CloudedBodies(dayNight, this.weather);
     for (const mesh of this.meshes) dayNight.sunAndMoon.glow.exclude(mesh);
-    // The first camera drawn is the view: the player's, or the orbit camera.
+    // The first camera drawn is the view: the player's eyes, or the fly camera.
     const view = (): Camera => scene.activeCameras?.[0] ?? scene.activeCamera!;
     void loadCloudPass(scene, view, this.weather, this.lighting).then((pass) => {
       this.pass = pass;

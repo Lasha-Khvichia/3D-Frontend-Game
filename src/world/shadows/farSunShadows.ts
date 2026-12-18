@@ -26,7 +26,7 @@ const high = new Vector3();
  */
 export function createFarShadows(sunLight: DirectionalLight): CascadedShadowGenerator {
   // No camera: Babylon keys a shadow generator by camera, and one given the
-  // player's camera casts nothing seen through any other — the orbit view,
+  // player's camera casts nothing seen through any other — the fly camera,
   // the mini-map. Without one, the cascades follow whichever camera draws.
   const shadows = new CascadedShadowGenerator(MAP_SIZE, sunLight, false);
   shadows.numCascades = CASCADES;

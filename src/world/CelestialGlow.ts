@@ -51,7 +51,7 @@ export class CelestialGlow {
       const level = (standard.emissiveTexture?.level ?? 1) * share;
       result.set(colour.r * level, colour.g * level, colour.b * level, material.alpha);
     };
-    // The first camera drawn is the view: the player's, or the orbit camera.
+    // The first camera drawn is the view: the player's eyes, or the fly camera.
     scene.onBeforeCameraRenderObservable.add((camera) => {
       const view = scene.activeCameras?.[0] ?? scene.activeCamera;
       this.glow.isEnabled =

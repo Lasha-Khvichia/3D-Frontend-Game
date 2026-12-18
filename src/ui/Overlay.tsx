@@ -1,5 +1,6 @@
 import { StatsPanel } from "./StatsPanel";
 import { InteractionPrompt } from "./InteractionPrompt";
+import { FlyHint } from "./FlyHint";
 import { WorldNotice } from "./WorldNotice";
 import { MiniMap } from "./MiniMap";
 import { BagScreen } from "./BagScreen";
@@ -39,6 +40,7 @@ export function Overlay() {
         )}
       </div>
       <InteractionPrompt />
+      <FlyHint />
       <WorldNotice />
       <MiniMap />
       <Crosshair />

@@ -42,7 +42,7 @@ its picture, and the compass drawn over it. First person only.
 ## Who reaches what
 
 - **The player** sees it in first person and holds `T` for the overhead
-  pose. `C` (the orbit view) hides it: `CameraSwitcher` calls `setShown`.
+  pose. `C` (the fly camera) hides it: `CameraSwitcher` calls `setShown`.
 - **React** owns only the compass canvas element (`ui/MiniMap.tsx`). It
   reaches the game through the bridge; the render loop paints it, never
   React state.
