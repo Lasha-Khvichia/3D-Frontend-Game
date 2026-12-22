@@ -94,6 +94,7 @@ export async function buildWorld(
   const followers = [dayNight.light, sky, streaming, wind, grass, smokeWind, seasons];
   followers.push(village.nightLights);
   const weather = buildWeather(scene, land, houses, followers);
+  creatures.boars.useSnow((x, z) => weather.snow.standsAt(x, z));
   // Rain, wind, leaves, thunder, birds, crickets, creaks and footsteps, all made in code.
   const { hearths } = fires;
   const sound = buildSound(scene, land, houses, woodland.trees, hearths, weather, water);

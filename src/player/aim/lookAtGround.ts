@@ -1,5 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Ground } from "../../world/terrain/Ground";
+
+/** All that aiming asks of the ground: the height grid, or the top of the snow on it. */
+export type Surface = { heightAt(x: number, z: number): number };
 
 /** Metres between samples along the ray, and how many times the hit is halved down. */
 const STRIDE = 0.08;
@@ -25,7 +27,7 @@ const walked = new Vector3();
 export function lookAtGround(
   eye: Vector3,
   facing: Vector3,
-  ground: Ground,
+  ground: Surface,
   reach: number,
   out: Vector3,
 ): Vector3 | null {
@@ -55,7 +57,7 @@ export function lookAtGround(
   );
 }
 
-function atGround(x: number, z: number, ground: Ground, out: Vector3): Vector3 {
+function atGround(x: number, z: number, ground: Surface, out: Vector3): Vector3 {
   return out.set(x, ground.heightAt(x, z), z);
 }
 
@@ -63,7 +65,7 @@ function atGround(x: number, z: number, ground: Ground, out: Vector3): Vector3 {
 function settle(
   eye: Vector3,
   facing: Vector3,
-  ground: Ground,
+  ground: Surface,
   above: number,
   below: number,
 ): Vector3 {

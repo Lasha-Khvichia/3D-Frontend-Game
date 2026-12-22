@@ -4,19 +4,15 @@ import { SEA_LEVEL } from "../../terrain/terrainConstants";
 
 /** Ice this thick holds a person: the usual rule for walking out on it. */
 export const ICE_HOLDS_A_PERSON = 0.1;
-/** Snow this deep slows walking as much as it ever will, down to this share of normal. */
-const DEEPEST_SLOWING = 0.4;
-const SLOWEST_IN_SNOW = 0.6;
 /** A river this far above the sea is a river; below it, it has joined the sea, which never freezes. */
 const ABOVE_THE_SEA = 0.05;
 /** Metres over the still sea that its wash up a beach never reaches. */
 const ABOVE_ANY_WASH = 0.5;
 
-/** What the winter answers about a spot: how deep the snow, how thick the ice, how trodden. */
+/** What the winter answers about a spot: how thick the ice, and how the snow slows a walk that way. */
 export type WinterSource = {
-  depthAt(x: number, z: number, height: number): number;
   iceAt(height: number): number;
-  packedAt(x: number, z: number): number;
+  paceAt(x: number, z: number, towardX: number, towardZ: number, feet: number): number;
 };
 
 /** The sea's waves: how high the water stands over still water at a spot, and how it moves there. */
@@ -30,7 +26,7 @@ export type WaveSource = {
  *
  * A river frozen thick enough is ground at its own surface: no wading, no
  * deep-water stop, and it lies level. Deep snow slows walking, but not along
- * the player's own trail, which is packed firm. Everything else is the
+ * the way the player has already made through it. Everything else is the
  * terrain's answer. Until the winter is wired in (`useWinter`), it is the
  * terrain exactly — the player is built before the snow, which follows them.
  *
@@ -97,11 +93,8 @@ export class WinterGround implements Ground {
     return this.terrain.inlandAt(x, z);
   }
 
-  paceAt(x: number, z: number): number {
-    if (!this.winter) return 1;
-    const deep = this.winter.depthAt(x, z, this.heightAt(x, z));
-    const trodden = this.winter.packedAt(x, z);
-    return 1 - (1 - SLOWEST_IN_SNOW) * Math.min(1, deep / DEEPEST_SLOWING) * (1 - trodden);
+  paceAt(x: number, z: number, towardX: number, towardZ: number, feet: number): number {
+    return this.winter?.paceAt(x, z, towardX, towardZ, feet) ?? 1;
   }
 
   /** The height of ice that holds a person here, or −Infinity where the water runs open. */

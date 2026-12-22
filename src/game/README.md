@@ -30,6 +30,7 @@ other folder connects one system to another.
    has grown (`buildCreatures`, `wildDens`); nothing waits for them.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
+   Its snow is handed to the boars, who stand on it, and to the player's ground.
 5. `buildSound` wires every sound to what it hears, splashes included, and tells
    the sound when the camera is under water.
 6. All of it comes back as one flat `World`.
@@ -39,7 +40,8 @@ system is called in a fixed order:
 
 1. The clock, then everything that is a function of it: the weather, the
    forecast, wet ground, snow, the seasons, lightning.
-2. What the player does: the items in hand, working the ground, fights, then
+2. What the player does: the items in hand, working the ground (`workTheGround`,
+   and `shovelSnow` for the snow on it), fights, then
    the sea's waves, the player's own movement, what it does to the water, and
    the world's edge. The waves come before the player, who floats on them.
 3. What follows the player: streaming by distance, the sky, the mini-map, the
@@ -48,7 +50,7 @@ system is called in a fixed order:
 A new system is a line in its builder and a line here.
 
 **One drawn frame** (`presentWorld.ts`, after the steps). The camera, the
-things in hand and the sea are placed between the last two steps, at the same
+things in hand, thrown snow and the sea are placed between the last two steps, at the same
 moment. It is for the picture only: nothing the game decides belongs there.
 
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step

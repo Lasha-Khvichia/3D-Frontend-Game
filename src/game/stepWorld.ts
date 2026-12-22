@@ -36,6 +36,7 @@ export function stepWorld(world: World, seconds: number): void {
   world.splashes.update(seconds, wetField.rain);
   world.worldEdge.update(seconds, player.controller);
   world.strides.update(seconds);
+  world.snow.follow(seconds);
   world.streaming.update(eye);
   world.falling.update(eye);
   sky.update(seconds, eye);
@@ -89,8 +90,8 @@ export function showOpeningWorld(world: World): void {
   world.fires.update(0, world.eye);
   world.fireShadows.update(world.fires.houseInside);
   const facing = controller.camera.getDirection(FORWARD);
-  const snow = world.snow.depthUnderFoot;
-  world.farming.update(world.eye, facing, false, snow, world.carrying.holdingHoe);
+  const snowAt = (x: number, z: number): number => world.snow.standsAt(x, z);
+  world.farming.update(world.eye, facing, false, snowAt, world.carrying.holdingHoe);
 }
 
 /**

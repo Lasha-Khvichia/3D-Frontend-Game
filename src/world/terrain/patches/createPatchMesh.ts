@@ -1,3 +1,5 @@
+import { BoundingInfo } from "@babylonjs/core/Culling/boundingInfo";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
@@ -6,9 +8,14 @@ import { roadShareAt } from "../../roads/roadField";
 import { terrainColour } from "../terrainColour";
 import { SURFACE_KIND, terrainSurface } from "../groundDetail/terrainSurface";
 import { GRID_SPACING } from "../terrainConstants";
+import { DEEPEST_SNOW } from "../../weather/snow/snowAndIceHour";
+import { snowHold } from "../../weather/snow/deep/snowHold";
+import { MOST_HELD } from "../../weather/snow/deep/snowSizes";
 import { addPatchSkirts } from "./addPatchSkirts";
 import { PATCH_CELLS } from "./patchSizes";
 import type { TerrainPatch } from "./TerrainPatch";
+
+const SNOW_ROOM = new Vector3(0, DEEPEST_SNOW * MOST_HELD, 0);
 
 /**
  * One patch of the terrain as a mesh, read straight off the height grid at
@@ -62,6 +69,9 @@ export function createPatchMesh(
       const road = roadShareAt(grid.xOf(c), grid.zOf(r));
       const water = waterAt(c, r);
       terrainColour(height, water, steepness, speckle, road, colours);
+      // The colour's fourth number, which nothing draws, says how much snow lies here.
+      const held = snowHold(grid.xOf(c), grid.zOf(r), height - water, steepness);
+      colours[colours.length - 1] = held / MOST_HELD;
       terrainSurface(height - water, steepness, speckle, road, surfaces);
     }
   }
@@ -93,5 +103,9 @@ export function createPatchMesh(
   mesh.checkCollisions = false;
   mesh.receiveShadows = true;
   mesh.freezeWorldMatrix();
+  // Snow lifts the ground in its shader (`SnowGroundPlugin`): without the room,
+  // a patch just under the view would be left out with its snow in sight.
+  const { minimum, maximum } = mesh.getBoundingInfo();
+  mesh.setBoundingInfo(new BoundingInfo(minimum, maximum.add(SNOW_ROOM)));
   return mesh;
 }

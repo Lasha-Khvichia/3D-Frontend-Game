@@ -793,20 +793,35 @@ before the window still counts. The two biggest ranges keep a cap all year
 (`SNOWY_RANGES`). `SnowGroundPlugin` is attached **by hand** (`snowSurface`)
 to the ground, stones, houses and bridge timber; on the ground it must come
 **after** `WetGroundPlugin`, whose roof test and `wetAmount` it uses. Grass is
-buried through the shared blade mesh (`Meadow.setSnowDepth`). Footprints are
-the one thing in the weather that is stored — no date can work out where the
-player walked — and only for 20 m round them (`FootprintMap`). Snow lies on
+buried through the shared blade mesh (`Meadow.setSnowDepth`). Which hours the
+menu held a weather for is in the save (`HeldWeather`), because the snow is
+replayed from them: ask `weather.heldDuring(hour)`, never `held` for a past hour.
+Snow lies on
 whichever side of a sheet faces the sky: the test flips the normal for a back
 face, because a roof's ceiling and a leaf's underside carry the same normal
 as their tops. Leaves pass `foliage` to `snowSurface` and take a dusting.
 
 **The player walks on `WinterGround`, not on `Terrain`.** It answers the
 terrain's own questions, except that a river frozen at least 10 cm thick is
-ground at its surface, and deep snow slows walking through `Ground.paceAt`,
-except along the player's own trail. The sea never freezes. River ice is
+ground at its surface, and loose snow ahead of the feet slows walking through
+`Ground.paceAt`. The sea never freezes. River ice is
 replayed with the snow, and drawn by `RiverIcePlugin` from the same bands the
 footing reads. Anything else that should stand on ice must be given the
 `WinterGround`, or it will wade through a frozen river.
+
+**Snow has height, and what was done to it is stored** (`snow/deep/`, guide in
+`snow/README.md`). Four places must agree on how high it stands: `standsOn`
+(`bootPrint.ts`, for the CPU), the standing sheet's shaders (`standingSnowGlsl`
+and `Wgsl`), the raised far ground (`snowGroundGlsl` and `Wgsl`, by
+`snowHold.ts`), and the rim where the two meet (`snowSizes.ts`). Ask
+`snow.standsAt` for the snow as it is now, `depthAt` for what fell there.
+`PressedSnow` holds metres gone and metres piled, each **counted up from a
+clock** (`filled`, `settled`): read and write only through `at` and `edit`, never
+the raw levels. A shovelful is a volume: what `take` removes is what `heap` lays
+down. **Size any list of texels from the reach it covers**: one too short reads as
+no number, every comparison is false, and a heap grows without end. The hoe and
+the boars ask the snow too; anything new that stands on the ground must decide
+whether it stands on the snow.
 
 **Lightning lights the sky and the fill light, never the sun or the moon**
 (`src/world/weather/storm/`). Their lights cast shadows, and there is no
@@ -905,7 +920,8 @@ src/world/calendar/ the calendar, the sun's path through the year, the climate
 src/world/weather/  the weather: what each day brings, and what it does to the sky and air
 src/world/weather/precipitation/  rain, sleet, hail and snow falling, and the roofs that keep it off
 src/world/weather/wet/  what the rain leaves: wet ground, puddles and their rings
-src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones, and the trail through it
+src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones
+src/world/weather/snow/deep/  snow with height: prints, trenches, the shovel, and how they are drawn
 src/world/weather/storm/  lightning: when and where it strikes, the flash and the bolt
 src/world/water/    the sea's waves, the player's rings and splashes, and the water shader
 src/world/rocks/    loose stones

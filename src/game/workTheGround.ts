@@ -1,12 +1,13 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { World } from "./buildWorld";
+import { shovelSnow } from "./shovelSnow";
 
 /** The camera's own forward, asked for once rather than built every step. */
 const FORWARD = Vector3.Forward();
 
 /**
- * What the player's hands are doing to the world: a shutter within reach, or
- * the ground they are aiming at.
+ * What the player's hands are doing to the world: a shutter within reach, the
+ * ground they are aiming at, or the snow on it.
  *
  * A shutter is offered the key first, so standing at a window opens it rather
  * than ploughing the doorstep. Runs before the player's own update, which
@@ -18,6 +19,8 @@ export function workTheGround(world: World, seconds: number): string {
   const atAnOpening = world.openings.update(seconds, eye, keys);
   if (atAnOpening) return atAnOpening;
   const facing = player.controller.camera.getDirection(FORWARD);
-  const snow = world.snow.depthUnderFoot;
-  return world.farming.update(eye, facing, keys.open, snow, world.carrying.holdingHoe);
+  const shovelling = shovelSnow(world);
+  const snowAt = (x: number, z: number): number => world.snow.standsAt(x, z);
+  const { holdingHoe } = world.carrying;
+  return world.farming.update(eye, facing, keys.open, snowAt, holdingHoe) || shovelling;
 }

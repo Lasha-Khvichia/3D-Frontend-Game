@@ -40,8 +40,11 @@ export function buildWeather(
   // And what the rain leaves behind: wet ground and puddles, dry under the roofs.
   const wet = new WetGround(eye, weather, dayNight, falling.roofs, land.terrainShade);
   weather.addListener(wet);
-  // Snow that builds and melts, the trail through it, and ice on the rivers.
-  const snow = new SnowGround(scene, eye, terrain, weather);
+  // Snow that builds and melts, what is trodden and dug in it, and ice on the rivers.
+  const snow = new SnowGround(scene, eye, terrain, weather, falling.shelter);
+  // It stands no higher than the ground it lies on: nothing a sun shaft or a halo would miss.
+  godRays.excludeFromOcclusion(snow.standing.mesh);
+  dayNight.sunAndMoon.glow.exclude(snow.standing.mesh);
   weather.addListener(snow);
   land.winterGround.useWinter(snow);
 

@@ -1,9 +1,10 @@
-import { COVERS_GROUND, SNOWY_RANGES } from "./snowCover";
-import { bandReaderGlsl } from "./bandShaders";
+import { COVERS_GROUND, SNOW_WHITE } from "./snowCover";
+import { FALLEN_GLSL, PRESS_GLSL } from "./deep/fallenSnowShaders";
+import { EDGE_AT, MOST_HELD, RAISED_BY, RAISED_FROM } from "./deep/snowSizes";
 
 const f = (value: number): string => value.toFixed(3);
 /** How white lying snow is. */
-const SNOW_COLOUR = "vec3(0.93, 0.95, 0.98)";
+const SNOW_COLOUR = `vec3(${SNOW_WHITE})`;
 
 /**
  * Snow lying on the ground and on everything that faces the sky, in GLSL.
@@ -15,46 +16,59 @@ const SNOW_COLOUR = "vec3(0.93, 0.95, 0.98)";
  * patch of ground being rebuilt. Snow thins on a steep face but never leaves
  * it: from the valley a mountain is almost all steep face.
  *
+ * The ground itself (`SNOWRAISED`) is also lifted by the snow on it, from
+ * `RAISED_FROM` metres out: nearer than that the snow is a sheet of its own
+ * (`StandingSnow`), and the ground stays where the feet are.
+ *
  * Where the wet ground's plugin is also attached (`WETSURFACE`), snow takes
- * over from it, and on the ground itself (`WETGROUND`) it uses that plugin's
- * roof test, so a floor under a roof stays bare.
+ * over from it, and on the ground (`WETGROUND`) it uses that plugin's roof
+ * test, so a floor under a roof stays bare.
  */
-export const SNOW_GROUND_GLSL: Record<string, string> = {
-  CUSTOM_FRAGMENT_DEFINITIONS: `
-uniform sampler2D footprintMap;
-${bandReaderGlsl("snowDeep", "snowDeep")}
+export const SNOW_GROUND_GLSL = {
+  vertex: {
+    CUSTOM_VERTEX_DEFINITIONS: `
+#if defined(SNOWRAISED) && defined(VERTEXCOLOR)
+${FALLEN_GLSL}
+varying float vSnowRaised;
+#endif
+`,
+    CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+#if defined(SNOWRAISED) && defined(VERTEXCOLOR)
+float snowAway = distance(worldPos.xz, snowMiddle.xy);
+// A little lower while the sheet still lies over it, or the two would fight for every pixel.
+float snowTuck = 0.05 * (1.0 - smoothstep(${f(EDGE_AT - 2)}, ${f(EDGE_AT + 2)}, snowAway));
+vSnowRaised = max(snowFallenAt(worldPos.xyz) * color.a * ${f(MOST_HELD)} - snowTuck, 0.0) * smoothstep(${f(RAISED_FROM)}, ${f(RAISED_BY)}, snowAway);
+worldPos.y += vSnowRaised;
+#endif
+`,
+  },
+  fragment: {
+    CUSTOM_FRAGMENT_DEFINITIONS: `
+${FALLEN_GLSL}
+${PRESS_GLSL}
+#if defined(SNOWRAISED) && defined(VERTEXCOLOR)
+varying float vSnowRaised;
+#endif
 float snowJitter(vec2 p) {
   return fract(sin(dot(floor(p * 0.35), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
 }
-/** 1 where the ground belongs to a snowy range, 0 elsewhere. */
-float snowRange(vec2 xz) {
-  float inside = 0.0;
-  for (int i = 0; i < ${SNOWY_RANGES.length}; i++) {
-    inside = max(inside, step(length(xz - snowRanges[i].xy), snowRanges[i].z));
-  }
-  return inside;
-}
-/** 1 a fresh boot print, 0 untrodden snow or a print long filled in. */
-float snowTrodden(vec2 xz) {
-  vec2 cell = (xz - footArea.xy) / footArea.z;
-  if (cell.x < 0.0 || cell.y < 0.0 || cell.x > 1.0 || cell.y > 1.0) return 0.0;
-  vec4 print = texture2D(footprintMap, cell);
-  if (print.r <= 0.0) return 0.0;
-  return print.g * clamp(1.0 - (footArea.w - print.r) * snowLook.w, 0.0, 1.0);
+/** What has been pressed out of the snow here and piled on it: known only round the player. */
+vec2 snowTakenAt(vec2 xz) {
+  return distance(xz, snowMiddle.xy) < 23.5 ? snowPressAt(xz) : vec2(0.0);
 }
 `,
-  CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
+    CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
 {
   float snowTop = vPositionW.y + snowJitter(vPositionW.xz) * 8.0;
-  float cap = snowRange(vPositionW.xz) * snowLook.z * clamp((snowTop - snowLook.x) / snowLook.y, 0.0, 1.0);
   float lowland = snowDeepAt(snowTop);
 #ifdef WETGROUND
   // Drifts: the westerly piles snow in ridges across its path and scours it
   // thin between them, which shows in thin snow as patches and bare ground.
   lowland *= 0.4 + 1.2 * wetNoise(vec2(vPositionW.x * 0.18, vPositionW.z * 0.05));
 #endif
-  float deep = max(lowland, cap);
-  if (deep > 0.002) {
+  float deep = max(lowland, snowCapAt(vec3(vPositionW.x, snowTop, vPositionW.z)));
+  vec2 taken = snowTakenAt(vPositionW.xz);
+  if (deep + taken.y > 0.002) {
     // Whichever side is drawn, the side that faces the sky: a roof's ceiling and
     // a leaf's underside carry the same normal as their tops.
     float snowUp = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vNormalW).y;
@@ -70,13 +84,22 @@ float snowTrodden(vec2 xz) {
     float snowSlope = smoothstep(0.35, 0.8, snowUp);
 #endif
 #endif
-    float snowHere = smoothstep(0.004, ${f(COVERS_GROUND)}, deep) * snowSlope;
 #ifdef WETGROUND
-    // Bare under a roof: the same roofs the rain is kept off by.
-    snowHere *= 1.0 - wetUnderRoof(vPositionW.xz);
+    // Bare under a roof: the same roofs the rain is kept off by. Snow standing
+    // against the wall further off is not under it, however near the eaves.
+    float snowOut = 1.0 - wetUnderRoof(vPositionW.xz);
+#if defined(SNOWRAISED) && defined(VERTEXCOLOR)
+    snowOut = max(snowOut, smoothstep(0.05, 0.25, vSnowRaised));
 #endif
-    float trodden = snowTrodden(vPositionW.xz) * step(0.05, snowHere);
+    deep = max(deep * snowOut - taken.x, 0.0) + taken.y;
+    float snowHere = smoothstep(0.004, ${f(COVERS_GROUND)}, deep) * snowSlope;
+    float trodden = 0.0;
+#else
+    float snowHere = smoothstep(0.004, ${f(COVERS_GROUND)}, deep) * snowSlope;
+    // A bridge or a flat stone shows the print a boot left on it.
+    float trodden = smoothstep(0.01, 0.04, taken.x) * step(0.05, snowHere);
     snowHere *= 1.0 - 0.1 * trodden;
+#endif
     baseColor.rgb = mix(baseColor.rgb, ${SNOW_COLOUR} * (1.0 - ${f(0.3)} * trodden), snowHere);
     // A house or a stone keeps its colour in diffuseColor, which is multiplied
     // in after this: whiten it too, or the roof turns white and then brown again.
@@ -94,4 +117,5 @@ float snowTrodden(vec2 xz) {
   }
 }
 `,
+  },
 };

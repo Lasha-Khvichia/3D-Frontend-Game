@@ -4,6 +4,7 @@ import { SEA_LEVEL } from "../terrain/terrainConstants";
 import { KIND_LOOKS, type WeatherKind, type WeatherLook } from "./weatherKinds";
 import { wandering } from "./weatherNoise";
 import { blendLooks } from "./blendLooks";
+import { HeldWeather, type HeldSpell } from "./HeldWeather";
 import { kindAt, mistAt, type WeatherMoment } from "./sampleWeather";
 import { weatherTemperature } from "./weatherTemperature";
 import { windAt } from "./weatherWind";
@@ -35,7 +36,8 @@ export class Weather {
   }));
   private readonly looks: WeatherLook[] = [0, 1, 2, 3].map(() => KIND_LOOKS.clear);
   private readonly lead = new SkyLead();
-  private forced: WeatherKind | null = null;
+  private readonly holds = new HeldWeather();
+  private hours = 0;
   private shownName = "";
   private shownTemperature = Number.NaN;
 
@@ -49,33 +51,48 @@ export class Weather {
 
   /** For testing from the menu: hold one kind of weather, or null to let it run. */
   force(kind: WeatherKind | null): void {
-    this.forced = kind;
+    this.holds.hold(kind, this.hours);
   }
 
   /** The kind the menu is holding, if any: what soaked the ground has to follow it too. */
   get held(): WeatherKind | null {
-    return this.forced;
+    return this.holds.now;
+  }
+
+  /** The kind that was held during an hour, if any: the winter's snow is replayed with it. */
+  readonly heldDuring = (hour: number): WeatherKind | null => this.holds.during(hour);
+
+  /** Every weather held so far, for the save. */
+  get heldSpells(): readonly HeldSpell[] {
+    return this.holds.spells;
+  }
+
+  restoreHeld(spells: readonly HeldSpell[]): void {
+    this.holds.restore(spells);
   }
 
   update(totalHours: number): void {
-    const state = this.state;
+    const { state, holds } = this;
+    if (totalHours < this.hours) holds.rewind(totalHours);
+    this.hours = totalHours;
+    const forced = holds.now;
     const hour = Math.floor(totalHours);
     for (let i = 0; i < 4; i += 1) {
       const mark = kindAt(hour - 1 + i, this.marks[i]!);
-      if (this.forced) mark.kind = this.forced;
+      if (forced) mark.kind = forced;
       this.looks[i] = KIND_LOOKS[mark.kind];
     }
     const t = totalHours - hour;
     blendLooks(this.looks, t, this.state);
-    this.lead.apply(totalHours, this.forced, state);
+    this.lead.apply(totalHours, forced, state);
     const now = this.marks[t < 0.5 ? 1 : 2]!;
     state.kind = now.kind;
-    state.hail = now.hail && !this.forced;
+    state.hail = now.hail && !forced;
     // Wind keeps its own spells whatever falls, swinging slowly either side of the westerly.
     state.wind = windAt(totalHours, state.wind);
     state.heading = PREVAILING_HEADING + 1.1 * wandering(totalHours / 40, 2);
     // Ground mist lies low (`HeightMistPlugin`), so it does not shorten the view over it.
-    state.mist = this.forced ? 0 : mistAt(totalHours);
+    state.mist = forced ? 0 : mistAt(totalHours);
     const altitude = this.eye.y - SEA_LEVEL;
     state.temperature = weatherTemperature(totalHours, altitude, state.cover, state.precipitation);
     state.form = formOf(state);

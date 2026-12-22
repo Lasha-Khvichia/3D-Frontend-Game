@@ -5,7 +5,7 @@ import type { Meadow } from "../Meadow";
 import { rectangleBlocker } from "../grassBlockers";
 import { lookAtGround } from "../../player/aim/lookAtGround";
 import type { Ground } from "../terrain/Ground";
-import { canTillAt, whyNotTillable } from "./canTillAt";
+import { BURIED_UNDER, canTillAt, whyNotTillable } from "./canTillAt";
 import { TilledGround } from "./TilledGround";
 import { TillTarget } from "./TillTarget";
 import { cellAt, middleOf, SOIL_CELL, till } from "./tilledField";
@@ -49,7 +49,7 @@ export class Farming {
     eye: Vector3,
     facing: Vector3,
     pressed: boolean,
-    snowDepth: number,
+    snowAt: (x: number, z: number) => number,
     holdingHoe: boolean,
   ): string {
     this.soil.update(eye);
@@ -63,8 +63,11 @@ export class Farming {
     const cellZ = cellAt(aim.z);
     const x = middleOf(cellX);
     const z = middleOf(cellZ);
+    const snowDepth = snowAt(x, z);
     const canBreak = canTillAt(this.ground, x, z, snowDepth);
-    this.target.show(this.ground, cellX, cellZ, canBreak);
+    // Under snow there is no ground to mark.
+    if (snowDepth > BURIED_UNDER) this.target.clear();
+    else this.target.show(this.ground, cellX, cellZ, canBreak);
     if (!canBreak) return whyNotTillable(this.ground, x, z, snowDepth);
     if (pressed) this.breakGround(cellX, cellZ, eye);
     return pressed ? "" : "E  break the ground";

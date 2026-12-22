@@ -3,6 +3,7 @@ import { boarSection } from "./sections/boarSection";
 import { carryingSection } from "./sections/carryingSection";
 import { farmSection } from "./sections/farmSection";
 import { playerSection } from "./sections/playerSection";
+import { snowSection } from "./sections/snowSection";
 import { weatherSection } from "./sections/weatherSection";
 
 /**
@@ -17,6 +18,7 @@ export const SAVE_SECTIONS: readonly SaveSection[] = [
   carryingSection,
   boarSection,
   weatherSection,
+  snowSection,
 ];
 
 /**

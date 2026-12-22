@@ -8,7 +8,9 @@ plus export to a file and import from one.
 
 Only what the date cannot work out again. The weather, the snow, the wet
 ground, the sky and the seasons are functions of the clock, so the clock
-brings them back.
+brings them back. Two things about the snow are the player's doing: which
+hours the menu held a weather for (the snow is replayed from them), and what
+was dug, ploughed or heaped. Plain footprints are not kept.
 
 A save file (`saveFile.ts`) is a **header** and **sections**:
 
@@ -32,7 +34,8 @@ in the first seconds loses none.
 | `farm`     | `sections/farmSection.ts`     | every broken square, one number each    |
 | `carrying` | `sections/carryingSection.ts` | every slot carried, and the one in hand |
 | `boars`    | `sections/boarSection.ts`     | boars dead, by id, with the hour        |
-| `weather`  | `sections/weatherSection.ts`  | a weather the menu is holding, or auto  |
+| `weather`  | `sections/weatherSection.ts`  | every weather the menu held, and when   |
+| `snow`     | `sections/snowSection.ts`     | snow dug, ploughed or heaped, by block  |
 
 ## Adding something new to the save
 

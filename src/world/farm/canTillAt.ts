@@ -10,15 +10,15 @@ const ABOVE_WATER = 1.2;
 const INLAND = 40;
 /** Metres kept clear of a road's edge, so nobody ploughs the highway. */
 const OFF_THE_ROAD = 1;
-/** Snow this deep and the ground beneath it is frozen hard. */
-const FROZEN_UNDER = 0.08;
+/** Snow deeper than this has to be dug away before a hoe can reach the ground. */
+export const BURIED_UNDER = 0.08;
 
 const slope = { x: 0, z: 0 };
 
 /** Why this square cannot be broken, or "" when it can. */
 export function whyNotTillable(ground: Ground, x: number, z: number, snowDepth: number): string {
   if (isTilled(x, z)) return "";
-  if (snowDepth > FROZEN_UNDER) return "The ground is frozen hard";
+  if (snowDepth > BURIED_UNDER) return "Too much snow: dig it away first";
   if (ground.waterDepthAt(x, z) > 0) return "You cannot plough water";
   if (ground.heightAt(x, z) - ground.waterSurfaceAt(x, z) < ABOVE_WATER)
     return "Too close to the water";

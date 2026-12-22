@@ -10,6 +10,7 @@
 import beforeFarming from "./examples/format-1-before-farming.json";
 import format1 from "./examples/format-1.json";
 import format2 from "./examples/format-2.json";
+import dugSnow from "./examples/format-2-dug-snow.json";
 import { readSaveFile } from "./readSaveFile";
 import { RETIRED_SECTIONS, SAVE_SECTIONS } from "./saveSections";
 
@@ -17,6 +18,7 @@ const MUST_LOAD: Record<string, unknown> = {
   "format 1": format1,
   "format 1, before farming": beforeFarming,
   "format 2": format2,
+  "format 2, with dug snow and a held week": dugSnow,
 };
 
 const MUST_REFUSE: Record<string, unknown> = {
@@ -33,6 +35,16 @@ const MUST_REFUSE: Record<string, unknown> = {
   "a damaged section": {
     ...format2,
     sections: { ...format2.sections, player: { version: 1, data: { x: "here" } } },
+  },
+  "snow cut short": {
+    ...dugSnow,
+    sections: {
+      ...dugSnow.sections,
+      snow: {
+        version: 1,
+        data: { filled: 0, settled: 0, blocks: [{ column: 0, row: 0, levels: "AAAA" }] },
+      },
+    },
   },
   "a damaged clock": { ...format2, totalHours: "noon" },
 };

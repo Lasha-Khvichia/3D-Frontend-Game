@@ -2,6 +2,7 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import { HeldItems } from "../player/hands/HeldItems";
+import type { ShovelMoment, ShovelWork } from "../player/hands/ShovelWork";
 import { slotAsked, type ItemKeys } from "../player/itemKeys";
 import { publishStats, subscribeToCommands } from "../ui/bridge";
 import type { SunGodRays } from "../world/SunGodRays";
@@ -42,6 +43,19 @@ export class Carrying {
   /** Nobody breaks ground with their hands. */
   get holdingHoe(): boolean {
     return this.inventory.mainHand?.id === "hoe";
+  }
+
+  get holdingShovel(): boolean {
+    return this.inventory.mainHand?.id === "shovel";
+  }
+
+  /** The shovel's work, and what it did in this step (`shovelSnow`). */
+  get shovel(): ShovelWork {
+    return this.held.shovelWork;
+  }
+
+  get shovelMoment(): ShovelMoment {
+    return this.held.shovelMoment;
   }
 
   /**

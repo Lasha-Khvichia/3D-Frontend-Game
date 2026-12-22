@@ -15,12 +15,14 @@ const slope = { x: 0, z: 0 };
 /**
  * Bends a horizontal move to fit the ground it is about to cross.
  *
- * Two rules, both only while the feet are down at ground level —
- * on a bridge the water under the deck is somebody else's problem:
+ * - **Snow slows you** by how much of it stands in front of the body
+ *   (`paceAt`), feet on the ground or not: a jump is no way through a drift.
  *
- * - **Water slows you**, down to 40% at chest height, and so does deep snow
- *   when the ground says so (`paceAt`). Past wading depth the body swims
- *   (`Swimming`), and none of this applies.
+ * The other two only while the feet are down at ground level — on a bridge
+ * the water under the deck is somebody else's problem:
+ *
+ * - **Water slows you**, down to 40% at chest height. Past wading depth the
+ *   body swims (`Swimming`), and none of this applies.
  * - **A slope too steep to climb takes away the uphill part of the move** and
  *   leaves the rest, so walking into a mountainside turns into walking along
  *   it rather than stopping dead.
@@ -32,13 +34,18 @@ export function fitMoveToGround(
 ): void {
   const { x, y, z } = bean.position;
   const feet = y - PLAYER_HEIGHT / 2;
+  const far = Math.hypot(move.x, move.z);
+  if (far > 0 && ground.paceAt) {
+    const pace = ground.paceAt(x, z, move.x / far, move.z / far, feet);
+    move.x *= pace;
+    move.z *= pace;
+  }
   if (feet - ground.heightAt(x, z) > AT_GROUND) return;
 
   const depth = ground.waterDepthAt(x, z);
   const wading = 1 - (1 - SLOWEST_SHARE) * Math.min(1, depth / SLOWEST_AT_DEPTH);
-  const pace = wading * (ground.paceAt?.(x, z) ?? 1);
-  move.x *= pace;
-  move.z *= pace;
+  move.x *= wading;
+  move.z *= wading;
 
   ground.slopeAt(x + move.x, z + move.z, slope);
   const rise = Math.hypot(slope.x, slope.z);

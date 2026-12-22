@@ -106,6 +106,8 @@ loading screen draw the view with the sun's shafts both on and off.
    (`CloudShadowPlugin`). Under a closed sky `moonlightLeft` also takes the
    moon's light and its glow off the whole land.
 
+**How lying snow works** has its own guide: `weather/snow/README.md`.
+
 **How grass is drawn.** Two patches of thin-instanced blades follow the
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
 `GrassTintPlugin` gives each blade its own shade from where it stands.

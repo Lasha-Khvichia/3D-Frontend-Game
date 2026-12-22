@@ -16,8 +16,11 @@ export type Ground = {
   waterDepthAt(x: number, z: number): number;
   /** Metres inside the coast; negative out at sea. */
   inlandAt(x: number, z: number): number;
-  /** Share of normal walking speed the ground allows here: 1 on firm ground, less in deep snow. */
-  paceAt?(x: number, z: number): number;
+  /**
+   * Share of normal walking speed left to a body here with its feet this
+   * high, going one metre `toward`: 1 on firm ground, less into deep snow.
+   */
+  paceAt?(x: number, z: number, towardX: number, towardZ: number, feet: number): number;
   /**
    * How the water here is moving, metres a second, `below` metres under its
    * surface: what carries a swimmer up a wave and down again. Still if absent.

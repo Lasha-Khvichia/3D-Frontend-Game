@@ -6,35 +6,38 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer";
 import type { Scene } from "@babylonjs/core/scene";
-import { SNOWY_RANGES } from "./snowCover";
-import { SNOW_BANDS } from "./snowDepth";
+import { bindSnowfall, snowfallUniforms } from "./deep/snowfallUniforms";
 import { snowField } from "./snowField";
 import { SNOW_GROUND_GLSL } from "./snowGroundGlsl";
 import { SNOW_GROUND_WGSL } from "./snowGroundWgsl";
 
+/** What a material is to the snow: open ground, leaves and needles, or anything else it lies on. */
+export type SnowedThing = "ground" | "foliage" | "thing";
+
 let untrodden: RawTexture | null = null;
 
 /** An empty map, for before the snow system is built. */
-function noFootprints(scene: Scene): RawTexture {
+function nothingPressed(scene: Scene): RawTexture {
   untrodden ??= RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, scene, false, false, 1);
   return untrodden;
 }
 
 /**
- * Snow lying on the high ground of the two snowy ranges, with the player's
- * footprints trodden into it.
+ * Snow lying on the ground and on everything that faces the sky.
  *
- * On the ground material only, and **after `WetGroundPlugin`** (priority 180
- * against 170): it reaches into that plugin's `wetAmount` and `wetPuddle` to
- * take them over where snow lies, because snow is not wet ground. Attach both
- * or neither — `Terrain` does both, one after the other.
+ * It paints them, and lifts the ground by the snow that stands on it further
+ * than a few metres from the player. On the ground it must come **after
+ * `WetGroundPlugin`** (priority 180 against 170): it reaches into that
+ * plugin's `wetAmount` and `wetPuddle` to take them over where snow lies,
+ * because snow is not wet ground. Attach both or neither.
  */
 class SnowGroundPlugin extends MaterialPluginBase {
   constructor(
     material: StandardMaterial,
-    private readonly foliage: boolean,
+    private readonly on: SnowedThing,
   ) {
-    super(material, "SnowGround", 180, { SNOWGROUND: false, SNOWFOLIAGE: false });
+    const defines = { SNOWGROUND: false, SNOWFOLIAGE: false, SNOWRAISED: false };
+    super(material, "SnowGround", 180, defines);
     this._enable(true);
   }
 
@@ -48,53 +51,36 @@ class SnowGroundPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: MaterialDefines): void {
     defines["SNOWGROUND"] = true;
-    defines["SNOWFOLIAGE"] = this.foliage;
+    defines["SNOWFOLIAGE"] = this.on === "foliage";
+    defines["SNOWRAISED"] = this.on === "ground";
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push("footprintMap");
+    samplers.push("snowPress");
   }
 
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
-    const deepVectors = SNOW_BANDS / 4;
-    const ubo = [
-      { name: "snowLook", size: 4, type: "vec4" },
-      { name: "footArea", size: 4, type: "vec4" },
-      { name: "snowRanges", size: 4, type: "vec4", arraySize: SNOWY_RANGES.length },
-      { name: "snowDeep", size: 4, type: "vec4", arraySize: deepVectors },
-    ];
+    const { ubo, declared } = snowfallUniforms();
     if (language === ShaderLanguage.WGSL) return { ubo };
-    return {
-      ubo,
-      fragment:
-        `uniform vec4 snowLook;\nuniform vec4 footArea;\n` +
-        `uniform vec4 snowRanges[${SNOWY_RANGES.length}];\nuniform vec4 snowDeep[${deepVectors}];`,
-    };
+    return { ubo, vertex: declared, fragment: declared };
   }
 
-  override bindForSubMesh(
-    uniformBuffer: UniformBuffer,
-    scene: Scene,
-    _engine: AbstractEngine,
-  ): void {
-    const { cap, nowShare, printLife, foot } = snowField;
-    uniformBuffer.updateFloat4("snowLook", cap.line, cap.edge, cap.depth, printLife);
-    uniformBuffer.updateFloat4("footArea", foot.x, foot.z, foot.size, nowShare);
-    uniformBuffer.updateArray("snowRanges", snowField.ranges);
-    uniformBuffer.updateArray("snowDeep", snowField.deep);
-    uniformBuffer.setTexture("footprintMap", snowField.prints ?? noFootprints(scene));
+  override bindForSubMesh(uniforms: UniformBuffer, scene: Scene, _engine: AbstractEngine): void {
+    bindSnowfall(uniforms);
+    uniforms.setTexture("snowPress", snowField.press ?? nothingPressed(scene));
   }
 
   override getCustomCode(
     shaderType: string,
     language?: ShaderLanguage,
   ): Record<string, string> | null {
-    if (shaderType !== "fragment") return null;
-    return language === ShaderLanguage.WGSL ? SNOW_GROUND_WGSL : SNOW_GROUND_GLSL;
+    const code = language === ShaderLanguage.WGSL ? SNOW_GROUND_WGSL : SNOW_GROUND_GLSL;
+    if (shaderType === "vertex") return code.vertex;
+    return shaderType === "fragment" ? code.fragment : null;
   }
 }
 
-/** Gives the ground its lying snow and footprints. Call it after `wetSurface`. */
-export function snowSurface(material: StandardMaterial, foliage = false): void {
-  new SnowGroundPlugin(material, foliage);
+/** Lets snow lie on a material. For the ground, call it after `wetSurface`. */
+export function snowSurface(material: StandardMaterial, on: SnowedThing = "thing"): void {
+  new SnowGroundPlugin(material, on);
 }

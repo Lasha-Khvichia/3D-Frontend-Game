@@ -84,7 +84,10 @@ the first press of `C` froze the game for 1.1 s. Once the world is ready,
 steps, and the mouse turns it.
 
 **The hands** (`hands/`) draw what is on the bar, parented to the camera.
-`aim/lookAtGround` finds the square of ground the hoe points at.
+`aim/lookAtGround` finds the ground the hoe points at, or the snow the shovel does.
+The shovel has a round of its own (`ShovelWork`): dig, hold, throw. `shovelPoses`
+places it at each moment, and the snow lies on its blade for as long as it is held.
+`PlayerController.setBurden` slows the walk while the hands are full or working.
 
 ## Who reaches what
 

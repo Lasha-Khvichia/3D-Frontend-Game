@@ -37,6 +37,12 @@ export const PERMANENT_LINE = 95;
 /** Metres of fade from bare ground to the full cap, and how deep the cap lies. */
 export const PERMANENT_EDGE = 14;
 export const PERMANENT_DEPTH = 0.5;
+/**
+ * Snow's own colour, for the shaders. More than white: it stands in for the
+ * light that bounces about inside snow, without which the warm winter sun
+ * turned every field beige.
+ */
+export const SNOW_WHITE = "1.08, 1.12, 1.19";
 /** Metres of snow that hides the ground, and that a boot can print in. */
 export const COVERS_GROUND = 0.05;
 export const HOLDS_A_PRINT = 0.03;

@@ -1,5 +1,6 @@
 import { SEA_LEVEL } from "../../terrain/terrainConstants";
 import { bandReaderGlsl, bandReaderWgsl } from "./bandShaders";
+import { SNOW_WHITE } from "./snowCover";
 import { ICE_HOLDS_A_PERSON } from "./WinterGround";
 
 const f = (value: number): string => value.toFixed(3);
@@ -27,7 +28,7 @@ ${bandReaderGlsl("riverSnow", "snowDeep")}`,
   float frozen = smoothstep(${f(SKIN)}, ${f(SOLID)}, iceThick) * step(${f(OPEN_BELOW)}, vPositionW.y);
   if (frozen > 0.0) {
     float snowed = smoothstep(0.004, 0.05, riverSnowAt(vPositionW.y)) * step(0.05, iceThick);
-    vec3 surface = mix(vec3(0.7, 0.8, 0.86), vec3(0.93, 0.95, 0.98), snowed);
+    vec3 surface = mix(vec3(0.7, 0.8, 0.86), vec3(${SNOW_WHITE}), snowed);
     baseColor.rgb = mix(baseColor.rgb, surface, frozen);
     diffuseColor = mix(diffuseColor, vec3(1.0), frozen);
     alpha = mix(alpha, 1.0, frozen);
@@ -45,7 +46,7 @@ ${bandReaderWgsl("riverSnow", "snowDeep")}`,
   let frozen = smoothstep(${f(SKIN)}, ${f(SOLID)}, iceThick) * step(${f(OPEN_BELOW)}, fragmentInputs.vPositionW.y);
   if (frozen > 0.0) {
     let snowed = smoothstep(0.004, 0.05, riverSnowAt(fragmentInputs.vPositionW.y)) * step(0.05, iceThick);
-    let surface = mix(vec3f(0.7, 0.8, 0.86), vec3f(0.93, 0.95, 0.98), snowed);
+    let surface = mix(vec3f(0.7, 0.8, 0.86), vec3f(${SNOW_WHITE}), snowed);
     baseColor = vec4f(mix(baseColor.rgb, surface, frozen), baseColor.a);
     diffuseColor = mix(diffuseColor, vec3f(1.0), frozen);
     alpha = mix(alpha, 1.0, frozen);

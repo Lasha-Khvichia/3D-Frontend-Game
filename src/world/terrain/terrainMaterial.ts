@@ -17,7 +17,7 @@ export function terrainMaterial(scene: Scene): StandardMaterial {
   const material = new StandardMaterial("terrain", scene);
   wetSurface(material, true);
   frostSurface(material);
-  snowSurface(material);
+  snowSurface(material, "ground");
   material.diffuseColor = Color3.White();
   material.specularColor = Color3.Black();
   return material;

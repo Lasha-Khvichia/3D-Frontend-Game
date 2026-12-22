@@ -514,15 +514,30 @@ window still counted, and walking to a date gave a different depth from
 jumping to it. A whole snow year replays in about 40 ms, and only when the
 clock jumps; walking forward costs 5 µs a step.
 
-Tuned to an inland climate like Kyiv's (targets from general knowledge, not a
-checked source):
+**Fresh snow is deep, settled snow is thin.** An ordinary snowfall lays 1.3 cm
+an hour, a heavy one 2.6 cm. It stays loose while more falls on it, then settles
+over about four days into a seventh of its depth. So a storm buries the village
+and a calm week brings it back down. Together they never stand over 2.6 m, just
+under the eaves of a house.
 
-|                                   | Game              | Target                 |
-| --------------------------------- | ----------------- | ---------------------- |
-| Days with snow lying at sea level | 95                | about 80 to 100        |
-| Deepest at sea level              | 18 cm             | about 15 to 25 cm      |
-| Season                            | December to March | December to March      |
-| At 140 m                          | 110 days          | longer than at the sea |
+Measured at sea level at noon over twelve winters, and with one weather held in
+the menu from 11 January, when 25 cm lay already:
+
+| Real winters              | Median | Range       |
+| ------------------------- | ------ | ----------- |
+| Deepest of the winter     | 59 cm  | 35 to 76 cm |
+| Days with more than 1 cm  | 115    | 98 to 129   |
+| Days with more than 30 cm | 42     | 6 to 89     |
+
+| Held in the menu | After 1 day | 3 days | 7 days | 10 days |
+| ---------------- | ----------- | ------ | ------ | ------- |
+| Drizzle          | 33 cm       | 49 cm  | 76 cm  | 94 cm   |
+| Rain             | 54 cm       | 1.1 m  | 2.1 m  | 2.6 m   |
+| Downpour         | 85 cm       | 2 m    | 2.6 m  | 2.6 m   |
+
+A week of ordinary snow stands over the player's head (1.8 m). The hours a
+weather was held for are kept in the save (`HeldWeather`), because the snow is
+replayed from them.
 
 **The two biggest ranges keep a cap all year**: 50 cm above 95 m on the 270 m
 massif north of the island and the 180 m range to the south, and on the
@@ -544,13 +559,40 @@ about 16 cm hides a 46 cm blade. All blades share one mesh, so the depth where
 the player stands shortens every blade at once. Where snow lies the wet ground
 gives way: rain does not pool on snow.
 
-**Footprints.** The player's trail is the one thing here that is stored — no
-date can work out where somebody walked. A map 20 m round the player, at 5 cm
-a texel, holds when each spot was trodden and how deeply; the shader ages the
-prints from one uniform, so nothing is redrawn as they fade. They fill in over
-about 3 game hours, faster while snow falls or the wind blows. A step sends
-up 2.3 KB, never the whole 576 KB map. On bare snow they read clearly; in
-shallow snow over grass the stubble hides them.
+**Snow has height** (`snow/deep/`). Within 25 m of the player it is a sheet of
+its own, standing on the ground: five rings of corners, 2.5 cm apart by the feet
+and 40 cm at the rim, lifted in the vertex shader. Beyond, the terrain itself is
+raised by the same depth, and the two meet at 25 m. It costs no measurable frame
+time: walking through 35 cm, 10.1 ms a frame against 9.9 ms before, RTX 4050
+Laptop at 1080p.
+
+**What is done to it is stored**, because no date can work out where somebody
+walked. `PressedSnow` keeps blocks of 1.6 m, 2.5 cm a texel, only where something
+changed: how much snow is **gone** from each texel and how much is **piled** on
+it. Only changed blocks go to the graphics card, 16 KB each.
+
+- **A boot print** sinks in over a fifth of a second, under the sound of the
+  step: heel, sole, a rim pushed up round it, and crumbs kicked ahead.
+- **Past 40 cm the body ploughs a trench**, with broken edges, snow shouldered
+  onto both sides and the boot prints in its floor. It stays, and the way back is
+  quick.
+- **Holes are lit through the snow**: their shaded side is blue, not black.
+- **They fill in** at 2 mm a game hour in still air, 8 mm more in a strong wind and
+  up to 16 mm more while snow falls. A heap settles by 3 mm an hour, and faster in
+  a thaw.
+
+**The snow shovel** is in slot 3. Left click digs where you look, up to 1.6 m
+away; the snow stays on the blade; the next click throws it. A shovelful is a real
+volume, 40 litres: the cut goes down until the blade is full, and what was taken
+is what lands, heaped no steeper than loose snow stands. A full blade leaves 72%
+of the walking speed, working 45%. In 2 m of snow, a metre of path 60 cm wide is
+about 30 shovelfuls of 1.6 s. Put the shovel away full, and the load falls at your
+feet.
+
+One trap: **the heap's list of heights was one row too short.** The missing
+entries read as "not a number", every comparison with that is false, and half of
+all heaps grew into a spiked block two metres high, with no error. The list is
+sized from the heap's reach.
 
 **Snow on trees** is a dusting. Leaves hang every way, so the rule that puts
 snow only on faces looking at the sky gave the canopy none at all — measured:
@@ -564,8 +606,8 @@ normal for a back face rather than refusing back faces outright.
 **Wind drifts** pile the lowland snow in ridges across the westerly and scour
 it thin between them, from 40% to 160% of the depth. At full cover this does
 not show; in thin snow, early and late in the season, it shows as patches of
-bare ground and streaks on the slopes. Drifts are drawn only: walking and
-footprints use the undrifted depth.
+bare ground and streaks on the slopes. Drifts are drawn only, and only on the far
+ground: the standing snow, walking and prints use the undrifted depth.
 
 ### Ice, and walking in winter
 
@@ -591,10 +633,18 @@ the water's height from the same bands the footing reads, so the ice you see
 is the ice that holds you. It goes opaque as it thickens, and takes snow once
 it can carry it.
 
-**Deep snow slows walking**, down to 60% of normal at 40 cm — except along the
-player's own trail, which is packed firm. The trail is read from the same
-footprint map the shader draws, with the same sum, so the path that looks
-trodden is the path that is fast.
+**Deep snow slows walking**, by the loose snow standing over the feet just ahead
+(`snow/deep/snowPace.ts`). In your own trench, or where you have shovelled, there
+is none, so the way back is quick.
+
+| Loose snow ahead | Share of normal speed |
+| ---------------- | --------------------- |
+| up to 8 cm       | 100%                  |
+| 30 cm            | 74%                   |
+| 50 cm            | 52%                   |
+| 1 m              | 24%                   |
+| 1.5 m            | 12%                   |
+| over 1.9 m       | 7%                    |
 
 Measured with the real player controller:
 
@@ -603,11 +653,9 @@ Measured with the real player controller:
 | July, walking at a river 2.2 m deep    | stopped at the water after 3.8 m   |
 | February, the same river, 22 cm of ice | straight across, onto the far bank |
 | Walking speed, July                    | 4.50 m/s                           |
-| Through February snow                  | 3.94 m/s                           |
 | Along your own trail                   | 4.50 m/s                           |
 
-The player does not sink into the snow. It is painted on the ground and has no
-height to sink into; the slowing is how deep snow is felt.
+The feet stand on the ground, not on the snow: a body sinks all the way in.
 
 Three traps, all silent:
 
@@ -665,8 +713,7 @@ end the flash; a check before each drawn frame does.
 
 ### Not yet
 
-Snow has no height: nothing sinks into it and it builds no banks against
-walls. Stone, timber and thatch still do not darken in the rain.
+Snow builds no banks against walls. Stone, timber and thatch still do not darken in the rain.
 
 ## Sound
 
@@ -1114,8 +1161,9 @@ distance test. By day the list is empty and the loop ends at once.
 ## Saving, and tomorrow's weather
 
 **A saved game holds only what the date cannot rebuild** (`src/save/`): the
-clock, where the player stands, broken ground, what they carry, dead boars and
-a weather the menu holds. Everything else — the weather, the snow, the wet
+clock, where the player stands, broken ground, what they carry, dead boars, the
+weathers the menu held and when, and snow that was dug, ploughed or heaped.
+Everything else — the weather, the snow, the wet
 ground, the sky, the growing year, every lit window in the village — is a
 function of the hour, so restoring the hour brings all of it back.
 
@@ -1149,8 +1197,11 @@ or import a file into an empty slot. Delete asks twice. `npm run check:saves`,
 part of the build, loads a real save of every layout and version and refuses
 damaged and newer ones.
 
-Not saved, deliberately: the trodden snow trail (576 KB of typed array, and
-it would be wrong against a new position), which doors and shutters were left
+Dug and heaped snow is saved in blocks of 5 KB, at most 300, at 5 cm a texel. The
+blocks are packed once and kept until they change, so a save costs 0.15 ms for a
+few holes. Measured across a reload: a heap 1.13 m high came back 1.12 m high.
+
+Not saved, deliberately: plain footprints, which the wind fills anyway, which doors and shutters were left
 open, and whether the game was paused.
 
 **The forecast is not a guess.** `forecastFor(day)` runs the same functions of
@@ -2390,7 +2441,7 @@ remembered; it is simply not drawn, the same rule the stones follow.
 
 | A square cannot be broken       | Because                                |
 | ------------------------------- | -------------------------------------- |
-| under more than 8 cm of snow    | the ground beneath is frozen hard      |
+| under more than 8 cm of snow    | dig the snow away first                |
 | in standing water               | you cannot plough water                |
 | within 1.2 m of the waterline   | too close to the water                 |
 | within 40 m of the coast        | nothing grows in beach sand            |

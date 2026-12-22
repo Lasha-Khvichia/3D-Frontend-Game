@@ -1,5 +1,4 @@
 import type { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
-import { FOOT_SPAN, PRINT_FADE_HOURS, PRINT_WINDOW_HOURS } from "./footprintStamps";
 import { PERMANENT_DEPTH, PERMANENT_EDGE, PERMANENT_LINE, SNOWY_RANGES } from "./snowCover";
 import { SNOW_BANDS } from "./snowDepth";
 
@@ -14,13 +13,12 @@ export const snowField = {
   ice: new Array<number>(SNOW_BANDS).fill(0),
   /** The cap that never melts: where it starts, how far it fades in, how deep it lies. */
   cap: { line: PERMANENT_LINE, edge: PERMANENT_EDGE, depth: PERMANENT_DEPTH },
-  /** How far through the print window we are, so the shader can age each print. */
-  nowShare: 0,
-  /** How much of that window a print survives: shorter while snow is filling them in. */
-  printLife: PRINT_WINDOW_HOURS / PRINT_FADE_HOURS,
   ranges,
-  /** The footprint map's corner and size in metres. */
-  foot: { x: -FOOT_SPAN / 2, z: -FOOT_SPAN / 2, size: FOOT_SPAN },
-  /** Null until the snow system is built; the plugin binds an empty map until then. */
-  prints: null as RawTexture | null,
+  /** What has been trodden, dug and piled round the player. Null until the snow is built. */
+  press: null as RawTexture | null,
+  /** The two clocks its levels are counted from (`PressedSnow`). */
+  filled: 0,
+  settled: 0,
+  /** Where the player is: the snow is drawn standing round them, and painted further off. */
+  middle: { x: 0, z: 0 },
 };

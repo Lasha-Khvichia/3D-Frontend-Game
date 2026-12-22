@@ -83,6 +83,8 @@ export class PlayerController {
   private climb: ClimbMove | null = null;
   /** Multiplies walking and running, from the settings. */
   private moveSpeedScale = 1;
+  /** The share of that left by what is carried or being done with it. */
+  private burden = 1;
   /** This step's horizontal move, bent to fit the ground before it is made. */
   private readonly flatMove = { x: 0, z: 0 };
   /** Takes over from the legs in water too deep to wade. */
@@ -124,6 +126,11 @@ export class PlayerController {
   /** Multiplies walking and running speed, for crossing a big map quickly. */
   setMoveSpeedScale(scale: number): void {
     this.moveSpeedScale = Math.max(0.1, scale);
+  }
+
+  /** Slows walking to this share while the hands are full or at work. */
+  setBurden(share: number): void {
+    this.burden = share;
   }
 
   /** Puts the player somewhere else entirely, standing still and facing `yaw`. */
@@ -318,7 +325,8 @@ export class PlayerController {
     // walking feel immediate. In the air there are no legs to push with, so the
     // speed carried off the ground is kept and only nudged.
     if (this.grounded) {
-      const groundSpeed = (this.input.isRunning ? RUN_SPEED : WALK_SPEED) * this.moveSpeedScale;
+      const pace = this.input.isRunning ? RUN_SPEED : WALK_SPEED;
+      const groundSpeed = pace * this.moveSpeedScale * this.burden;
       this.velocity.x = moveX * groundSpeed;
       this.velocity.z = moveZ * groundSpeed;
     } else {

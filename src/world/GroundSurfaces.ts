@@ -69,8 +69,8 @@ export class GroundSurfaces {
     if (this.floors.some((floor) => insideFootprint(floor, x, z))) return this.is("wood");
     if (frozen) return this.is("ice");
     if (this.ground.waterDepthAt(x, z) > WADING) return this.is("water");
-    if (this.snow.depthAt(x, z, height) >= HOLDS_A_PRINT) {
-      this.found.packed = this.snow.packedAt(x, z) > 0.5;
+    if (this.snow.standsAt(x, z) >= HOLDS_A_PRINT) {
+      this.found.packed = this.snow.packedAt(x, z);
       return this.is("snow");
     }
     // Before the soil is asked: it says grass would grow here, road or no road.

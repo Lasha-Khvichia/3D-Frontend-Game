@@ -34,7 +34,7 @@ export function createTreeMaterials(
 
     const leaf = plainMaterial(scene, `leaf-${species}`, shape.leaf);
     frostSurface(leaf);
-    snowSurface(leaf, true);
+    snowSurface(leaf, "foliage");
     // Leaves are seen from both sides. twoSidedLighting stays off: it flips the
     // normal for the back face, which is right for a solid and wrong here,
     // where a leaf lit from behind should read as lit, not black.

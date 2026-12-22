@@ -7,7 +7,7 @@ import { thinkFor } from "./boarBrain";
 import { boarDens, type Den } from "./boarDens";
 import { BoarHerd } from "./BoarHerd";
 import { boarDeaths, notBackYet, owedDeaths, restoreBoarDeaths, returnsAt } from "./boarReturn";
-import { walkBoar } from "./walkBoar";
+import { standsAt, walkBoar, type SnowOver } from "./walkBoar";
 
 /** Metres from the player within which boars move and are drawn; past it they wait. */
 const AWAKE_WITHIN = 220;
@@ -40,6 +40,7 @@ export class Boars {
   /** Deaths a save holds for boars not here yet, and the hour it was read at. */
   private owed: Record<string, number> = {};
   private owedAt = 0;
+  private snowOver: SnowOver = () => 0;
 
   constructor(
     scene: Scene,
@@ -68,6 +69,11 @@ export class Boars {
     this.owedAt = hours;
   }
 
+  /** The snow they walk in, once there is any weather. */
+  useSnow(snowOver: SnowOver): void {
+    this.snowOver = snowOver;
+  }
+
   /** Every boar dead and not back yet, by id, with the hour it died: what the save keeps. */
   deaths(hours: number): Record<string, number> {
     return { ...notBackYet(this.owed, hours), ...boarDeaths(this.all) };
@@ -82,9 +88,9 @@ export class Boars {
         boar.revive(boar.den.x + this.random() * 8 - 4, boar.den.z + this.random() * 8 - 4);
       }
       if (Math.hypot(boar.x - player.x, boar.z - player.z) > AWAKE_WITHIN) continue;
-      if (Number.isNaN(boar.y)) boar.y = this.ground.heightAt(boar.x, boar.z);
+      if (Number.isNaN(boar.y)) boar.y = standsAt(this.ground, this.snowOver, boar.x, boar.z);
       thinkFor(boar, player.x, player.z, seconds, this.random);
-      if (boar.alive) walkBoar(boar, this.ground, seconds);
+      if (boar.alive) walkBoar(boar, this.ground, this.snowOver, seconds);
       if (boar.mood === "charge" && Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH) {
         this.gores.push({ fromX: boar.x, fromZ: boar.z });
         boar.setMood("recover", 1.1);

@@ -12,4 +12,5 @@ export function presentWorld(world: World, progress: number): void {
   // At the same moment as the eye, or the sea shakes under it.
   world.waves.present(progress, world.player.controller.camera.position);
   world.ripples.present();
+  world.snow.thrown.present(progress);
 }

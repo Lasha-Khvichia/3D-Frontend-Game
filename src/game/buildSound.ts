@@ -52,6 +52,8 @@ export function buildSound(
   const ground = new GroundSurfaces(scene, land.terrain, land.winterGround, weather.snow, floors);
   const strides = new StrideTracker(player.controller, (stride) => {
     if (sound.listening) sound.footstep(ground.at(eye.x, eye.z, feet()), stride);
+    // Heard first: the print it leaves would make the snow sound trodden.
+    weather.snow.stride(stride, player.controller.bean.rotation.y);
   });
   return { sound, strides };
 }
