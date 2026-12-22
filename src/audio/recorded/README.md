@@ -1,29 +1,79 @@
 # src/audio/recorded
 
-Sounds played from recordings, where there is one: footsteps on each ground,
-wading, swimming strokes and splashes. Whatever has no recording is made in
-code, so the game is whole with an empty folder.
+Sounds played from recordings. Every sound in the game can have one. A sound
+with no file is made in code, so the game is whole with an empty folder.
 
 ## How it works
 
-1. `takes/` holds the recordings, named `<what>-<number>.mp3`, for example
-   `stone-1.mp3`. `RecordedSounds` finds every file there by itself.
-2. As the game loads, `cutTake` cuts each file into its separate sounds: a
-   recording of eight steps gives eight. All are brought to one level.
-3. Each time, one is picked at random, never the same twice running.
+`takes/` holds the recordings, named `<what>-<number>.mp3`, for example
+`stone-1.mp3`. `RecordedSounds` finds every file there by itself. The names it
+knows are in `takeNames.ts`, and there are two kinds.
 
-What can be recorded: `grass`, `dirt`, `sand`, `stone`, `wood`, `snow`, `ice`,
-`water`, `mud` (soaked grass and dirt), `stroke` and `splash`.
+**Sounds heard one at a time.** Steps, strokes, splashes, birds, creaks, thunder.
+
+1. As the game loads, `cutTake` cuts each file into its separate sounds: a
+   recording of eight steps gives eight. The rules are in `cutRule`: a bird's
+   notes stay together as one call, and thunder is never cut in two.
+2. All are brought to one level.
+3. Each time, one is picked at random, never the same twice running. More
+   files of one sound (`bird-2.mp3`) mean more to pick from.
+
+**Sounds that go on and on.** Rain, wind, leaves, crickets, fire.
+
+1. `makeLoop` cuts the silence off the ends, fades the end into the beginning
+   so no seam is heard, and brings the loop to −23 LUFS. One file of each is
+   used, the first to load.
+2. `LoopMix` fades between the loops of one sound: a drizzle turns into a
+   downpour, a breeze into a gale.
+3. What has no file is left to the sound made in code. With a `downpour` and no
+   `drizzle`, a light rain is still made in code.
+
+## The files, and what to ask ElevenLabs for
+
+Model `eleven_text_to_sound_v3`. With no length set, a file costs 100 credits.
+A 20-second loop costs 400. Loops are asked for with `loop: true`.
+
+| File       | Seconds | In these words                                                                                  |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `grass`    |         | Footsteps walking on grass, leather boots, slow even pace, eight separate steps, close-mic      |
+| `dirt`     |         | the same, on a dry packed earth path                                                            |
+| `sand`     |         | the same, on dry beach sand                                                                     |
+| `stone`    |         | the same, on hard stone paving                                                                  |
+| `wood`     |         | the same, on hollow wooden floorboards                                                          |
+| `snow`     |         | the same, on deep crunchy snow                                                                  |
+| `ice`      |         | the same, on solid ice                                                                          |
+| `water`    |         | the same, through ankle-deep water, splashing                                                   |
+| `mud`      |         | the same, on wet sticky mud, squelching                                                         |
+| `stroke`   |         | Swimming arm strokes in calm water, six separate strokes, soft swish and drips, no voice        |
+| `splash`   |         | Person jumping into deep water, four separate big splashes with silence between, no voice       |
+| `bird`     |         | One songbird calling, short whistled phrases with silence between, no other birds (three files) |
+| `creak`    |         | Old timber house beam creaking slowly, five separate creaks with silence between, close-mic     |
+| `knock`    |         | Heavy timber beam settling, six separate dull knocks with silence between, close-mic            |
+| `crack`    | 10      | One close thunder strike, sharp tearing crack then a heavy rolling rumble, no rain              |
+| `rumble`   | 15      | One distant thunder peal, long low rolling rumble fading away, no rain                          |
+| `drizzle`  | 15      | Light drizzle on grass, soft even patter, no thunder, no wind                                   |
+| `downpour` | 20      | Heavy rain on open grass and soil, dense even hiss, no thunder, no wind                         |
+| `roof`     | 15      | Heavy rain on a clay tile roof heard from the room below, muffled steady drumming               |
+| `hail`     | 12      | Hail falling on open ground, hard dense rattle, no thunder                                      |
+| `breeze`   | 20      | Gentle steady wind over open meadow, soft airy, no birds                                        |
+| `gale`     | 20      | Strong storm wind outdoors, deep howling gusts, no rain, no thunder                             |
+| `leaves`   | 15      | Broad tree leaves rustling in steady wind, close, no birds                                      |
+| `needles`  | 15      | Wind through pine trees, soft high hiss of needles, no birds                                    |
+| `crickets` | 12      | Field crickets chirping on a warm still night, steady, no other animals                         |
+| `fire`     | 20      | Wood fire in a stone hearth, low flames and random crackles, close-mic                          |
+
+Only the words for `grass` have been tried. After adding a file, measure it in
+the game against the table in `src/audio/README.md`. Loops need no change. The
+level of a sound heard one at a time is the `RECORDED` constant beside the code
+that plays it, and those for birds, creaks and thunder were set with stand-in
+noise: check them against the first real files.
 
 ## `takes/` is not in git
 
 The files are made with ElevenLabs. Its terms forbid sharing them as separate
 sound files, and this repository is public. A fresh copy of the repository has
-none and uses the sounds made in code.
-
-To make one, ask ElevenLabs sound effects for, in these words: "Footsteps
-walking on <ground>, leather boots, slow even pace, eight separate steps,
-close-mic". Save it here under its name and reload.
+none and uses the sounds made in code. Files from the free plan are not for
+commercial use, and the game must credit elevenlabs.io.
 
 ## Who reaches what
 
@@ -32,5 +82,6 @@ there. The Sound volume setting covers both.
 
 ## Start reading
 
-`RecordedSounds.ts`, then `cutTake.ts`. Who plays them: `FootstepSound.ts` and
-`SoundScape.water`.
+`takeNames.ts`, `RecordedSounds.ts`, then `cutTake.ts` and `makeLoop.ts`. Who
+plays them: every sound in `src/audio/`, for example `RainSound.ts` (loops) and
+`BirdSong.ts` (one at a time).

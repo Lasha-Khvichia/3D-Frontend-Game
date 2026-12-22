@@ -1,8 +1,11 @@
 import type { WeatherState } from "../world/weather/weatherState";
 import { weatherBadness } from "./natureActivity";
+import type { RecordedSounds } from "./recorded/RecordedSounds";
 
 /** The loudest a creak gets: a house settling, never a crash. */
 const LOUDEST = 0.28;
+/** What brings a recorded creak and knock to the level of the made ones. */
+const RECORDED = { creak: 0.3, knock: 0.3 } as const;
 /** Seconds between creaks in the worst weather, and in merely bad weather. */
 const SOONEST = 4;
 const LATEST = 25;
@@ -21,6 +24,7 @@ export class HouseCreaks {
     private readonly context: BaseAudioContext,
     private readonly into: AudioNode,
     private readonly noise: AudioBuffer,
+    private readonly recorded: RecordedSounds,
   ) {}
 
   update(inside: boolean, weather: Readonly<WeatherState>): void {
@@ -36,7 +40,10 @@ export class HouseCreaks {
     const place = this.context.createStereoPanner();
     place.pan.value = Math.random() * 1.4 - 0.7;
     place.connect(this.into);
-    if (Math.random() < KNOCKS) this.knock(now, strength, place);
+    const what = Math.random() < KNOCKS ? "knock" : "creak";
+    if (this.recorded.has(what)) {
+      this.recorded.play(what, place, now, RECORDED[what] * strength, 0.85 + Math.random() * 0.25);
+    } else if (what === "knock") this.knock(now, strength, place);
     else this.creak(now, strength, place);
     this.next = now + (LATEST - (LATEST - SOONEST) * bad) * (0.5 + Math.random());
   }

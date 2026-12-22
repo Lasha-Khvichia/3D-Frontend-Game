@@ -23,8 +23,8 @@ const SHAKES_WITHIN = 1500;
 
 /**
  * Every sound in the game: rain, wind, leaves, thunder, birds, crickets, a
- * house's creaks, footsteps and the water. All of it is made in code with Web
- * Audio; footsteps and water sounds that have a recording play that instead.
+ * house's creaks, fires, footsteps and the water. Each plays its recording
+ * (`RecordedSounds`); one with no file is made in code with Web Audio.
  *
  * Run on real time every drawn frame, not in the simulation step, and
  * silent while paused (`AudioPause`). Browsers keep sound off until the
@@ -53,8 +53,14 @@ export class SoundScape {
     this.weatherBus.connect(this.master);
     this.rumble = brownNoise(context, 12);
     this.hiss = whiteNoise(context, 2);
-    this.ambient = new AmbientSounds(context, this.weatherBus, this.master, this.hiss);
     this.recorded = new RecordedSounds(context);
+    this.ambient = new AmbientSounds(
+      context,
+      this.weatherBus,
+      this.master,
+      this.hiss,
+      this.recorded,
+    );
     this.steps = new FootstepSound(context, this.master, this.hiss, this.recorded);
     this.pause = new AudioPause(context, this.master);
     const wake = (): void => void context.resume();
@@ -82,6 +88,7 @@ export class SoundScape {
       this.master,
       this.rumble,
       this.hiss,
+      this.recorded,
       strike.distance,
       indoors,
     );

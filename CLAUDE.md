@@ -831,10 +831,13 @@ is far louder than a click of the same peak, and rain set that way hurt at 10%
 volume. A walking step is about −35 LUFS, a downpour −25, thunder at most −14;
 render a new sound in an `OfflineAudioContext`, K-weighted, and measure it
 against those before it ships. Wiring is in
-`src/game/buildSound.ts`. **Recordings replace made sounds wherever a file
-exists** (`src/audio/recorded/takes/`, not in git: the ElevenLabs terms forbid
-sharing the files, and this repository is public); the made sound must stay as
-the fallback. House creaks are heard **only inside a house's
+`src/game/buildSound.ts`. **Every sound has two forms: a recording
+wherever a file exists** (`src/audio/recorded/takes/`, not in git: the ElevenLabs
+terms forbid sharing the files, and this repository is public), **and the made
+sound, which must stay as the fallback.** A new sound needs both, and a name in
+`takeNames.ts`: one cut into single sounds (`play`) or one that goes round
+(`LoopMix`). Never loop an MP3 as it is: it is padded with silence, so
+`makeLoop` trims it and lays its end over its beginning. House creaks are heard **only inside a house's
 walls** (the footprint), not under a roof's eaves (`Shelter.covers`).
 
 **Anything drawn behind the cloud veil must be dimmed by `behindClouds`**
@@ -902,8 +905,8 @@ src/world/light/    mountains shading the valleys: the worker's sweep, its textu
 src/world/shadows/  the sun's shadow maps: one box on Low and High, cascades on Far
 src/world/nightLights/  lanterns, lit windows, and the lamp light every material adds
 src/game/      the world built and wired together, the order it steps in, and loading
-src/audio/     every sound, made in code with Web Audio; footsteps/ by the ground underfoot,
-               recorded/ for the ones with a recording
+src/audio/     every sound, recorded or made in code with Web Audio; footsteps/ by the ground
+               underfoot, recorded/ for the recordings: cutting, looping, the list of files
 src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge

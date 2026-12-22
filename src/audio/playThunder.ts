@@ -1,3 +1,5 @@
+import type { RecordedSounds } from "./recorded/RecordedSounds";
+
 /** Metres a second: sound in air. Thunder arrives this long after its flash. */
 export const SPEED_OF_SOUND = 343;
 /** Nearer than this a strike cracks before it rumbles. */
@@ -9,13 +11,15 @@ const MIDDLE_LIFT = 10;
  * so a strike startles without hurting. At 0.95 it was 27 over a footstep.
  */
 const LOUDEST = 0.3;
+/** What brings a recorded peal to the level of a made one. */
+const RECORDED = 4.5;
 
 /** When a peal is heard, on the context's clock: from its first sound to its last. */
 export type Peal = { readonly start: number; readonly end: number };
 
 /**
  * One peal of thunder for a strike this far away, starting when its sound
- * would arrive.
+ * would arrive: a recorded crack or rumble, or one made in code.
  *
  * Near thunder is a sharp crack and a bright, heavy roll; far thunder is a
  * darker, longer rumble, because the air takes the high notes off and the
@@ -28,12 +32,23 @@ export function playThunder(
   into: AudioNode,
   rumble: AudioBuffer,
   hiss: AudioBuffer,
+  recorded: RecordedSounds,
   distance: number,
   indoors: boolean,
 ): Peal {
   const start = context.currentTime + distance / SPEED_OF_SOUND;
   const near = Math.min(1, Math.max(0, 1 - distance / 3000));
   const loud = LOUDEST * Math.min(1, 3100 / (distance + 1000)) * (indoors ? 0.7 : 1);
+  const what = distance < CRACKS_WITHIN ? "crack" : "rumble";
+  if (recorded.has(what)) {
+    // The air takes the high notes off with distance, and a roof takes more.
+    const air = context.createBiquadFilter();
+    air.type = "lowpass";
+    air.frequency.value = indoors ? 500 : 700 + 11000 * near ** 2;
+    air.connect(into);
+    const pitch = 0.88 + Math.random() * 0.2;
+    return { start, end: start + recorded.play(what, air, start, loud * RECORDED, pitch) };
+  }
   const length = 2.5 + (3 * distance) / 4000 + Math.random() * 1.5;
 
   const level = context.createGain();

@@ -1,9 +1,9 @@
 # src/audio
 
-Every sound in the game, made in code with Web Audio: rain, wind, leaves,
-thunder, birds, crickets, house creaks, fire, footsteps and water all start as
-noise or tones shaped by filters. Footsteps, strokes and splashes play a
-recording instead where there is one (`recorded/README.md`).
+Every sound in the game: rain, wind, leaves, thunder, birds, crickets, house
+creaks, fire, footsteps and water. Each plays its recording if there is a file
+for it (`recorded/README.md`, which lists them all). If not, it is made in code
+with Web Audio, from noise or tones shaped by filters.
 
 ## Main flows
 
@@ -44,6 +44,7 @@ hiss is far louder than a click of the same peak. At full volume:
 | Thunder at its loudest  | −14           |
 | Gale                    | −20           |
 
+A recording must land on the same numbers as the made sound it replaces.
 Measure a new sound the same way before it ships: render it alone in an
 `OfflineAudioContext`, weight it for the ear (K-weighting) and compare.
 

@@ -670,8 +670,9 @@ walls. Stone, timber and thatch still do not darken in the rain.
 
 ## Sound
 
-**Every sound is made in code with Web Audio: there are no sound files**
-(`src/audio/`). Rain, wind and leaves are looped noise through filters;
+**Every sound can be a recording, and every sound can be made in code with Web
+Audio** (`src/audio/`). A recording plays wherever its file exists; see
+**Recordings** below. Made in code, rain, wind and leaves are looped noise through filters;
 thunder is a rumble with a crack in front of it when close; birds are quick
 whistled notes that sweep up or down; crickets are a high note chopped into
 pulses; a house creaks as a low buzz through two wooden resonances; footsteps
@@ -704,9 +705,15 @@ ice, water over 5 cm splashes, snow over 3 cm crunches (firmer on your own
 trail), steep ground is stone, the shore sand, grass where grass grows, dirt
 above it. Soaked ground adds a squelch.
 
-**Recordings take the place of made sounds** wherever a file exists
-(`src/audio/recorded/`): each ground, wading, strokes and splashes. The files
-are not in this repository, because their licence forbids sharing them.
+**Recordings** take the place of made sounds wherever a file exists
+(`src/audio/recorded/`, whose README lists all 26 names and the words to ask
+ElevenLabs for). The files are not in this repository, because their licence
+forbids sharing them. A take of steps, birds or thunder is cut into its separate
+sounds; a take of rain, wind or fire is made into a loop. Measured with 20
+seconds of noise: the jump at the seam is a tenth of the largest inside the
+sound, the level round it is within 0.1 dB of the middle, and preparing it takes
+20 ms with no block over 8 ms. Every loop is brought to one loudness, so a new
+file needs no level of its own.
 
 **Under a roof it all sounds as it would indoors**: the rain loses its top end
 and its level, the wind becomes a muffled roar, the leaves a murmur, birds and

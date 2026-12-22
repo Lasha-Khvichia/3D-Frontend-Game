@@ -5,6 +5,7 @@ import { HouseCreaks } from "./HouseCreaks";
 import { LeafRustle } from "./LeafRustle";
 import { birdActivity, cricketActivity } from "./natureActivity";
 import { RainSound } from "./RainSound";
+import type { RecordedSounds } from "./recorded/RecordedSounds";
 import type { SoundWorld } from "./soundWorld";
 import { WindSound } from "./WindSound";
 
@@ -27,14 +28,15 @@ export class AmbientSounds {
     weatherBus: AudioNode,
     into: AudioNode,
     noise: AudioBuffer,
+    recorded: RecordedSounds,
   ) {
-    this.rain = new RainSound(context, weatherBus);
-    this.wind = new WindSound(context, weatherBus);
-    this.leaves = new LeafRustle(context, weatherBus);
-    this.birds = new BirdSong(context, into);
-    this.crickets = new CricketChorus(context, into);
-    this.creaks = new HouseCreaks(context, into, noise);
-    this.fire = new FireSound(context, into, noise);
+    this.rain = new RainSound(context, weatherBus, recorded);
+    this.wind = new WindSound(context, weatherBus, recorded);
+    this.leaves = new LeafRustle(context, weatherBus, recorded);
+    this.birds = new BirdSong(context, into, recorded);
+    this.crickets = new CricketChorus(context, into, recorded);
+    this.creaks = new HouseCreaks(context, into, noise, recorded);
+    this.fire = new FireSound(context, into, noise, recorded);
   }
 
   update(world: SoundWorld): void {

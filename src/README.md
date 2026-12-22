@@ -55,7 +55,7 @@ The menu talks to the game only through `ui/bridge.ts` and the settings store.
 | `world/`    | everything in the world: ground, sky, weather, houses |
 | `player/`   | the player, camera, controls, collisions              |
 | `items/`    | what the player carries                               |
-| `audio/`    | every sound: made in code, or a recording             |
+| `audio/`    | every sound: a recording, or made in code             |
 | `minimap/`  | the corner map                                        |
 | `ui/`       | the React overlay and the bridge                      |
 | `settings/` | the settings store and its binder                     |

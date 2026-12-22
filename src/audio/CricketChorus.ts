@@ -1,23 +1,32 @@
+import { levelFor } from "./recorded/makeLoop";
+import type { RecordedLoop } from "./recorded/RecordedLoop";
+import type { RecordedSounds } from "./recorded/RecordedSounds";
+
 const VOICES = 3;
 /** How loud one cricket is. */
 const LOUDNESS = 0.045;
+/** The same loudness for the recording, in LUFS. */
+const RECORDED = levelFor(-32);
 /** Seconds of chirps put on the clock ahead, so none are late at a slow frame. */
 const AHEAD = 0.25;
 
 type Cricket = { readonly level: GainNode; next: number };
 
 /**
- * Crickets on a warm night: three of them, each a high note chopped into
+ * Crickets on a warm night: a recording, or three made in code, each a high note chopped into
  * quick pulses — three or four a chirp, about thirty a second, the way a
  * cricket's wing file works — chirping out of step with each other.
  */
 export class CricketChorus {
   private readonly crickets: Cricket[] = [];
+  private readonly take: RecordedLoop;
 
   constructor(
     private readonly context: BaseAudioContext,
     into: AudioNode,
+    recorded: RecordedSounds,
   ) {
+    this.take = recorded.loop("crickets", into);
     for (let voice = 0; voice < VOICES; voice += 1) {
       const note = context.createOscillator();
       note.frequency.value = 4200 + Math.random() * 600;
@@ -32,6 +41,8 @@ export class CricketChorus {
   }
 
   update(activity: number, indoors: boolean): void {
+    this.take.fade(RECORDED * activity * (indoors ? 0.3 : 1), 0.6);
+    if (this.take.ready) return;
     const now = this.context.currentTime;
     const loud = LOUDNESS * activity * (indoors ? 0.3 : 1);
     for (const cricket of this.crickets) {

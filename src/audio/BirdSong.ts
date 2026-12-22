@@ -1,9 +1,13 @@
+import type { RecordedSounds } from "./recorded/RecordedSounds";
+
 /** How loud one bird is, out in the open. */
 const LOUDNESS = 0.11;
+/** What brings a recorded call to the level of the made ones. */
+const RECORDED = 0.4;
 
 /**
- * Birdsong made in code: each call a few quick whistled notes, each note a
- * sine sweeping up or down, from somewhere left or right. Calls come faster
+ * Birdsong, call by call, from somewhere left or right: a recorded call, or a
+ * few quick whistled notes made in code, each a sine sweeping up or down. Calls come faster
  * the busier the birds are (`activity`, 0 to 1) — thickest in the dawn chorus.
  */
 export class BirdSong {
@@ -12,6 +16,7 @@ export class BirdSong {
   constructor(
     private readonly context: BaseAudioContext,
     private readonly into: AudioNode,
+    private readonly recorded: RecordedSounds,
   ) {}
 
   update(activity: number, indoors: boolean): void {
@@ -30,6 +35,16 @@ export class BirdSong {
     const busy = 0.4 + 0.6 * Math.min(1, activity * 3.3);
     level.gain.value = LOUDNESS * busy * (0.5 + 0.5 * Math.random()) * (indoors ? 0.25 : 1);
     level.connect(place).connect(this.into);
+    if (this.recorded.has("bird")) {
+      this.recorded.play(
+        "bird",
+        level,
+        now + 0.02,
+        RECORDED / LOUDNESS,
+        0.92 + Math.random() * 0.16,
+      );
+      return;
+    }
     const pitch = 2400 + Math.random() * 2600;
     const notes = 2 + Math.floor(Math.random() * 4);
     let at = now + 0.02;

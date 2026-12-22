@@ -1,12 +1,12 @@
+import type { CutRule } from "./takeNames";
+
 /** One sound found in a take: where it is, in seconds, and what brings it to the common level. */
 export type Cut = { readonly start: number; readonly seconds: number; readonly gain: number };
 
 /** Seconds each look at the take covers. */
 const LOOK = 0.005;
-/** A sound begins where the take first reaches this share of its loudest moment... */
+/** A sound begins where the take first reaches this share of its loudest moment. */
 const BEGINS_AT = 0.16;
-/** ...and none begins this soon after another: a heel and a toe are one step. */
-const APART = 0.28;
 /** Seconds kept before a sound begins, so its first edge is not cut off. */
 const LEAD = 0.012;
 /** Seconds of quiet left before the next one. */
@@ -19,10 +19,9 @@ const LOUDEST_OVER = 0.1;
 
 /**
  * Finds the separate sounds in one take: a recording of eight footsteps gives
- * eight cuts, all brought to one level, each `longest` seconds at most. What
- * lies between them is never played.
+ * eight cuts, all brought to one level. What lies between them is never played.
  */
-export function cutTake(samples: Float32Array, rate: number, longest: number): Cut[] {
+export function cutTake(samples: Float32Array, rate: number, rule: CutRule): Cut[] {
   const look = Math.max(1, Math.round(LOOK * rate));
   const peaks = new Float32Array(Math.floor(samples.length / look));
   let highest = 0;
@@ -36,16 +35,20 @@ export function cutTake(samples: Float32Array, rate: number, longest: number): C
   }
   if (highest === 0) return [];
   const begins: number[] = [];
-  let last = -Infinity;
+  let began = -Infinity;
+  let sounded = -Infinity;
   for (let at = 0; at < peaks.length; at += 1) {
     if (peaks[at]! < highest * BEGINS_AT) continue;
-    if ((at - last) * LOOK >= APART) begins.push(at * LOOK);
-    last = Math.max(last, begins.at(-1)! / LOOK);
+    if ((at - began) * LOOK >= rule.apart && (at - sounded) * LOOK >= rule.quiet) {
+      begins.push(at * LOOK);
+      began = at;
+    }
+    sounded = at;
   }
   const cuts = begins.map((begin, i) => {
     const start = Math.max(0, begin - LEAD);
     const next = begins[i + 1] ?? samples.length / rate;
-    const seconds = Math.min(longest, next - TAIL - start);
+    const seconds = Math.min(rule.longest, next - TAIL - start);
     return { start, seconds, loudness: loudestOf(samples, rate, start, seconds) };
   });
   const usual = cuts.map((cut) => cut.loudness).sort((a, b) => a - b)[cuts.length >> 1] ?? 0;
