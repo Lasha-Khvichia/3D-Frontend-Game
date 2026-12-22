@@ -30,7 +30,8 @@ other folder connects one system to another.
    has grown (`buildCreatures`, `wildDens`); nothing waits for them.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
-5. `buildSound` wires every sound to what it hears, splashes included.
+5. `buildSound` wires every sound to what it hears, splashes included, and tells
+   the sound when the camera is under water.
 6. All of it comes back as one flat `World`.
 
 **One step** (`stepWorld.ts`, 60 times a second, never while paused). Every

@@ -16,6 +16,7 @@ export const LOOPING = [
   "needles",
   "crickets",
   "fire",
+  "underwater",
 ] as const;
 export type Looping = (typeof LOOPING)[number];
 

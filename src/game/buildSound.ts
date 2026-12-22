@@ -6,6 +6,7 @@ import { PLAYER_HEIGHT } from "../player/createPlayerBean";
 import { StrideTracker } from "../player/StrideTracker";
 import { insideFootprint } from "../world/footprint";
 import { GroundSurfaces } from "../world/GroundSurfaces";
+import { isUnderWater } from "../world/UnderwaterFog";
 import type { House } from "../world/houses/buildHouse";
 import type { Land } from "./buildLand";
 import type { WorldWater } from "./buildWater";
@@ -42,6 +43,8 @@ export function buildSound(
     indoors: () => shelter.covers(eye.x, eye.z, eye.y),
     insideHouse: () =>
       feet() < ON_THE_FLOOR && floors.some((floor) => insideFootprint(floor, eye.x, eye.z)),
+    // The camera, not `eye`: that is the middle of the body, under water at every swim.
+    underWater: () => isUnderWater(land.winterGround, player.controller.camera.position),
   });
   weather.lightning.onStrike((strike) => sound.thunder(strike));
   water.splashes.onSound((heard) => sound.water(heard));

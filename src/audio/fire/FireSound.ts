@@ -15,7 +15,7 @@ const CLOSE = 1.5;
 /** How loud a fire is from right beside it. */
 const LOUDEST = 0.35;
 /** The same loudness for the recording, in LUFS. */
-const RECORDED = levelFor(-29);
+const RECORDED = levelFor(-32);
 /** From outside the house, through a wall: this much of it, and only its low notes. */
 const THROUGH_WALL = 0.35;
 const WALL_TOP = 700;

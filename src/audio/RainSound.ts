@@ -25,7 +25,7 @@ const OUTDOOR_TOP = 7500;
 const INDOOR_TOP = 900;
 const INDOOR_SHARE = 0.6;
 /** A recording of rain on a roof has the roof in it already, so only its level comes down. */
-const RECORDED_INDOOR_SHARE = 0.4;
+const RECORDED_INDOOR_SHARE = 0.25;
 
 /**
  * Rain as it sounds: recordings of a drizzle, a downpour, hail, and rain on a

@@ -16,7 +16,7 @@ const REACH = 30;
 /** How loud a stand of trees close by is in a strong wind. */
 const LOUDEST = 0.14;
 /** The same loudness for the recordings, in LUFS. */
-const RECORDED = levelFor(-27);
+const RECORDED = levelFor(-25);
 /** Through a roof the recordings keep only their low notes. */
 const ROOF_TOP = 900;
 const OPEN_TOP = 16000;

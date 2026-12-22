@@ -702,24 +702,37 @@ down: a short ray finds built things — a bridge, a roof or a branch is wood; a
 boulder, a hearth or a wall top is stone — and the rest comes from the same
 numbers that shape and paint the ground: a house floor is wood, a frozen river
 ice, water over 5 cm splashes, snow over 3 cm crunches (firmer on your own
-trail), steep ground is stone, the shore sand, grass where grass grows, dirt
-above it. Soaked ground adds a squelch.
+trail), the cobbled village street is stone, every other road and tilled soil
+dirt, steep ground is stone, the shore sand, grass where grass grows, dirt
+above it. **Roads are asked about before the soil**, which says that grass would
+grow there: without that every road, and the cobbles, sounded like a meadow.
+Checked in the middle and near the edge of all 714 pieces of country road. Soaked ground adds a squelch.
 
 **Recordings** take the place of made sounds wherever a file exists
-(`src/audio/recorded/`, whose README lists all 26 names and the words to ask
+(`src/audio/recorded/`, whose README lists all 27 names and the words to ask
 ElevenLabs for). The files are not in this repository, because their licence
 forbids sharing them. A take of steps, birds or thunder is cut into its separate
 sounds; a take of rain, wind or fire is made into a loop. Measured with 20
 seconds of noise: the jump at the seam is a tenth of the largest inside the
 sound, the level round it is within 0.1 dB of the middle, and preparing it takes
 20 ms with no block over 8 ms. Every loop is brought to one loudness, so a new
-file needs no level of its own.
+file needs no level of its own, only to be even from one second to the next.
 
 **Under a roof it all sounds as it would indoors**: the rain loses its top end
 and its level, the wind becomes a muffled roar, the leaves a murmur, birds and
 crickets fade. It uses the same test that keeps the rain off
 (`Shelter.covers`). Creaks use the house's walls instead: under the eaves is
 not inside.
+
+**Under water every sound is a blur** (`UnderwaterHearing`). While the camera is
+below the surface, waves included, what comes from above loses everything over
+420 Hz and 4 dB more, splashes and strokes everything over 1,100 Hz, and a low
+murmur of the water itself is heard. Measured: a downpour has 67% of its power
+over 1,000 Hz in the air and 0.2% under water, a bird 77% and none; thunder at
+300 m drops from −15 to −23 LUFS. In the air the stage changes no sample at
+all. Going in and out makes no click, and ten seconds of floating in storm waves
+never set it off. It asks the camera and not the player's place, which is the
+middle of the body and under water at every swim.
 
 **Sound runs on real time, every drawn frame, not in the simulation step**, and
 **stops while the game is paused**: it fades out over 0.1 s and the

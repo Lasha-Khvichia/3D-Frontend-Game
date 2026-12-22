@@ -821,11 +821,16 @@ their true size, and can show in front of a mountain further off than that.
 and stops dead while paused: a 0.1 s fade, then the `AudioContext` is
 suspended, which holds scheduled sounds too. Footsteps are the exception to
 real time: `StrideTracker` hears them in `stepWorld` and `GroundSurfaces`
-names the ground for them. Nothing plays until the player clicks or presses a
-key — browsers keep an `AudioContext` suspended until then. Every sound goes through the master gain and then the
-limiter; a sound connected straight to the destination escapes the volume
+names the ground for them. **Anything new laid on the ground needs its line in
+`GroundSurfaces.at`, before the soil is asked**: `growsAt` says yes under a road,
+and every road sounded like grass. Nothing plays until the player clicks or presses a
+key — browsers keep an `AudioContext` suspended until then. Every sound goes through
+`UnderwaterHearing`, the master gain and then the limiter; a sound connected straight to the destination escapes the volume
 setting and can clip. Rain, wind and leaves go through the weather bus, which
-dips under thunder: a new weather sound belongs there. **Sounds are balanced
+dips under thunder: a new weather sound belongs there. **Connect any other new sound to
+`hearing.fromAbove`, or `hearing.inWater` if it happens in the water, never to the
+master**, or it stays sharp when the player dives; and judge "under water" by the
+camera, never by `eye`, the middle of the body. **Sounds are balanced
 by measured loudness (LUFS), never by comparing gain or peak**: a steady hiss
 is far louder than a click of the same peak, and rain set that way hurt at 10%
 volume. A walking step is about −35 LUFS, a downpour −25, thunder at most −14;

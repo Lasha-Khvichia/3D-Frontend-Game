@@ -19,4 +19,6 @@ export type SoundWorld = {
   indoors(): boolean;
   /** Within a house's walls, where its timbers are heard. */
   insideHouse(): boolean;
+  /** The player's eyes are under water, waves and all, where every sound is a blur. */
+  underWater(): boolean;
 };

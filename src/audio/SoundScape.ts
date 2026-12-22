@@ -13,6 +13,7 @@ import { playThunder } from "./playThunder";
 import { playWater } from "./playWater";
 import { RecordedSounds } from "./recorded/RecordedSounds";
 import type { SoundWorld } from "./soundWorld";
+import { UnderwaterHearing } from "./UnderwaterHearing";
 
 /** How far rain, wind and leaves dip while thunder rolls, so it is heard over them. */
 const UNDER_THUNDER = 0.5;
@@ -35,6 +36,8 @@ export class SoundScape {
   private readonly master = this.context.createGain();
   /** Rain, wind and leaves: one level, so thunder can lower them together. */
   private readonly weatherBus = this.context.createGain();
+  /** Everything goes through it to the master, and is muffled there under water. */
+  private readonly hearing: UnderwaterHearing;
   private readonly ambient: AmbientSounds;
   private readonly recorded: RecordedSounds;
   private readonly steps: FootstepSound;
@@ -50,18 +53,14 @@ export class SoundScape {
     const context = this.context;
     this.master.gain.value = 0;
     this.master.connect(createLimiter(context, context.destination));
-    this.weatherBus.connect(this.master);
     this.rumble = brownNoise(context, 12);
     this.hiss = whiteNoise(context, 2);
     this.recorded = new RecordedSounds(context);
-    this.ambient = new AmbientSounds(
-      context,
-      this.weatherBus,
-      this.master,
-      this.hiss,
-      this.recorded,
-    );
-    this.steps = new FootstepSound(context, this.master, this.hiss, this.recorded);
+    this.hearing = new UnderwaterHearing(context, this.master, this.rumble, this.recorded);
+    const { fromAbove } = this.hearing;
+    this.weatherBus.connect(fromAbove);
+    this.ambient = new AmbientSounds(context, this.weatherBus, fromAbove, this.hiss, this.recorded);
+    this.steps = new FootstepSound(context, fromAbove, this.hiss, this.recorded);
     this.pause = new AudioPause(context, this.master);
     const wake = (): void => void context.resume();
     window.addEventListener("pointerdown", wake);
@@ -85,7 +84,7 @@ export class SoundScape {
     const indoors = this.world.indoors();
     const peal = playThunder(
       this.context,
-      this.master,
+      this.hearing.fromAbove,
       this.rumble,
       this.hiss,
       this.recorded,
@@ -106,11 +105,12 @@ export class SoundScape {
   /** The player falling into water, or an arm of theirs coming down in it. */
   water(sound: WaterSound): void {
     if (!this.listening) return;
-    const { context, master, recorded } = this;
-    if (!recorded.has(sound.kind)) return playWater(context, master, this.hiss, sound);
+    const { context, recorded } = this;
+    const { inWater } = this.hearing;
+    if (!recorded.has(sound.kind)) return playWater(context, inWater, this.hiss, sound);
     const level = WATER_LEVEL[sound.kind] * (0.4 + 0.6 * sound.strength);
     const pitch = 0.9 + Math.random() * 0.2;
-    recorded.play(sound.kind, master, context.currentTime + 0.005, level, pitch);
+    recorded.play(sound.kind, inWater, context.currentTime + 0.005, level, pitch);
   }
 
   private update(): void {
@@ -118,6 +118,7 @@ export class SoundScape {
     this.pause.release();
     if (!this.listening) return;
     this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.2);
+    this.hearing.update(this.world.underWater());
     this.ambient.update(this.world);
   }
 }

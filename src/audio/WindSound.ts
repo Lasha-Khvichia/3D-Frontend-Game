@@ -11,7 +11,7 @@ const STILL = 2.5;
 const GALE = 18;
 const LOUDEST = 0.6;
 /** The same loudness for the recordings, in LUFS. */
-const RECORDED = levelFor(-20);
+const RECORDED = levelFor(-22);
 /** Through a wall a recorded wind keeps only its low notes. */
 const WALL_TOP = 450;
 const OPEN_TOP = 16000;
