@@ -17,6 +17,11 @@ menu and read only by the game.
 (`QUALITY_PRESETS` in `gameSettings.ts`). Changing one of those values by hand
 makes the preset "custom".
 
+**Volumes.** Every setting whose name ends in `Volume` is one (`VolumeKey`), 0 to 1:
+`soundVolume` is the main one, and the other seven are a share of it, 1 by default.
+`menuVolume` is read by the menu's click itself (`mountOverlay`), not pushed by
+`SettingsBinder`.
+
 **Loading.** A saved file is merged onto the defaults. A graphics value the
 file does not have yet is taken from the file's preset, so a player on Low
 never gets a new value at High.

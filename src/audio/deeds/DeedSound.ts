@@ -21,13 +21,12 @@ const RECORDED_AT = -20;
 export class DeedSound {
   constructor(
     private readonly context: BaseAudioContext,
-    private readonly into: AudioNode,
     private readonly noise: AudioBuffer,
     private readonly recorded: RecordedSounds,
   ) {}
 
   /** `strength` is 0 to 1: a wary grunt, or a boar's last cry. */
-  play(what: Deed, strength: number, from: HeardFrom): void {
+  play(what: Deed, strength: number, from: HeardFrom, into: AudioNode): void {
     const recipe = DEED_RECIPES[what];
     const near = 1 - from.away / recipe.reach;
     if (near <= 0) return;
@@ -37,7 +36,7 @@ export class DeedSound {
     const pitch = 0.93 + Math.random() * 0.14;
     const side = context.createStereoPanner();
     side.pan.value = from.right * 0.7;
-    side.connect(this.into);
+    side.connect(into);
     if (recorded.has(what)) {
       recorded.play(what, side, at, level * 10 ** ((recipe.loud - RECORDED_AT) / 20), pitch);
     } else this.make(recipe, side, at, pitch, level * recipe.made);

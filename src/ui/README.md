@@ -29,6 +29,9 @@ name, Ember Days, and "Paused" under it. A settings component renders
 rows only. A save that cannot be kept is said under the title, like a refused
 mouse (`saveRefused`).
 
+**The Sound section** is one slider for each line of `volumeRows.ts`: the main volume,
+then the groups of sounds (`src/audio/README.md` says what is in each).
+
 **A click is heard** for every button and slider pressed: `mountOverlay` starts
 `src/audio/listenForMenuClicks.ts` on the whole overlay, so a new control needs
 nothing of its own.

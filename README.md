@@ -117,10 +117,17 @@ behind the menu. Measured with the shader cache off:
 | Field of view        | 55 to 100 degrees, vertical                                                  |
 | Mouse sensitivity    | 0.25x to 3x                                                                  |
 | Head bob             | 0 to 100 percent of the bounce                                               |
-| Sound volume         | 0 to 100 percent, 70 by default: every sound together                        |
+| Main volume          | 0 to 100 percent, 70 by default: every sound together                        |
+| Weather              | a share of the main volume, as are the next six: rain, wind and thunder      |
+| Footsteps            | steps, jumps, landings, and pushing through deep snow                        |
+| Sea and water        | waves on the beach, splashes, swimming, the murmur under water               |
+| Animals              | birds, crickets and boars                                                    |
+| Doors and fire       | doors, shutters, their locks, creaking timbers and hearths                   |
+| Tools and sword      | the sword, the hoe, and the shovel with its snow                             |
+| Menu clicks          | the click of every button in the menus                                       |
 | Invert vertical look | flips the mouse                                                              |
 | Date                 | jump to any day of the year; the hour stays                                  |
-| Weather              | for testing: Auto, or hold any kind of weather; a held kind is saved         |
+| Weather (World)      | for testing: Auto, or hold any kind of weather; a held kind is saved         |
 | Time of day          | jump the clock, or freeze it                                                 |
 | Travel speed         | 1x to 8x walking and running                                                 |
 | Render distance      | 300 m to 1200 m: where the fog closes in, and past which nothing is built    |

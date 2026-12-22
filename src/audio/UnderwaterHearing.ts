@@ -42,6 +42,7 @@ export class UnderwaterHearing {
   constructor(
     private readonly context: BaseAudioContext,
     into: AudioNode,
+    murmurInto: AudioNode,
     noise: AudioBuffer,
     recorded: RecordedSounds,
   ) {
@@ -55,13 +56,13 @@ export class UnderwaterHearing {
     this.waterFilter.connect(into);
     this.inWater = this.waterFilter;
 
-    this.take = recorded.loop("underwater", into);
+    this.take = recorded.loop("underwater", murmurInto);
     this.murmur = context.createGain();
     this.murmur.gain.value = 0;
     const low = context.createBiquadFilter();
     low.type = "lowpass";
     low.frequency.value = MURMUR_TOP;
-    low.connect(this.murmur).connect(into);
+    low.connect(this.murmur).connect(murmurInto);
     loopNoise(context, noise, low);
   }
 

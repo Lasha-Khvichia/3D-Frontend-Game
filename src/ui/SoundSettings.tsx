@@ -2,20 +2,26 @@ import { SETTINGS_LIMITS } from "../settings/gameSettings";
 import { updateSettings } from "../settings/settingsStore";
 import { useGameSettings } from "./useGameSettings";
 import { SliderRow } from "./SliderRow";
+import { VOLUME_ROWS } from "./volumeRows";
 
-/** One row today. Every sound in the game runs through this one gain. */
+const asPercent = (value: number): string => (value === 0 ? "Off" : `${Math.round(value * 100)}%`);
+
+/** Every sound in the game runs through the main volume and one of the others. */
 export function SoundSettings() {
   const settings = useGameSettings();
 
   return (
     <>
-      <SliderRow
-        label="Sound volume"
-        value={settings.soundVolume}
-        {...SETTINGS_LIMITS.soundVolume}
-        format={(value) => (value === 0 ? "Off" : `${Math.round(value * 100)}%`)}
-        onChange={(soundVolume) => updateSettings({ soundVolume })}
-      />
+      {VOLUME_ROWS.map(({ key, label }) => (
+        <SliderRow
+          key={key}
+          label={label}
+          value={settings[key]}
+          {...SETTINGS_LIMITS.volume}
+          format={asPercent}
+          onChange={(value) => updateSettings({ [key]: value })}
+        />
+      ))}
     </>
   );
 }

@@ -1,0 +1,22 @@
+import type { SoundGroup } from "../SoundMixer";
+import type { Deed } from "./deedRecipes";
+
+/** What is done out in the world: all but the menu's click, which has a volume of its own. */
+export type WorldDeed = Exclude<Deed, "click">;
+
+/** Whose volume each deed follows. */
+export const DEED_GROUPS: Readonly<Record<WorldDeed, SoundGroup>> = {
+  door: "houses",
+  shut: "houses",
+  shutter: "houses",
+  bar: "houses",
+  bolt: "houses",
+  sword: "tools",
+  cut: "tools",
+  hoe: "tools",
+  scoop: "tools",
+  toss: "tools",
+  heap: "tools",
+  grunt: "animals",
+  squeal: "animals",
+};

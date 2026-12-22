@@ -77,7 +77,14 @@ export class SettingsBinder {
     controller.setHeadBobStrength(settings.headBobStrength);
     controller.setMoveSpeedScale(settings.travelSpeed);
     streaming.setRenderDistance(settings.renderDistance);
-    this.targets.sound.setVolume(settings.soundVolume);
+    this.targets.sound.setVolumes(settings.soundVolume, {
+      weather: settings.weatherVolume,
+      footsteps: settings.footstepVolume,
+      water: settings.waterVolume,
+      animals: settings.animalVolume,
+      houses: settings.houseVolume,
+      tools: settings.toolVolume,
+    });
 
     // Hardware scaling is the inverse of resolution, and it sits on top of the
     // device pixel ratio cap rather than replacing it.

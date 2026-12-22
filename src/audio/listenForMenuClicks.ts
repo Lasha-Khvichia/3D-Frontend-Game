@@ -26,9 +26,9 @@ function createClick(volume: () => number): () => void {
   const level = context.createGain();
   level.connect(context.destination);
   const recorded = new RecordedSounds(context, (what) => what === "click");
-  const clicks = new DeedSound(context, level, whiteNoise(context, 1), recorded);
+  const clicks = new DeedSound(context, whiteNoise(context, 1), recorded);
   return () => {
     level.gain.value = volume();
-    clicks.play("click", 1, AT_HAND);
+    clicks.play("click", 1, AT_HAND, level);
   };
 }

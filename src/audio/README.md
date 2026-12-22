@@ -17,9 +17,9 @@ weather, the clock, the trees, the hearths and the player's place.
    suspends the audio clock. Nothing plays behind the menu.
 2. Otherwise the master gain moves to the volume setting.
 3. `UnderwaterHearing` is told whether the player's eyes are under water.
-4. `AmbientSounds` updates rain, wind, leaves and the sea (on the weather bus),
-   and birds, crickets, creaks, the nearest fire and deep snow being pushed
-   through (straight to the hearing stage).
+4. `AmbientSounds` updates rain, wind, leaves, the sea, birds, crickets, creaks,
+   the nearest fire and deep snow being pushed through, each into its group's
+   channel.
 
 **Events.** A lightning strike plays thunder when its sound would arrive, and
 the weather bus dips to half under it. Footsteps come from `StrideTracker` in
@@ -35,8 +35,8 @@ water and swimming strokes come from `PlayerInWater`, also in the step
 2. `SoundScape.deed(what, strength, place)` works out how far off it is and on
    which side. With no place it is in the player's own hands.
 3. `DeedSound` plays its recording, or makes it from its line in
-   `deedRecipes.ts`. A new deed is one line there, a cut rule in `takeNames.ts`,
-   and the call.
+   `deedRecipes.ts`. A new deed is one line there, one in `deedGroups.ts`, a cut
+   rule in `takeNames.ts`, and the call.
 
 **The sea** (`sea/SeaSound.ts`) follows `SoundWorld.sea()`: metres to the water's
 edge, its side, the waves' height, and where the wash is on its way up the
@@ -45,10 +45,30 @@ beach.
 **The menu's click** (`listenForMenuClicks.ts`) has an audio clock of its own: the
 game's is stopped while the menu is open.
 
-**The chain to the speakers:** each sound (rain, wind, leaves and the sea through
-the weather bus), then the hearing stage (`UnderwaterHearing`), then the master gain
-(the volume setting), then the limiter (`createLimiter.ts`), then the speakers.
-A sound connected past the master escapes the volume setting.
+**The chain to the speakers:** each sound, then its group's channel
+(`SoundMixer`), then the weather bus for rain, wind, leaves and the sea, then
+the hearing stage (`UnderwaterHearing`), then the master gain (the main volume),
+then the limiter (`createLimiter.ts`), then the speakers. A sound connected past
+its channel escapes its slider.
+
+**The groups** (`SoundMixer.ts`), each with a slider in the menu:
+
+| Group     | Slider          | What is in it                                          |
+| --------- | --------------- | ------------------------------------------------------ |
+| weather   | Weather         | rain, hail, wind, leaves, thunder                      |
+| footsteps | Footsteps       | steps, jumps, landings, pushing through deep snow      |
+| water     | Sea and water   | beach waves, splashes, strokes, the murmur under water |
+| animals   | Animals         | birds, crickets, boars                                 |
+| houses    | Doors and fire  | doors, shutters, bars, bolts, creaks, hearths          |
+| tools     | Tools and sword | sword, cuts, hoe, shovel and its snow                  |
+| (none)    | Menu clicks     | the menu's click, which has an audio clock of its own  |
+
+A group can have several ways in: the sea goes through the weather bus, a splash
+through the water, and one slider moves both. 100% is the loudness the game is
+balanced at and also the most, so no mix of sliders can hurt. A deed's group is
+its line in `deeds/deedGroups.ts`. A new group needs a name in `SoundGroup`, a
+setting ending in `Volume`, a line in `SettingsBinder`, and a row in
+`src/ui/volumeRows.ts`.
 
 **Under water** (`UnderwaterHearing.ts`):
 
@@ -62,8 +82,8 @@ A sound connected past the master escapes the volume setting.
 4. It fills and clears in about a fifth of a second. In the air the stage
    changes nothing: a sound comes out of it sample for sample the same.
 
-A new sound connects to `fromAbove` or `inWater`, never straight to the master,
-or it stays sharp under water.
+A new sound connects to its group's channel, which leads to `fromAbove` or
+`inWater`. Never connect it straight to the master, or it stays sharp under water.
 
 ## How loud each sound is
 
@@ -125,8 +145,9 @@ recorded sound fades out over its last 15%, so a long one never stops dead.
 
 ## Who reaches what
 
-The player only: the Sound volume slider in the pause menu (`SoundSettings`),
-through `SettingsBinder` to `SoundScape.setVolume`. Nothing plays until the
+The player only: the eight sliders under Sound in the pause menu
+(`SoundSettings`), through `SettingsBinder` to `SoundScape.setVolumes`. The game is
+silent while the menu is open, so a change is heard on Resume. Nothing plays until the
 player clicks or presses a key, because browsers hold sound until then.
 
 ## Start reading

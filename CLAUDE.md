@@ -840,11 +840,13 @@ names the ground for them. **Anything new laid on the ground needs its line in
 `GroundSurfaces.at`, before the soil is asked**: `growsAt` says yes under a road,
 and every road sounded like grass. Nothing plays until the player clicks or presses a
 key — browsers keep an `AudioContext` suspended until then. Every sound goes through
-`UnderwaterHearing`, the master gain and then the limiter; a sound connected straight to the destination escapes the volume
-setting and can clip. Rain, wind, leaves and the sea go through the weather
-bus, which dips under thunder: a new weather sound belongs there. **Connect any other new sound to
-`hearing.fromAbove`, or `hearing.inWater` if it happens in the water, never to the
-master**, or it stays sharp when the player dives; and judge "under water" by the
+its group's channel (`SoundMixer`), `UnderwaterHearing`, the master gain and then the
+limiter; one connected straight to the destination escapes the volume settings and can
+clip. **Connect a new sound to `channels[group]`, never to `hearing` or the master**, or
+its slider does nothing, with no error, and it may stay sharp when the player dives.
+The weather and water channels lead to the weather bus, which dips under thunder; what
+happens in the water goes to `splashes`. A group's 100% is the balanced loudness and the
+most there is: never let a slider go past it. Judge "under water" by the
 camera, never by `eye`, the middle of the body. **Sounds are balanced
 by measured loudness (LUFS), never by comparing gain or peak**: a steady hiss
 is far louder than a click of the same peak, and rain set that way hurt at 10%
@@ -852,7 +854,7 @@ volume. A walking step is about −35 LUFS, a downpour −25, thunder at most �
 render a new sound in an `OfflineAudioContext`, K-weighted, and measure it
 against those before it ships. Wiring is in
 `src/game/buildSound.ts`. **Something done once is a deed**: a line in
-`deedRecipes.ts`, a cut rule in `takeNames.ts`, and a call to `sound.deed`, or a
+`deedRecipes.ts`, its group in `deedGroups.ts`, a cut rule in `takeNames.ts`, and a call to `sound.deed`, or a
 listener in `hearDeeds.ts` where the world does it. The menu's click has an
 `AudioContext` of its own (`listenForMenuClicks`), because the game's is
 suspended while the menu is open. **Every sound has two forms: a recording

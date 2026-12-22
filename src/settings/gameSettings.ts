@@ -21,8 +21,22 @@ export type GameSettings = {
   travelSpeed: number;
   /** Metres. Where the fog closes in, and past which nothing is built. */
   renderDistance: number;
-  /** 0 silent to 1 full: rain, wind, thunder, birds and crickets together. */
+  /** 0 silent to 1 full: every sound together. The ones after it are each a share of it. */
   soundVolume: number;
+  /** Rain, hail, wind, leaves and thunder. */
+  weatherVolume: number;
+  /** Steps, jumps and landings, and pushing through deep snow. */
+  footstepVolume: number;
+  /** Waves on the beach, splashes, swimming, and the murmur under water. */
+  waterVolume: number;
+  /** Birds, crickets and boars. */
+  animalVolume: number;
+  /** Doors, shutters, their locks, creaking timbers and hearths. */
+  houseVolume: number;
+  /** The sword, the hoe, and the shovel with its snow. */
+  toolVolume: number;
+  /** The click of every button in the menus. */
+  menuVolume: number;
 
   /** Fraction of the window actually rendered, then upscaled. */
   renderScale: number;
@@ -41,6 +55,9 @@ export type GameSettings = {
   qualityPreset: QualityPreset;
 };
 
+/** Every setting that is a volume. */
+export type VolumeKey = Extract<keyof GameSettings, `${string}Volume`>;
+
 export const SETTINGS_LIMITS = {
   fieldOfView: { min: 55, max: 100, step: 1 },
   mouseSensitivity: { min: 0.25, max: 3, step: 0.05 },
@@ -48,7 +65,8 @@ export const SETTINGS_LIMITS = {
   renderScale: { min: 0.5, max: 1, step: 0.05 },
   travelSpeed: { min: 1, max: 8, step: 0.5 },
   renderDistance: { min: 300, max: 1200, step: 50 },
-  soundVolume: { min: 0, max: 1, step: 0.05 },
+  /** The most is the loudness the game is balanced at, so no mix of them can hurt. */
+  volume: { min: 0, max: 1, step: 0.05 },
 } as const;
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -62,6 +80,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
   // a setting. Lowering it is for machines that need the frames.
   renderDistance: 1200,
   soundVolume: 0.7,
+  weatherVolume: 1,
+  footstepVolume: 1,
+  waterVolume: 1,
+  animalVolume: 1,
+  houseVolume: 1,
+  toolVolume: 1,
+  menuVolume: 1,
   renderScale: 1,
   autoResolution: true,
   sunEffects: true,

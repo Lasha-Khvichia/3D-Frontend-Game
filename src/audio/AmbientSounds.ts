@@ -8,14 +8,15 @@ import { PloughSound } from "./PloughSound";
 import { RainSound } from "./RainSound";
 import type { RecordedSounds } from "./recorded/RecordedSounds";
 import { SeaSound } from "./sea/SeaSound";
+import type { Channels } from "./SoundMixer";
 import type { SoundWorld } from "./soundWorld";
 import { WindSound } from "./WindSound";
 
 /**
  * The sounds that are always going, following the world every drawn frame:
- * rain, wind, leaves and the sea (on the weather bus, which dips under
- * thunder), birds, crickets, a house's creaks, the nearest fire, and deep snow
- * giving way to the player.
+ * rain, wind, leaves, the sea, birds, crickets, a house's creaks, the nearest
+ * fire, and deep snow giving way to the player. Each goes into its group's
+ * channel, which has its own volume.
  */
 export class AmbientSounds {
   private readonly rain: RainSound;
@@ -30,20 +31,19 @@ export class AmbientSounds {
 
   constructor(
     context: BaseAudioContext,
-    weatherBus: AudioNode,
-    into: AudioNode,
+    into: Channels,
     noise: AudioBuffer,
     recorded: RecordedSounds,
   ) {
-    this.rain = new RainSound(context, weatherBus, recorded);
-    this.wind = new WindSound(context, weatherBus, recorded);
-    this.leaves = new LeafRustle(context, weatherBus, recorded);
-    this.birds = new BirdSong(context, into, recorded);
-    this.crickets = new CricketChorus(context, into, recorded);
-    this.creaks = new HouseCreaks(context, into, noise, recorded);
-    this.fire = new FireSound(context, into, noise, recorded);
-    this.sea = new SeaSound(context, weatherBus, recorded);
-    this.plough = new PloughSound(context, into, noise, recorded);
+    this.rain = new RainSound(context, into.weather, recorded);
+    this.wind = new WindSound(context, into.weather, recorded);
+    this.leaves = new LeafRustle(context, into.weather, recorded);
+    this.birds = new BirdSong(context, into.animals, recorded);
+    this.crickets = new CricketChorus(context, into.animals, recorded);
+    this.creaks = new HouseCreaks(context, into.houses, noise, recorded);
+    this.fire = new FireSound(context, into.houses, noise, recorded);
+    this.sea = new SeaSound(context, into.water, recorded);
+    this.plough = new PloughSound(context, into.footsteps, noise, recorded);
   }
 
   update(world: SoundWorld): void {
