@@ -3356,8 +3356,16 @@ same thing that pauses the game on `Esc` — and closing it takes the mouse back
 inside the key press, which is the only moment the browser allows it. The
 pause menu keeps out of the way while the map is up.
 
-It is a flat map on old paper, painted from the island itself the first time
-you open it — about half a second, once. The roads are drawn on it as a
+**It is painted ahead of time, in the browser's idle moments** once the
+loading screen has gone (`paintInSlices`, a row of pixels at a time). It is
+0.4 to 0.6 s of work, and done in one go on the first opening it froze the
+page for that long. Opened before it is finished, the rest is hurried in
+10 ms slices and the screen says "Drawing the map…". Measured in Chrome on an
+RTX 4050 laptop, the first opening on either world: a 381 to 633 ms block
+before; after, no frame over 64 ms even when hurried, and the same picture.
+
+It is a flat map on old paper, painted from the island itself, once. The
+roads are drawn on it as a
 mapmaker would: each run cased in ink, the country roads brown and the
 village street stone grey, laid **under** the houses and trees so the symbols
 sit on top of them (`drawMapRoads`).

@@ -111,7 +111,10 @@ Days**, written in three places: the tab title and the loading screen in
 changes all three. **A refused lock must never be silent** — the menu stays up either way,
 so `reportPause` publishes the browser's reason and the pause menu prints it
 under the title, above the fold. Swallowing it looks exactly like a game that
-will not start. The world map (`M`) uses the same rule — it lets go of the mouse to
+will not start. **The world map is painted in idle slices after loading**
+(`paintInSlices`), never in one go, and React must be told when it arrives
+(`subscribeToWorldMap`): read once on opening, it left the first press of `M`
+on a paused game with nothing on screen. The world map (`M`) uses the same rule — it lets go of the mouse to
 pause, and hides the pause menu while it is open. Pausing freezes the simulation, keeps rendering, and resets the loop
 accumulator so menu time does not replay as a burst of steps.
 

@@ -19,39 +19,35 @@ export type WorldMapPicture = {
   readonly halfExtent: number;
 };
 
-let painted: WorldMapPicture | null = null;
-
 /**
- * Paints the world map, once, the first time it is asked for. The island
- * never changes shape, so there is nothing to repaint; and painting four
- * million pixels at startup would slow every load for a map few loads open.
+ * Paints the world map, a small piece at a time (`paintInSlices`): it is four
+ * million pixels, about half a second of work. Painted once, because the
+ * island never changes shape.
  * `coarse` is the grid's coarse ground, which a bigger world's map reads;
  * `dens` is every boar den, the wild ones included.
  */
-export function paintWorldMap(
+export function* paintWorldMap(
   terrain: Terrain,
   coarse: CoarseGround,
   dens: readonly Den[],
-): WorldMapPicture {
-  if (painted) return painted;
+): Generator<void, WorldMapPicture, void> {
   const canvas = document.createElement("canvas");
   canvas.width = MAP_PIXELS;
   canvas.height = MAP_PIXELS;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("the browser gave no 2D canvas for the world map");
   const frame = mapFrameOf(terrain.grid.extent);
-  paintMapGround(context, terrain, frame, coarse);
+  yield* paintMapGround(context, terrain, frame, coarse);
   // Under the houses and trees: a road runs past them, not over them.
   drawMapRoads(context, frame);
   drawMapSymbols(context, frame, terrain.rivers.bridges);
   drawMapDens(context, frame, dens);
   const { centreX, centreZ, halfExtent } = frame;
-  painted = {
+  return {
     canvas,
     labels: mapLabels(terrain.grid.plan.painted !== null),
     centreX,
     centreZ,
     halfExtent,
   };
-  return painted;
 }

@@ -632,6 +632,19 @@
   stroke-width: 1.6;
 }
 
+/* Shown for a second or so if the map is opened before it is painted. */
+.world-map__drawing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font:
+    italic 26px Georgia,
+    serif;
+  color: rgb(236 222 190);
+}
+
 .world-map__hint {
   position: absolute;
   bottom: 16px;

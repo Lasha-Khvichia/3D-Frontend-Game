@@ -33,13 +33,13 @@ export function mapFieldStride(metresPerPixel: number, overview: LandOverview): 
  * sample and blended between for each pixel, because each needs neighbours.
  * A river anywhere in a sample's square of the height grid counts, so a
  * narrow one between two samples is still drawn; every river's tiles are
- * always held, so that reads no tile that is not.
+ * always held, so that reads no tile that is not. A row of samples at a time.
  */
-export function sampleMapFields(
+export function* sampleMapFields(
   grid: HeightGrid,
   overview: LandOverview,
   stride: number,
-): MapFields {
+): Generator<void, MapFields, void> {
   const columns = Math.floor((overview.columns - 1) / stride) + 1;
   const rows = Math.floor((overview.rows - 1) / stride) + 1;
   const river = new Float32Array(columns * rows);
@@ -69,6 +69,7 @@ export function sampleMapFields(
       shade[at] =
         (-riseX * RELIEF * LIGHT[0] + LIGHT[1] - riseZ * RELIEF * LIGHT[2]) / length - LIGHT[1];
     }
+    yield;
   }
   return { river, shade, steepness, columns, rows, spacing: stride * overview.spacing };
 }

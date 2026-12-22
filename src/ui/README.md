@@ -43,7 +43,9 @@ settings store; `SettingsBinder` carries it into the game.
 **The fly camera's hint** (`FlyHint.tsx`): one line of its keys at the
 bottom, while `C` has the camera out and the game is not paused.
 
-**The world map** (`WorldMap.tsx`) lays the picture the game painted under
+**The world map** (`WorldMap.tsx`) may open before the picture has arrived: it
+says "Drawing the map…" and `subscribeToWorldMap` tells it when to show it. It
+lays the picture the game painted under
 the names and your arrow. The picture says where its middle is and how far
 it reaches (`centreX`, `centreZ`, `halfExtent`), because a bigger world is
 not centred on today's island. Each name carries its kind, and its look is

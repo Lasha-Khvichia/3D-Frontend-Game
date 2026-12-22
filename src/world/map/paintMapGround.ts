@@ -26,19 +26,21 @@ const HIGHLIGHT: Rgb = [0.97, 0.93, 0.83];
  * for each pixel between; the coast and the ripples come from the depth of
  * the sea alone. Asking the coastline's noise for each of four million pixels
  * took seconds.
+ *
+ * One row of pixels at a time: all of it at once froze the page for half a second.
  */
-export function paintMapGround(
+export function* paintMapGround(
   context: CanvasRenderingContext2D,
   terrain: Terrain,
   frame: MapFrame,
   coarse: CoarseGround,
-): void {
+): Generator<void, void, void> {
   const { grid } = terrain;
   const { extent } = grid;
   const { centreX, centreZ, halfExtent, metresPerPixel } = frame;
   const overview = landOverview(grid, coarse);
   const stride = mapFieldStride(metresPerPixel, overview);
-  const fields = sampleMapFields(grid, overview, stride);
+  const fields = yield* sampleMapFields(grid, overview, stride);
   const { river, shade, steepness, columns, rows } = fields;
   const blend = (field: Float32Array, gx: number, gz: number): number =>
     blendField(field, columns, rows, gx, gz);
@@ -50,7 +52,7 @@ export function paintMapGround(
     for (let channel = 0; channel < 3; channel += 1)
       colour[channel]! += (ink[channel]! - colour[channel]!) * share;
   };
-  for (let py = 0; py < MAP_PIXELS; py += 1) {
+  const paintRow = (py: number): void => {
     const z = halfExtent - (py + 0.5) * metresPerPixel + centreZ;
     for (let px = 0; px < MAP_PIXELS; px += 1) {
       const x = (px + 0.5) * metresPerPixel - halfExtent + centreX;
@@ -86,6 +88,10 @@ export function paintMapGround(
       image.data[at + 2] = colour[2]! * 255;
       image.data[at + 3] = 255;
     }
+  };
+  for (let py = 0; py < MAP_PIXELS; py += 1) {
+    paintRow(py);
+    yield;
   }
   context.putImageData(image, 0, 0);
 }

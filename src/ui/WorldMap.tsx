@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { WorldMapPicture } from "../world/map/paintWorldMap";
-import { readWorldMap } from "./bridge";
+import { readWorldMap, subscribeToWorldMap } from "./bridge";
 import { useGameStats } from "./useGameStats";
 import { useMapView } from "./useMapView";
 import { useWorldMapKeys } from "./useWorldMapKeys";
@@ -13,9 +13,15 @@ import { useMapOpen } from "./worldMapOpen";
 export function WorldMap() {
   useWorldMapKeys();
   const open = useMapOpen();
-  const picture = open ? readWorldMap() : null;
+  const picture = useSyncExternalStore(subscribeToWorldMap, readWorldMap);
+  if (!open) return null;
   // Mounted fresh on every open, so it always opens centred on you.
-  return picture ? <OpenWorldMap picture={picture} /> : null;
+  if (picture) return <OpenWorldMap picture={picture} />;
+  return (
+    <div className="world-map">
+      <p className="world-map__drawing">Drawing the map…</p>
+    </div>
+  );
 }
 
 function OpenWorldMap({ picture }: { picture: WorldMapPicture }) {

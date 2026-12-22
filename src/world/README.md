@@ -64,6 +64,17 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    names (`map/mapLabels.ts`). The Spine's snow cap is circles in
    `weather/snow/snowCover.ts`.
 
+**How the world map is painted** (`map/`).
+
+1. `serveWorldMap` waits for the loading screen to go, then for the coarse
+   ground and the wild dens.
+2. `paintInSlices` runs `paintWorldMap` in idle moments: the fields a row at a
+   time, the ground a row of pixels at a time, then roads, symbols and dens.
+3. The finished picture goes to the UI (`setWorldMap`), which is told when it
+   arrives.
+4. `M` only says where the player stands, at once. If the picture is not
+   finished, the rest is hurried in 10 ms slices.
+
 **How a model made in Blender gets into the world** (`models/`, `barrels/`).
 
 1. A script in `tools/blender/` wrote one GLB with every detail level, and its

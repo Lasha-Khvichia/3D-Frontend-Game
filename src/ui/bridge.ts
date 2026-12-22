@@ -60,13 +60,23 @@ export function readMiniMapCanvas(): HTMLCanvasElement | null {
 }
 
 /**
- * The world map picture, painted by the game on the first "open-map" command.
+ * The world map picture, painted by the game once it has loaded. The map may
+ * be open before the picture is here, so React has to be told when it comes.
  * A raw element, like the mini-map canvas: in React state it would be copied.
  */
 let worldMap: WorldMapPicture | null = null;
+const worldMapListeners = new Set<() => void>();
 
 export function setWorldMap(picture: WorldMapPicture): void {
   worldMap = picture;
+  for (const listener of worldMapListeners) listener();
+}
+
+export function subscribeToWorldMap(listener: () => void): () => void {
+  worldMapListeners.add(listener);
+  return () => {
+    worldMapListeners.delete(listener);
+  };
 }
 
 export function readWorldMap(): WorldMapPicture | null {
