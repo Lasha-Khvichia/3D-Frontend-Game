@@ -885,6 +885,12 @@ in front of it hides the clouds behind it, and a cloud in front of the sun
 hides the sun. The land between 1,300 m and 1,400 m is behind the veil too,
 which is harmless — the fog has fully hidden it by 1,200 m.
 
+**Distance alone does not put the discs behind the veil.** Cloud makes a disc
+partly see-through (`mesh.visibility`), and Babylon draws see-through meshes
+last, in the order of their `alphaIndex`. Without one the moon was drawn after
+the veil: a sharp, full moon on top of an overcast sky. The discs are at -2, the
+sun's glare at -1, the veil at 0.
+
 ### How a cloud is drawn
 
 1. **Noise, built once.** A 64³ volume of Perlin-Worley lumps, a 32³ volume of
@@ -1043,7 +1049,14 @@ Three numbers decide how dark night is. All are named constants:
 | ---------------- | ----------------- | -------------------------------- |
 | `STARLIGHT`      | `ambientLight.ts` | Floor on a moonless night        |
 | `MOONLIT_SKY`    | `ambientLight.ts` | Extra sky glow from a high moon  |
-| `MOON_LIGHT_MAX` | `SunAndMoon.ts`   | The moon's own directional light |
+| `MOON_LIGHT_MAX` | `SkyLights.ts`    | The moon's own directional light |
+
+**A closed sky takes the moon's light off the land** (`moonlightLeft` in
+`sky/skyThrough.ts`): both its directional light and its share of the sky's glow
+fall to 12% by 92% cover, and in fog. Before, a rainy night was as moonlit as a
+clear one. Broken cloud takes nothing here, because its shadows already dim the
+ground they fall on. It never reaches zero: at zero the moon's shadows would
+switch off, and every material would be rebuilt while playing.
 
 The ground's `diffuseColor` matters as much as any of them. A near-black ground
 reads as unlit no matter how strong the light is.

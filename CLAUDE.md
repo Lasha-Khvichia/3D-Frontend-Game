@@ -847,6 +847,11 @@ before using it: `cutRule` (`takeNames.ts`) decides where one step ends and the
 next begins, and loose ground is easily cut into half steps. House creaks are heard **only inside a house's
 walls** (the footprint), not under a roof's eaves (`Shelter.covers`).
 
+**Anything see-through in the sky needs its `alphaIndex` below the veil's 0**
+(discs -2, glare -1): a disc dimmed by cloud is see-through, and without one it
+is drawn last, over the cloud that hides it. The moon's light on the land goes
+through `SceneLighting.moonlight`, never at full strength from `moonUp`.
+
 **Anything drawn behind the cloud veil must be dimmed by `behindClouds`**
 (`src/world/sky/skyThrough.ts`): stars, the sun and moon discs, the glare.
 Fog thins the drawn clouds out (`cloudsShown`) and rain a little, and the

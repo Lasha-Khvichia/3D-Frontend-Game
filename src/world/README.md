@@ -96,6 +96,16 @@ its shaders twice. The clouds are traced once on arrival though the game is
 paused, or they stay missing behind the menu. `SunGodRays.attach` lets the
 loading screen draw the view with the sun's shafts both on and off.
 
+**How cloud hides the sun and the moon.**
+
+1. `CloudedBodies` asks how much cloud stands in front of each (`cloudShadeAt`).
+2. The discs and the sun's glare are dimmed by it and drawn before the cloud
+   veil (`CelestialBodies`, `alphaIndex`), so the drawn cloud covers them.
+3. The halos are added over the finished picture, so `CelestialGlow` dims them.
+4. On the ground, cloud shadows dim the light where they fall
+   (`CloudShadowPlugin`). Under a closed sky `moonlightLeft` also takes the
+   moon's light and its glow off the whole land.
+
 **How grass is drawn.** Two patches of thin-instanced blades follow the
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
 `GrassTintPlugin` gives each blade its own shade from where it stands.

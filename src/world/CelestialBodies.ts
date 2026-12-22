@@ -43,7 +43,11 @@ export class CelestialBodies {
     this.sunGlare.material.fogEnabled = false;
     this.moonDisc.material.fogEnabled = false;
     this.glow = new CelestialGlow(scene, this.sunDisc.mesh, this.moonDisc.mesh);
-    // Under the clouds, not over them: drawn before the cloud veil.
+    // Under the clouds, not over them: drawn before the cloud veil. The discs
+    // need it as much as the glare: a disc that cloud has dimmed is no longer
+    // solid, and without a place in this order it was drawn last, over the cloud.
+    this.sunDisc.mesh.alphaIndex = -2;
+    this.moonDisc.mesh.alphaIndex = -2;
     this.sunGlare.mesh.alphaIndex = -1;
   }
 

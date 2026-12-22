@@ -31,7 +31,7 @@ export class SkyLights {
     this.shadows = new SunShadows(this.sunLight, this.moonLight);
   }
 
-  /** Lights the world from where the bodies stand; `sunUp` and `moonUp` are how much of each is up. */
+  /** Lights the world from where the bodies stand; `sunUp` and `moonUp` are how much of each is up and gets through. */
   shine(
     lighting: TimeOfDayLighting,
     towardSun: Vector3,

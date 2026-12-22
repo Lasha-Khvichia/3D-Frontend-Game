@@ -10,7 +10,7 @@ import {
   type TimeOfDayLighting,
 } from "./timeOfDayPalette";
 import { paintAir } from "./weather/weatherAir";
-import { behindClouds, cloudsShownOf, throughClouds } from "./sky/skyThrough";
+import { behindClouds, cloudsShownOf, moonlightLeft, throughClouds } from "./sky/skyThrough";
 import {
   applySkyWeather,
   copySkyWeather,
@@ -54,6 +54,11 @@ export class SceneLighting {
     return cloudsShownOf(this.weather);
   }
 
+  /** Share of the moon's light the weather leaves the land, 0 to 1. */
+  get moonlight(): number {
+    return moonlightLeft(this.weather);
+  }
+
   /** Share of a light beyond `cover` of cloud reaching the eye: for halos over the picture. */
   throughClouds(cover: number): number {
     return throughClouds(cover, this.weather);
@@ -77,12 +82,12 @@ export class SceneLighting {
     if (this.flash > 0) flashSky(palette, this.flash);
     scene.clearColor.copyFrom(palette.background);
     paintAir(scene, palette.background, this.weather.mist);
-    sunAndMoon.shine(palette);
+    sunAndMoon.shine(palette, this.moonlight);
     applyAmbientLight(
       this.ambientLight,
       palette,
       sunAndMoon.sunAboveHorizon,
-      sunAndMoon.moonAboveHorizon,
+      sunAndMoon.moonAboveHorizon * this.moonlight,
     );
     this.ambientLight.intensity += this.flash * FLASH_FILL;
   }

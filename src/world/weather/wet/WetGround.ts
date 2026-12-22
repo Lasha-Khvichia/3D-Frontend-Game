@@ -58,13 +58,15 @@ export class WetGround implements WeatherListener {
     wetField.zenith.copyFrom(zenith);
     // Brighter by day: the water mirrors the whole lit dome, not just its average colour.
     wetField.skyStrength = 0.9 + 0.4 * lightIntensity;
-    const { sunAndMoon } = this.dayNight;
+    const { sunAndMoon, light } = this.dayNight;
     const sunUp = sunAndMoon.sunHeight > 0.02;
     wetField.toSun.copyFrom(sunUp ? sunAndMoon.sunDirection : sunAndMoon.moonDirection);
     const { x, y, z } = this.eye;
     // No glint off water the mountain's shadow is over.
     wetField.sunStrength =
-      (sunUp ? lightIntensity : MOONLIGHT * Math.max(0, sunAndMoon.moonHeight * 4)) *
+      (sunUp
+        ? lightIntensity
+        : MOONLIGHT * light.moonlight * Math.max(0, sunAndMoon.moonHeight * 4)) *
       this.shade.lightAt(x, z, y);
   }
 }

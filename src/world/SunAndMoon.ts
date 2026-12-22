@@ -73,9 +73,10 @@ export class SunAndMoon extends SkyPlaces {
     this.lights.shadows.removeCaster(mesh);
   }
 
-  /** Lights the world from where `place` put them, in this step's colours. */
-  shine(lighting: TimeOfDayLighting): void {
-    this.lights.shine(lighting, this.towardSun, this.towardMoon, this.sunUp, this.moonUp);
+  /** Lights the world from where `place` put them, in this step's colours; `moonlight` is the share the weather leaves. */
+  shine(lighting: TimeOfDayLighting, moonlight: number): void {
+    const moon = this.moonUp * moonlight;
+    this.lights.shine(lighting, this.towardSun, this.towardMoon, this.sunUp, moon);
     this.bodies.place(this.towardSun, this.towardMoon, this.focus);
   }
 }

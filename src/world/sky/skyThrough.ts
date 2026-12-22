@@ -22,6 +22,24 @@ export function throughClouds(cover: number, weather: Readonly<SkyWeather>): num
   return (1 - cover) * (1 - murkOf(weather));
 }
 
+/** Cover at which the sky starts to close over the moon, and at which it is shut. */
+const CLOSES_FROM = 0.6;
+const CLOSED_BY = 0.92;
+/** The most of the moon's light that a shut sky takes off the land. */
+const MOON_LOST = 0.88;
+
+/**
+ * Share of the moon's light left over the whole land. Broken cloud takes none
+ * here: its shadows (`CloudShadowPlugin`) dim the ground they fall on. A
+ * closed sky and thick air leave next to nothing, never quite nothing: at
+ * zero the moon's shadows would switch off, and every material be rebuilt.
+ */
+export function moonlightLeft(weather: Readonly<SkyWeather>): number {
+  const t = Math.min(1, Math.max(0, (weather.cover - CLOSES_FROM) / (CLOSED_BY - CLOSES_FROM)));
+  const closed = t * t * (3 - 2 * t);
+  return 1 - MOON_LOST * Math.max(closed, murkOf(weather));
+}
+
 /**
  * What a light drawn behind the cloud veil — the sun, the moon, a star — must
  * be dimmed by, with `cover` of cloud in front of it. The veil already covers

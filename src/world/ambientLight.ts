@@ -21,10 +21,10 @@ export function applyAmbientLight(
   light: Light,
   lighting: TimeOfDayLighting,
   sunAboveHorizon: number,
-  moonAboveHorizon: number,
+  moonlight: number,
 ): void {
   const dayIntensity = lighting.lightIntensity * DAY_SHARE;
-  const nightIntensity = STARLIGHT + MOONLIT_SKY * moonAboveHorizon;
+  const nightIntensity = STARLIGHT + MOONLIT_SKY * moonlight;
 
   light.intensity = lerp(nightIntensity, dayIntensity, sunAboveHorizon);
   light.diffuse.r = lerp(NIGHT_COLOUR[0], lighting.lightColor.r, sunAboveHorizon);
