@@ -64,6 +64,11 @@ the Crescent region (the Wheatlands, the Saltmarsh, the Long Spit) and sea
 menu. It names what each key does on land and in deep water. Add a key there
 when you add one to the game.
 
+**The line at the bottom of the screen** (`InteractionPrompt.tsx`) says what a key
+would do just now, such as "E put out the fire". The game chooses the words
+(`workTheGround`, `tendFire`) and sends them with `publishPrompt`, only when they
+change. `E` has several jobs: the fire looked at, then shutters, then the ground.
+
 ## Who reaches what
 
 The player, whenever the game is paused (the mouse is free). Commands such as
