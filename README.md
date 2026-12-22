@@ -1919,20 +1919,27 @@ The sea is one see-through sheet to the horizon, with a dark floor under it.
 The floor has to exist: the terrain stops at the edge of its grid, and
 see-through water over nothing shows the sky.
 
-| Depth                   | What happens                               |
-| ----------------------- | ------------------------------------------ |
-| Up to 1.1 m             | you wade, down to 40% of walking speed     |
-| Over 1.2 m              | you swim (see "Swimming" below)            |
-| 60 m out from the beach | you are put back on the beach, facing land |
+| Depth                         | What happens                               |
+| ----------------------------- | ------------------------------------------ |
+| Up to 1.1 m                   | you wade, down to 40% of walking speed     |
+| Over 1.2 m                    | you swim (see "Swimming" below)            |
+| 100 m short of the grid's end | you are put back on the beach, facing land |
 
-**The shelf is shallow all the way out to the edge**, so the edge can be reached
-on foot — that was the point. Beyond it the seabed drops away. The turn-back
-fires 15 m short of that drop: a player stopped by deep water would be
-standing in the sea with nothing to tell them why.
+**Wade 25 m, then swim.** The shelf runs 25 m out from every beach, never
+deeper than 1.05 m. Over the next 50 m the seabed drops to 21.5 m under the
+surface (`coastProfile`).
 
-The edge is measured in distance from the coast, not from the middle of the
-map, so it follows the island's shape — the same distance out from every
-beach, bays and headlands included. Wading out takes about 22 seconds.
+**The edge of the world is the end of its ground, not a distance from land**
+(`WorldEdge`, from `grid.extent`). It used to turn the player round 60 m from
+any coast, from before there was swimming. That closed the water between two
+islands: nobody could reach the island in the middle of the Sound, and nobody
+ever swam in the sea. Today's island has at least 326 m of open sea to swim
+in, and the whole Sound is open on the Crescent.
+
+Swum with the real controller, at 3 m/s, from the mainland to the island in
+the middle of the Sound: 2,072 to 2,736 m of water depending on the side,
+**11.5 to 15 minutes**, never put back. The travel speed setting multiplies it.
+At 1,600 points round each world's edge the sea is over 20 m deep.
 
 **You are put back on the nearest beach**: the walk goes up the slope of the
 distance to the coast, in steps no longer than 50 m. Walking back towards the
@@ -1941,8 +1948,8 @@ Sound across the whole bay.
 
 ### Swimming
 
-The shelf never passes 1.05 m, so the sea is waded. Deep water is the rivers:
-2.3 m in the middle of a full-width channel.
+Deep water is the sea past its 25 m shelf, and the rivers: 2.3 m in the middle
+of a full-width channel.
 
 | Keys in deep water | What the body does                                |
 | ------------------ | ------------------------------------------------- |
@@ -1966,7 +1973,13 @@ their eyes under water. Measured in the middle of the Westwater, holding W:
 | Along the river, 3 s      | 0.0 m, eyes 0.56 m under   | 8.5 m, floating         |
 | To the bank, 7 s          | 21.3 m at 40% wading speed | 26.5 m, out on the bank |
 
-**Under water is numbers only** (`UnderwaterFog`). The fog's start, end and
+**In the sea a shell of murk stands round the eye** (`createMurkShell`), 20 m
+out, past where the murk is complete. The sky takes no fog, so its clouds
+showed through the see-through surface from 15 m down, and a bright line of it
+at the horizon. The shell wears the sea floor's material, so a dive builds
+no new shader (0, measured on WebGL).
+
+**Everything else under water is numbers only** (`UnderwaterFog`). The fog's start, end and
 colour change for the view's draw and go back after it: 14 m of sight,
 green-blue from the air's own haze, darker 5% a metre down. The sea draws both
 faces, decided at load. Measured on a second round of dives, after everything

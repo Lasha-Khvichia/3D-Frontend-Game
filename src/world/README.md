@@ -110,7 +110,11 @@ time. Walking through a door froze the game for up to 3.5 s that way.
    its feet (`Ground.waterSurfaceAt`). Above it, nothing happens.
 2. Under it, the fog's start, end and colour are swapped for murky water:
    14 m of sight, green-blue, darker the deeper. The ground mist goes to 0.
-3. Just after the view is drawn, the air's numbers are put back.
+3. In the sea, a shell of murk is put 20 m round the eye
+   (`createMurkShell.ts`), because the sky takes no fog and would show
+   through the water. It wears the sea floor's material.
+4. Just after the view is drawn, the shell goes and the air's numbers are
+   put back.
 
 Because the swap covers only the view's draw, nothing that sets the air's
 fog ever sees it, and the mini-map, drawn earlier, keeps clear air. The sea
@@ -122,9 +126,10 @@ river sheets already did.
 (`roads/roadCountry.ts`). The mountain shade sweeps the whole world's coarse
 ground and sends a 3 km window round the player (`light/TerrainShadeMap.ts`).
 The world map is framed on the grid's middle (`map/mapFrame.ts`) and painted
-from the coarse ground on a bigger world (`terrain/landOverview.ts`). The world's edge puts
-the player on the nearest beach, up the slope of the distance to the coast
-(`WorldEdge.ts`). Anything new that covers the whole land takes its size from
+from the coarse ground on a bigger world (`terrain/landOverview.ts`). The world's edge is
+100 m inside the grid's end; it puts a swimmer who gets there on the nearest
+beach, up the slope of the distance to the coast (`WorldEdge.ts`). All the sea
+inside it can be swum. Anything new that covers the whole land takes its size from
 `grid.extent`, never from a fixed half-width round the origin, and reads the
 coarse ground (`grid.coarse`), never every tile: on a bigger world that
 would grow them all on the page.

@@ -1,11 +1,17 @@
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { createMurkShell } from "./createMurkShell";
+import type { Terrain } from "./terrain/Terrain";
 import type { Ground } from "./terrain/Ground";
+import { SEA_LEVEL } from "./terrain/terrainConstants";
 import { mistField } from "./weather/HeightMistPlugin";
 
 /** Metres one can see under water, to where the murk is complete. */
 const SIGHT = 14;
+/** Metres to the shell that hides the sky in the sea: past where the murk is complete. */
+const SHELL_RADIUS = 20;
 /** The water's colour as a share of the air's haze: daylight turns green-blue, night stays dark. */
 const TINT = [0.2, 0.45, 0.48] as const;
 /** Each metre further down takes this much of the light away... */
@@ -26,7 +32,8 @@ const DARKEST = 0.4;
  * The numbers are swapped in for the view's own draw and put back after it.
  * Nothing that sets the air's fog — the weather, the render distance, the
  * time of day — ever sees them, and the mini-map, drawn before the view,
- * keeps the air's.
+ * keeps the air's. In the sea a shell of murk stands round the eye for that
+ * draw too, because the sky takes no fog; a river is too shallow to need it.
  */
 export class UnderwaterFog {
   private swapped = false;
@@ -34,11 +41,14 @@ export class UnderwaterFog {
   private airStart = 0;
   private airEnd = 0;
   private airMist = 0;
+  private readonly shell: Mesh;
 
   constructor(
     private readonly scene: Scene,
     private readonly ground: Ground,
+    terrain: Terrain,
   ) {
+    this.shell = createMurkShell(scene, SHELL_RADIUS, terrain.seaFloorMaterial);
     scene.onBeforeCameraRenderObservable.add((camera) => this.dive(camera));
     scene.onAfterCameraRenderObservable.add(() => this.surface());
   }
@@ -62,11 +72,15 @@ export class UnderwaterFog {
     scene.fogEnd = SIGHT;
     scene.fogColor.set(air.r * TINT[0] * light, air.g * TINT[1] * light, air.b * TINT[2] * light);
     mistField.density = 0;
+    if (waterline > SEA_LEVEL) return;
+    this.shell.position.set(x, y, z);
+    this.shell.setEnabled(true);
   }
 
   private surface(): void {
     if (!this.swapped) return;
     this.swapped = false;
+    this.shell.setEnabled(false);
     const scene = this.scene;
     scene.fogStart = this.airStart;
     scene.fogEnd = this.airEnd;

@@ -687,8 +687,14 @@ froze for 1.1 s. Any new camera needs the same.
 `MAX_WADE_DEPTH` strokes replace the legs, jumps and gravity; the move still
 goes through `moveWithCollisions` and `settleOnGround` lays the bed under the
 feet. Shift dives, never Ctrl: Ctrl+W closes the tab and no page can stop it.
+The sea is waded for 25 m (`SHELF_WIDTH`), then swum. **The world's edge is
+100 m inside `grid.extent`, never a distance from the coast** (`WorldEdge`):
+a limit measured from land closes the water between two islands. Changing
+the seabed also moves the river beds at their mouths by a few centimetres.
 **Under water is fog numbers only** (`src/world/UnderwaterFog.ts`): start, end
-and colour, swapped in for the view's draw and put back after it. Never change
+and colour, swapped in for the view's draw and put back after it, plus in the
+sea a shell of murk that hides the sky (it shares the sea floor's material,
+or the first dive would build a shader). Never change
 `fogMode`, `fogEnabled` or a `backFaceCulling` on a dive — each makes new
 shaders or pipelines, and the dive freezes like the door did.
 

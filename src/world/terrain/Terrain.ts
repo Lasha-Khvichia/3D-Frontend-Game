@@ -1,3 +1,4 @@
+import type { Material } from "@babylonjs/core/Materials/material";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { WorldEntity } from "../../core/WorldEntity";
@@ -65,6 +66,11 @@ export class Terrain extends WorldEntity implements Ground {
   /** All the water, sea and rivers, for passes that should see straight through it. */
   get waterMeshes(): Mesh[] {
     return [...this.sea, ...this.rivers.waterMeshes];
+  }
+
+  /** What the sea's dark floor is made of. */
+  get seaFloorMaterial(): Material | null {
+    return this.sea[1]?.material ?? null;
   }
 
   heightAt(x: number, z: number): number {

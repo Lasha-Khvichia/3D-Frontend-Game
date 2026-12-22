@@ -40,7 +40,7 @@ export function buildLand(
   const player = attachPlayer(scene, canvas, miniMap, winterGround);
   const { bean, camera } = player.controller;
   // Murky water round the eye once it is under. Hooked to the view's draw, so it needs no step.
-  new UnderwaterFog(scene, winterGround);
+  new UnderwaterFog(scene, winterGround, terrain);
   sunAndMoon.addShadowCaster(bean);
   sunAndMoon.setShadowFocus(bean.position);
   // Only what is registered flattens the grass. The ground never does.

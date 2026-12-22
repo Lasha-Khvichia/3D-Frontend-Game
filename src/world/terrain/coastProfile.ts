@@ -18,9 +18,9 @@ const DROP_OFF = 50;
  *
  * - **Land**, level at zero, which is where every settlement stands.
  * - **Beach**, easing down 2.5 m to the waterline over sixty metres.
- * - **Shelf**, a long shallow run out to sea, never deeper than a player can
- *   wade. This is what makes the edge of the world reachable on foot.
- * - **Drop-off**, then deep water nobody can reach.
+ * - **Shelf**, a short shallow run out to sea, never deeper than a player can
+ *   wade.
+ * - **Drop-off**, then deep water, which is swum.
  */
 export function coastProfile(inside: number): number {
   if (inside >= BEACH_WIDTH) return 0;

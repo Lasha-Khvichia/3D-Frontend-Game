@@ -29,7 +29,8 @@ and health, and what it holds in its hands.
 
 **Swimming** (`Swimming.ts`), in place of steps 2 to 9.
 
-1. `takeOver` decides it each step. It starts in water deeper than 1.2 m
+1. `takeOver` decides it each step. At sea that is about 27 m from the beach.
+   It starts in water deeper than 1.2 m
    (`MAX_WADE_DEPTH`) once the body is in it to the chest. It ends in water
    under 1.05 m, or once the body is mostly out. The margin stops the edge of
    deep water flickering between wading and swimming.

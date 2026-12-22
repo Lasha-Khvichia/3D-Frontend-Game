@@ -68,7 +68,7 @@ const warpAlongZ = createNoise2D(172);
  *
  * Not an exact distance to the nearest beach — the warp bends space a little —
  * but it goes from positive to negative exactly once along any line out from
- * the middle, and the beach, the shallow shelf and the edge of the world are
+ * the middle, and the beach, the shallow shelf and the drop to deep water are
  * all measured in it, so they always agree with each other.
  *
  * Every settlement is unioned in as a disc of land of its own. The coast is

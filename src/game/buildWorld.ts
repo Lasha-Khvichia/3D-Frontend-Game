@@ -65,8 +65,8 @@ export async function buildWorld(
 
   // M opens the painted world map; it is drawn the first time, then kept.
   serveWorldMap(terrain, player.controller.bean, player.controller.camera);
-  // Wade too far out to sea and you are put back on the beach.
-  const worldEdge = new WorldEdge(terrain);
+  // Swim out to the end of the world and you are put back on the nearest beach.
+  const worldEdge = new WorldEdge(terrain, terrain.grid.extent);
 
   // Grass keeps out of every stone, trunk, wall, barrel and road, shortening beside them.
   const blockers = blockGrass(houses, woodland, boulders, lanterns, barrels);

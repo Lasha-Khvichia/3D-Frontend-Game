@@ -17,11 +17,10 @@ export const GRID_HALF_EXTENT = 1536;
 /** Deepest water a player wades through. Past this they swim (`src/player/Swimming.ts`). */
 export const MAX_WADE_DEPTH = 1.2;
 /**
- * How far the shallow shelf runs out from the beach before the seabed drops.
- * Shallow enough to wade the whole way, which is what lets the player reach
- * the edge of the world on foot and be turned round there.
+ * How far the shallow shelf runs out from the beach before the seabed drops:
+ * a strip to wade in, and then the sea is swum.
  */
-export const SHELF_WIDTH = 75;
+export const SHELF_WIDTH = 25;
 /** Depth of the water at the outer edge of the shelf. Under the wading limit. */
 export const SHELF_DEPTH = 1.05;
 /** Where the seabed levels off once it has dropped off the shelf. */

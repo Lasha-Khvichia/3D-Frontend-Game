@@ -1,16 +1,10 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { publishNotice } from "../ui/bridge";
 import type { Ground } from "./terrain/Ground";
-import { SHELF_WIDTH } from "./terrain/terrainConstants";
+import { extentSpan, type GridExtent } from "./terrain/gridExtent";
 
-/**
- * How far out to sea the player may wade before being turned round.
- *
- * Short of the edge of the shelf on purpose: past the shelf the seabed drops
- * away too deep to wade, and a player stopped by deep water would be standing
- * in the sea with nothing to tell them why.
- */
-const TURN_BACK_AT = -(SHELF_WIDTH - 15);
+/** Metres inside the end of the height grid the player is turned round. All of it is open sea. */
+const SHORT_OF_THE_END = 100;
 /** How far up the beach they are put back. */
 const SET_DOWN_INLAND = 12;
 /** Metres either side of a point the slope of the distance to the coast is read over. */
@@ -27,17 +21,29 @@ type Traveller = {
 };
 
 /**
- * The edge of the world: wade far enough out to sea and you are put back on
- * the beach, facing the land, and told why.
+ * The edge of the world: swim out to where the world's ground ends and you
+ * are put back on the nearest beach, facing the land, and told why.
  *
- * Measured in distance from the coast rather than from the middle of the map,
- * so the edge follows the island's shape — the same distance out from every
- * beach, bays and headlands included.
+ * Measured from the end of the height grid and never from the coast: any
+ * limit on the distance from land would close the water between two islands.
  */
 export class WorldEdge {
   private noticeLeft = 0;
+  private readonly west: number;
+  private readonly east: number;
+  private readonly south: number;
+  private readonly north: number;
 
-  constructor(private readonly ground: Ground) {}
+  constructor(
+    private readonly ground: Ground,
+    extent: GridExtent,
+  ) {
+    const { width, depth } = extentSpan(extent);
+    this.west = extent.originX + SHORT_OF_THE_END;
+    this.east = extent.originX + width - SHORT_OF_THE_END;
+    this.south = extent.originZ + SHORT_OF_THE_END;
+    this.north = extent.originZ + depth - SHORT_OF_THE_END;
+  }
 
   update(seconds: number, traveller: Traveller): void {
     if (this.noticeLeft > 0) {
@@ -46,7 +52,7 @@ export class WorldEdge {
     }
 
     let { x, z } = traveller.bean.position;
-    if (this.ground.inlandAt(x, z) > TURN_BACK_AT) return;
+    if (x > this.west && x < this.east && z > this.south && z < this.north) return;
 
     // Up the slope of the distance to the coast, which leads straight to the
     // nearest beach whatever the shape of the land, until the ground is a
