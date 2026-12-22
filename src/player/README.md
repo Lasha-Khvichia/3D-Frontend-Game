@@ -87,6 +87,7 @@ steps, and the mouse turns it.
 `aim/lookAtGround` finds the ground the hoe points at, or the snow the shovel does.
 The shovel has a round of its own (`ShovelWork`): dig, hold, throw. `shovelPoses`
 places it at each moment, and the snow lies on its blade for as long as it is held.
+`SwordSwing` says when a swing begins, for its sound, and when it bites.
 `PlayerController.setBurden` slows the walk while the hands are full or working.
 
 ## Who reaches what

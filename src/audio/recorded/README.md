@@ -9,7 +9,8 @@ with no file is made in code, so the game is whole with an empty folder.
 `stone-1.mp3`. `RecordedSounds` finds every file there by itself. The names it
 knows are in `takeNames.ts`, and there are two kinds.
 
-**Sounds heard one at a time.** Steps, strokes, splashes, birds, creaks, thunder.
+**Sounds heard one at a time.** Steps, strokes, splashes, birds, creaks, thunder,
+doors, tools, boars.
 
 1. As the game loads, `cutTake` cuts each file into its separate sounds: a
    recording of eight steps gives eight. The rules are in `cutRule`: a bird's
@@ -18,7 +19,8 @@ knows are in `takeNames.ts`, and there are two kinds.
 3. Each time, one is picked at random, never the same twice running. More
    files of one sound (`bird-2.mp3`) mean more to pick from.
 
-**Sounds that go on and on.** Rain, wind, leaves, crickets, fire, the murmur under water.
+**Sounds that go on and on.** Rain, wind, leaves, crickets, fire, the murmur under
+water, the sea, deep snow.
 
 1. `makeLoop` cuts the silence off the ends, fades the end into the beginning
    so no seam is heard, and brings the loop to −23 LUFS. One file of each is
@@ -34,35 +36,62 @@ Model `eleven_text_to_sound_v3`. On 22 December 2026 a file with no length set
 cost 17 credits, and a set length about 3.3 credits a second. Loops are asked for
 with `loop: true`. The free plan often answers "busy": try again later.
 
-| File         | Seconds | In these words                                                                                                                          |
-| ------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `grass`      |         | Footsteps walking on grass, leather boots, slow even pace, eight separate steps, close-mic                                              |
-| `dirt`       |         | the same, on a dry packed earth path                                                                                                    |
-| `sand`       |         | the same, on dry beach sand                                                                                                             |
-| `stone`      |         | the same, on hard stone paving                                                                                                          |
-| `wood`       |         | the same, on hollow wooden floorboards                                                                                                  |
-| `snow`       |         | the same, on deep crunchy snow                                                                                                          |
-| `ice`        |         | the same, on solid ice                                                                                                                  |
-| `water`      |         | the same, through ankle-deep water, splashing                                                                                           |
-| `mud`        |         | the same, on wet sticky mud, squelching                                                                                                 |
-| `stroke`     |         | Swimming arm strokes in calm water, six separate strokes, soft swish and drips, no voice                                                |
-| `splash`     |         | Person jumping into deep water, four separate big splashes with silence between, no voice                                               |
-| `bird`       |         | One songbird calling, short whistled phrases with silence between, no other birds (three files)                                         |
-| `creak`      |         | Old timber house beam creaking slowly, five separate creaks with silence between, close-mic                                             |
-| `knock`      |         | Heavy timber beam settling, six separate dull knocks with silence between, close-mic                                                    |
-| `crack`      | 10      | One close thunder strike, sharp tearing crack then a heavy rolling rumble, no rain                                                      |
-| `rumble`     | 15      | One distant thunder peal, long low rolling rumble fading away, no rain                                                                  |
-| `drizzle`    | 15      | Light rain, separate raindrops pattering on broad leaves and grass, close-mic, no thunder, no wind                                      |
-| `downpour`   | 20      | Heavy rain on open grass and soil, dense even hiss, no thunder, no wind                                                                 |
-| `roof`       | 15      | Heavy rain on a clay tile roof heard from the room below, muffled steady drumming                                                       |
-| `hail`       | 12      | Hail falling on open ground, hard dense rattle, no thunder                                                                              |
-| `breeze`     | 20      | Gentle steady wind over open meadow, soft airy, no birds                                                                                |
-| `gale`       | 20      | Strong storm wind outdoors, deep howling gusts, no rain, no thunder                                                                     |
-| `leaves`     | 15      | Broad tree leaves rustling in steady wind, close, no birds                                                                              |
-| `needles`    | 15      | Wind through pine trees, soft high hiss of needles, no birds                                                                            |
-| `crickets`   | 12      | Field crickets chirping on a warm still night, steady, no other animals                                                                 |
-| `fire`       | 20      | Wood fire in a stone hearth, low flames and random crackles, close-mic                                                                  |
-| `underwater` | 20      | Underwater ambience with the head below the surface, deep low muffled murmur, soft slow swells, a few faint bubbles, no music, no voice |
+| File         | Seconds | In these words                                                                                                                                              |
+| ------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `grass`      |         | Footsteps walking on grass, leather boots, slow even pace, eight separate steps, close-mic                                                                  |
+| `dirt`       |         | the same, on a dry packed earth path                                                                                                                        |
+| `sand`       |         | the same, on dry beach sand                                                                                                                                 |
+| `stone`      |         | the same, on hard stone paving                                                                                                                              |
+| `wood`       |         | the same, on hollow wooden floorboards                                                                                                                      |
+| `snow`       | 14      | Single footsteps on firm packed snow, short crisp squeaky crunch, eight separate steps, a full second of silence between each, close-mic, no wind, no voice |
+| `ice`        |         | the same, on solid ice                                                                                                                                      |
+| `water`      |         | the same, through ankle-deep water, splashing                                                                                                               |
+| `mud`        |         | the same, on wet sticky mud, squelching                                                                                                                     |
+| `stroke`     |         | Swimming arm strokes in calm water, six separate strokes, soft swish and drips, no voice                                                                    |
+| `splash`     |         | Person jumping into deep water, four separate big splashes with silence between, no voice                                                                   |
+| `bird`       |         | One songbird calling, short whistled phrases with silence between, no other birds (three files)                                                             |
+| `creak`      |         | Old timber house beam creaking slowly, five separate creaks with silence between, close-mic                                                                 |
+| `knock`      |         | Heavy timber beam settling, six separate dull knocks with silence between, close-mic                                                                        |
+| `crack`      | 10      | One close thunder strike, sharp tearing crack then a heavy rolling rumble, no rain                                                                          |
+| `rumble`     | 15      | One distant thunder peal, long low rolling rumble fading away, no rain                                                                                      |
+| `drizzle`    | 15      | Light rain, separate raindrops pattering on broad leaves and grass, close-mic, no thunder, no wind                                                          |
+| `downpour`   | 20      | Heavy rain on open grass and soil, dense even hiss, no thunder, no wind                                                                                     |
+| `roof`       | 15      | Heavy rain on a clay tile roof heard from the room below, muffled steady drumming                                                                           |
+| `hail`       | 12      | Hail falling on open ground, hard dense rattle, no thunder                                                                                                  |
+| `breeze`     | 20      | Gentle steady wind over open meadow, soft airy, no birds                                                                                                    |
+| `gale`       | 20      | Strong storm wind outdoors, deep howling gusts, no rain, no thunder                                                                                         |
+| `leaves`     | 15      | Broad tree leaves rustling in steady wind, close, no birds                                                                                                  |
+| `needles`    | 15      | Wind through pine trees, soft high hiss of needles, no birds                                                                                                |
+| `crickets`   | 12      | Field crickets chirping on a warm still night, steady, no other animals                                                                                     |
+| `fire`       | 20      | Wood fire in a stone hearth, low flames and random crackles, close-mic                                                                                      |
+| `underwater` | 20      | Underwater ambience with the head below the surface, deep low muffled murmur, soft slow swells, a few faint bubbles, no music, no voice                     |
+
+**Still to be made.** The code plays these as made sounds until a file is there.
+Loops are marked.
+
+| File       | Seconds | In these words                                                                                                                       |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `surf`     | 20      | Small waves washing up a sandy beach and drawing back, calm sea, close, no birds, no wind (loop)                                     |
+| `breakers` | 20      | Big storm waves breaking on a beach, deep constant roar, no wind, no thunder, no birds (loop)                                        |
+| `plough`   | 10      | Person pushing slowly through waist-deep loose snow, soft continuous crunching rush, no voice, no wind (loop)                        |
+| `door`     | 8       | Heavy old wooden door opening on iron hinges, latch lifts then a short creak, four separate openings with silence between, close-mic |
+| `shut`     | 6       | Heavy wooden door falling shut into its frame, dull thud and latch, four separate times with silence between                         |
+| `shutter`  | 6       | Wooden window shutters swinging open and knocking the wall, four separate times with silence between                                 |
+| `bar`      | 6       | Heavy wooden beam sliding into iron brackets to bar a door, one thunk, four separate times with silence between                      |
+| `bolt`     | 5       | Small iron window bolt dropping into its keeper, light metal click, five separate times with silence between                         |
+| `sword`    | 6       | Sword swung fast through the air, one short whoosh, six separate swings with silence between, no metal ring                          |
+| `cut`      | 5       | Sword blade hitting thick hide, short dull chop, five separate hits with silence between, no voice                                   |
+| `hoe`      | 8       | Garden hoe biting into dry soil, thud and crumbling earth, six separate strikes with silence between, close-mic                      |
+| `scoop`    | 8       | Snow shovel pushed into deep snow and lifted, soft crunch, six separate scoops with silence between, close-mic                       |
+| `toss`     | 5       | Loose snow thrown off a shovel, soft airy swish, five separate throws with silence between                                           |
+| `heap`     | 6       | Shovelful of snow landing on snow, soft muffled thump, six separate times with silence between                                       |
+| `grunt`    | 8       | Wild boar grunting, low short rough grunts, six separate grunts with silence between, no other animals                               |
+| `squeal`   | 6       | Wild boar squealing in pain, one short sharp squeal, three separate squeals with silence between, no other animals                   |
+| `click`    | 3       | Soft wooden button click for a game menu, six separate quiet clicks with silence between                                             |
+
+`snow` is the second take of it. The first ("the same, on deep crunchy snow") was
+uneven: it cut into 17 pieces, three of which stopped while still loud, and the
+steps sounded broken. The one in use has 16 even steps that all fade out.
 
 `bird-2` was asked for as "One blackbird singing, short mellow fluting phrases"
 and `bird-3` as "One great tit calling, bright two-note calls", with the same
@@ -78,8 +107,8 @@ hiss with no drops in it; asking for separate raindrops gave drops.
    what else is? The birds had a low rumble under them, taken off with
    `highpass=f=1100` twice. The sand had a long slide at 1.45 to 3.05 s, cut out.
 2. **Count its cuts.** One step cut in two halves sounds like a stumble. Loose
-   ground and water needed longer gaps in `cutRule`: snow gave 29 halves, now 17
-   steps.
+   ground and water needed longer gaps in `cutRule`: snow gave 29 halves, now 16
+   steps. Each must also have faded out by its end, or it sounds cut off.
 3. **Look at how even a loop is**, second by second. One that swells is heard
    coming round again. These were levelled with
    `dynaudnorm=framelen=500:gausssize=7:altboundary=1:peak=0.6:maxgain=30`

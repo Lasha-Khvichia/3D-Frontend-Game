@@ -23,7 +23,7 @@ const speed = new Vector3();
  * goes, and how much it slows the player. Returns the line to show them.
  */
 export function shovelSnow(world: World): string {
-  const { carrying, player, snow } = world;
+  const { carrying, player, snow, sound } = world;
   const { shovel, holdingShovel } = carrying;
   const { controller } = player;
   const facing = controller.camera.getDirection(FORWARD);
@@ -39,6 +39,7 @@ export function shovelSnow(world: World): string {
     from.copyFrom(eye).addInPlace(facing).addInPlaceFromFloats(0, -0.25, 0);
     speed.copyFrom(facing).scaleInPlace(THROWN).addInPlaceFromFloats(0, LOFTED, 0);
     snow.thrown.throw(from, speed, shovel.empty());
+    sound.deed("toss");
   }
   if (!holdingShovel) return "";
   if (shovel.load > 0) return "Click  throw the snow";
@@ -46,6 +47,7 @@ export function shovelSnow(world: World): string {
   if (!aim) return "";
   if (carrying.shovelMoment === "bite") {
     shovel.load = snow.dig(aim.x, aim.z, Math.atan2(facing.x, facing.z));
+    if (shovel.load > 0) sound.deed("scoop");
   }
   return snow.standsAt(aim.x, aim.z) > WORTH_DIGGING ? "Click  dig the snow" : "";
 }

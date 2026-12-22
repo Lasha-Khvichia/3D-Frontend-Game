@@ -21,6 +21,7 @@ import { buildHeightGrid } from "../world/terrain/buildHeightGrid";
 import { chosenWorld } from "./chosenWorld";
 import { buildLand } from "./buildLand";
 import { buildSound } from "./buildSound";
+import { hearDeeds } from "./hearDeeds";
 import { buildVillage } from "./buildVillage";
 import { buildWater } from "./buildWater";
 import { buildWeather } from "./buildWeather";
@@ -98,6 +99,8 @@ export async function buildWorld(
   // Rain, wind, leaves, thunder, birds, crickets, creaks and footsteps, all made in code.
   const { hearths } = fires;
   const sound = buildSound(scene, land, houses, woodland.trees, hearths, weather, water);
+  const { boars } = creatures;
+  hearDeeds(sound.sound, { openings, boars, farming, snow: weather.snow });
   return {
     ...land,
     ...water,

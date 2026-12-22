@@ -28,6 +28,7 @@ export class Farming {
   readonly soil: TilledGround;
   private readonly target: TillTarget;
   private readonly aimed = new Vector3();
+  private broken: (at: Vector3) => void = () => {};
 
   constructor(
     scene: Scene,
@@ -37,6 +38,11 @@ export class Farming {
   ) {
     this.soil = new TilledGround(scene, ground);
     this.target = new TillTarget(scene);
+  }
+
+  /** Tells `listener` whenever a square is broken, and where. */
+  onBroken(listener: (at: Vector3) => void): void {
+    this.broken = listener;
   }
 
   /** Lays the soil as it stands, before the first step runs. */
@@ -83,5 +89,6 @@ export class Farming {
     // Only the blades over this square, never all two hundred thousand.
     this.grass.refreshArea(x - 1, z - 1, x + 1, z + 1);
     this.soil.relay(eye);
+    this.broken(this.aimed);
   }
 }

@@ -1,7 +1,8 @@
 # src/audio
 
-Every sound in the game: rain, wind, leaves, thunder, birds, crickets, house
-creaks, fire, footsteps, water, and all of them as heard from under water. Each plays its recording if there is a file
+Every sound in the game: rain, wind, leaves, the sea, thunder, birds, crickets,
+house creaks, fire, footsteps, water, doors, tools, boars and the menu's click,
+and all of them as heard from under water. Each plays its recording if there is a file
 for it (`recorded/README.md`, which lists them all). If not, it is made in code
 with Web Audio, from noise or tones shaped by filters.
 
@@ -16,8 +17,9 @@ weather, the clock, the trees, the hearths and the player's place.
    suspends the audio clock. Nothing plays behind the menu.
 2. Otherwise the master gain moves to the volume setting.
 3. `UnderwaterHearing` is told whether the player's eyes are under water.
-4. `AmbientSounds` updates rain, wind and leaves (on the weather bus), and
-   birds, crickets, creaks and the nearest fire (straight to the hearing stage).
+4. `AmbientSounds` updates rain, wind, leaves and the sea (on the weather bus),
+   and birds, crickets, creaks, the nearest fire and deep snow being pushed
+   through (straight to the hearing stage).
 
 **Events.** A lightning strike plays thunder when its sound would arrive, and
 the weather bus dips to half under it. Footsteps come from `StrideTracker` in
@@ -25,8 +27,26 @@ the simulation step, with the ground named by `GroundSurfaces`. Falling into
 water and swimming strokes come from `PlayerInWater`, also in the step
 (`SoundScape.water`, `playWater.ts`).
 
-**The chain to the speakers:** each sound (rain, wind and leaves through the
-weather bus), then the hearing stage (`UnderwaterHearing`), then the master gain
+**What is done once** (`deeds/`):
+
+1. A door, a boar, the hoe or falling snow tells its listener, wired in
+   `src/game/hearDeeds.ts`. The sword and the shovel call `SoundScape.deed`
+   where they are used (`fight`, `shovelSnow`).
+2. `SoundScape.deed(what, strength, place)` works out how far off it is and on
+   which side. With no place it is in the player's own hands.
+3. `DeedSound` plays its recording, or makes it from its line in
+   `deedRecipes.ts`. A new deed is one line there, a cut rule in `takeNames.ts`,
+   and the call.
+
+**The sea** (`sea/SeaSound.ts`) follows `SoundWorld.sea()`: metres to the water's
+edge, its side, the waves' height, and where the wash is on its way up the
+beach.
+
+**The menu's click** (`listenForMenuClicks.ts`) has an audio clock of its own: the
+game's is stopped while the menu is open.
+
+**The chain to the speakers:** each sound (rain, wind, leaves and the sea through
+the weather bus), then the hearing stage (`UnderwaterHearing`), then the master gain
 (the volume setting), then the limiter (`createLimiter.ts`), then the speakers.
 A sound connected past the master escapes the volume setting.
 
@@ -50,19 +70,28 @@ or it stays sharp under water.
 The mix is set by measured loudness (LUFS), never by gain or peak: a steady
 hiss is far louder than a click of the same peak. At full volume:
 
-| Sound                   | LUFS          |
-| ----------------------- | ------------- |
-| Walking step            | about −35     |
-| Swimming stroke         | about −37     |
-| Splash, small to large  | −32 to −23    |
-| Birds, crickets         | −36, −32      |
-| Drizzle, rain, downpour | −37, −29, −25 |
-| Hail                    | −21           |
-| Thunder at its loudest  | −14           |
-| Gale                    | −20           |
-| Fire, right beside it   | −32           |
-| Downpour under a roof   | −37           |
-| Murmur under water      | −35           |
+| Sound                      | LUFS          |
+| -------------------------- | ------------- |
+| Walking step               | about −35     |
+| Swimming stroke            | about −37     |
+| Splash, small to large     | −32 to −23    |
+| Birds, crickets            | −36, −32      |
+| Drizzle, rain, downpour    | −37, −29, −25 |
+| Hail                       | −21           |
+| Sea, calm to a storm       | −32 to −21    |
+| Deep snow pushed aside     | −37 to −31    |
+| Door, its slam, shutter    | −33, −29, −33 |
+| Bar, bolt                  | −31, −35      |
+| Sword's swing, a cut       | −34, −29      |
+| Hoe                        | −31           |
+| Shovel: scoop, throw, heap | −33, −38, −32 |
+| Boar: grunt, squeal        | −28, −24      |
+| Menu click                 | −38           |
+| Thunder at its loudest     | −14           |
+| Gale                       | −20           |
+| Fire, right beside it      | −32           |
+| Downpour under a roof      | −37           |
+| Murmur under water         | −35           |
 
 A recording must land on the same numbers as the made sound it replaces.
 Measure a new sound the same way before it ships: render it alone in an
@@ -87,6 +116,9 @@ another. The class that plays it then sets how loud it is in the game:
 | Leaves         | `RECORDED` in `LeafRustle.ts`    | at 12 m/s −26, −24; pines −28, −27  |
 | Crickets       | `RECORDED` in `CricketChorus.ts` | −30, −31                            |
 | Fire           | `RECORDED` in `FireSound.ts`     | −30, −29                            |
+| Sea            | `CALM`, `STORM` in `SeaSound.ts` | −32 to −21, no recording yet        |
+| Deep snow      | `LOUDEST` in `PloughSound.ts`    | −31, no recording yet               |
+| Deeds, click   | `loud` in `deedRecipes.ts`       | as above, no recordings yet         |
 
 Close thunder (`crack`) and distant thunder (`rumble`) have a level each. A
 recorded sound fades out over its last 15%, so a long one never stops dead.

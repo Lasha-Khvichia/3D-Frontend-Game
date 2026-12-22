@@ -8,7 +8,8 @@ belt.
 1. `Inventory` is one flat array of slots. The bar, the bag, the hand and the
    belt are ranges of it (`slots.ts`), so one rule moves anything anywhere.
 2. `Carrying` owns the slots and what is drawn in the hands. Each step it takes
-   the player's item keys, moves the hands on, and says when the sword bites. It
+   the player's item keys, moves the hands on, and says when the sword swings and
+   when it bites. It
    tells React only when something moved.
 3. `startingKit.ts` lists what a new game starts with: hoe, sword, snow shovel,
    lantern. `topUpKit.ts` gives an older save anything added since.

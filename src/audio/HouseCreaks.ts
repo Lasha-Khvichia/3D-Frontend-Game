@@ -1,5 +1,6 @@
 import type { WeatherState } from "../world/weather/weatherState";
 import { weatherBadness } from "./natureActivity";
+import { playCreak } from "./playCreak";
 import type { RecordedSounds } from "./recorded/RecordedSounds";
 
 /** The loudest a creak gets: a house settling, never a crash. */
@@ -53,32 +54,9 @@ export class HouseCreaks {
     this.next = Math.min(this.next, at + 0.3 + Math.random() * 0.8);
   }
 
-  /** Wood rubbing on wood: a low buzz gliding through the timber's two resonances. */
   private creak(now: number, strength: number, into: AudioNode): void {
-    const { context } = this;
     const length = 0.3 + Math.random() * 0.9;
-    const rub = context.createOscillator();
-    rub.type = "sawtooth";
-    const from = 25 + Math.random() * 30;
-    rub.frequency.setValueAtTime(from, now);
-    rub.frequency.linearRampToValueAtTime(from * (0.7 + Math.random() * 0.6), now + length);
-    const level = context.createGain();
-    level.gain.setValueAtTime(0, now);
-    level.gain.linearRampToValueAtTime(LOUDEST * strength, now + 0.08);
-    level.gain.linearRampToValueAtTime(0, now + length);
-    for (const [centre, q] of [
-      [380, 6],
-      [820, 5],
-    ] as const) {
-      const body = context.createBiquadFilter();
-      body.type = "bandpass";
-      body.frequency.value = centre * (0.8 + Math.random() * 0.4);
-      body.Q.value = q;
-      rub.connect(body).connect(level);
-    }
-    level.connect(into);
-    rub.start(now);
-    rub.stop(now + length + 0.05);
+    playCreak(this.context, into, now, length, 25 + Math.random() * 30, LOUDEST * strength);
   }
 
   /** A beam settling: one dull knock. */

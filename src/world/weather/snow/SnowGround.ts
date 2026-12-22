@@ -28,6 +28,8 @@ const MELTS = 0.02;
 /** Metres up and down a hill the snow within sight may lie on. */
 const HILL = 18;
 
+type HeapListener = (at: { readonly x: number; readonly y: number; readonly z: number }) => void;
+
 /**
  * The winter on the ground: snow lying, ice on the rivers, and everything the
  * player has done to the snow.
@@ -50,6 +52,7 @@ export class SnowGround implements WeatherListener {
   /** Metres of snow that have fallen where the player stands: the grass is buried in it. */
   private underFoot = 0;
   private filling = FILLS;
+  private heaped: HeapListener = () => {};
   private hours = Number.NaN;
 
   constructor(
@@ -116,6 +119,12 @@ export class SnowGround implements WeatherListener {
   heap(x: number, z: number, volume: number): void {
     if (this.ground.waterDepthAt(x, z) > 0) return;
     this.shovelled.heap(x, z, volume);
+    if (volume > 0) this.heaped({ x, y: this.heightAt(x, z), z });
+  }
+
+  /** Tells `listener` whenever loose snow comes down, and where. */
+  onHeaped(listener: HeapListener): void {
+    this.heaped = listener;
   }
 
   /** Metres of ice on water at this height. */

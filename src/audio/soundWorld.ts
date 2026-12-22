@@ -2,6 +2,7 @@ import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { WeatherState } from "../world/weather/weatherState";
 import type { HeardFire } from "./fire/FireSound";
 import type { RustlingTree } from "./LeafRustle";
+import type { HeardSea } from "./sea/SeaSound";
 
 /** What the sounds follow: the weather, the time and season, where the player is and faces. */
 export type SoundWorld = {
@@ -15,6 +16,10 @@ export type SoundWorld = {
   readonly listener: { readonly position: Vector3; readonly rotation: Vector3 };
   readonly trees: readonly RustlingTree[];
   readonly fires: readonly HeardFire[];
+  /** The sea from here. */
+  sea(): HeardSea;
+  /** Metres of deep snow the player is pushing through: 0 standing still. */
+  ploughing(): number;
   /** Under a roof: rain on the tiles, and everything outside muffled. */
   indoors(): boolean;
   /** Within a house's walls, where its timbers are heard. */

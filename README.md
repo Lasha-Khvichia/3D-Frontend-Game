@@ -725,17 +725,23 @@ whistled notes that sweep up or down; crickets are a high note chopped into
 pulses; a house creaks as a low buzz through two wooden resonances; footsteps
 are short bursts of noise and knocks laid together, one recipe per ground.
 
-| Sound     | Follows                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------- |
-| Rain      | how hard it falls; hail harder and brighter, sleet softer, snow silent                      |
-| Wind      | its speed, silent below 2.5 m/s, with gusts every 1.5 to 6.5 s                              |
-| Leaves    | the trees within 30 m, nearer louder, from their side; the wind; pines softer, higher       |
-| Thunder   | each strike, at the speed of sound; rain, wind and leaves dip to half under it              |
-| Birds     | every dry, sunny day, busiest at dawn; fewer and quieter in winter, cold and cloud          |
-| Crickets  | warm, dry, still nights                                                                     |
-| Creaks    | bad weather, heard only inside a house, at random times and strengths                       |
-| Fire      | the nearest hearth within 10 m: a roar, a hiss and crackles; muffled from outside its house |
-| Footsteps | the player's strides, a jump and a landing, on whatever ground is underfoot                 |
+| Sound           | Follows                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Rain            | how hard it falls; hail harder and brighter, sleet softer, snow silent                         |
+| Wind            | its speed, silent below 2.5 m/s, with gusts every 1.5 to 6.5 s                                 |
+| Leaves          | the trees within 30 m, nearer louder, from their side; the wind; pines softer, higher          |
+| Thunder         | each strike, at the speed of sound; rain, wind and leaves dip to half under it                 |
+| Birds           | every dry, sunny day, busiest at dawn; fewer and quieter in winter, cold and cloud             |
+| Crickets        | warm, dry, still nights                                                                        |
+| Creaks          | bad weather, heard only inside a house, at random times and strengths                          |
+| Fire            | the nearest hearth within 10 m: a roar, a hiss and crackles; muffled from outside its house    |
+| Footsteps       | the player's strides, a jump and a landing, on whatever ground is underfoot                    |
+| Sea             | how far the beach is, which side it is on, how high the waves run, and the wash as it is drawn |
+| Deep snow       | how much of it the body is pushing aside                                                       |
+| Doors, shutters | opening, falling shut, a bar and a bolt sliding home                                           |
+| Tools, sword    | the hoe breaking ground, a swing and a cut, a shovel's scoop, its throw, and the snow landing  |
+| Boars           | a grunt as one notices you or comes for you, soft ones while it roots, a squeal when cut       |
+| Menu            | every button and slider pressed                                                                |
 
 **Footsteps** come from `StrideTracker`, which reads only what the player
 controller already shows — where the player is, whether they stand on
@@ -756,14 +762,37 @@ grow there: without that every road, and the cobbles, sounded like a meadow.
 Checked in the middle and near the edge of all 714 pieces of country road. Soaked ground adds a squelch.
 
 **Recordings** take the place of made sounds wherever a file exists
-(`src/audio/recorded/`, whose README lists all 27 names and the words to ask
-ElevenLabs for). The files are not in this repository, because their licence
+(`src/audio/recorded/`, whose README lists every name and the words to ask
+ElevenLabs for; the seventeen newest have no file yet). The files are not in this repository, because their licence
 forbids sharing them. A take of steps, birds or thunder is cut into its separate
 sounds; a take of rain, wind or fire is made into a loop. Measured with 20
 seconds of noise: the jump at the seam is a tenth of the largest inside the
 sound, the level round it is within 0.1 dB of the middle, and preparing it takes
 20 ms with no block over 8 ms. Every loop is brought to one loudness, so a new
 file needs no level of its own, only to be even from one second to the next.
+
+**What is done once is heard once** (`src/audio/deeds/`). A door, a sword or a
+boar tells the sound what happened and where, and it plays from that side, fainter
+with distance and silent past its own reach: 10 m for a window's bolt, 60 m for a
+boar's squeal. One table (`deedRecipes.ts`) holds how each is made and how loud it
+is, and the menu's click is one of them. The menu has an audio clock of its own,
+because the game's is stopped while the menu is open.
+
+**The sea is heard from its beach** (`src/audio/sea/`). The coast's own rule
+(`Ground.inlandAt`) gives the distance and the side, with no search: at 15 of 16
+places round the island it is within 22% of the true distance to the water, and the
+worst says 19 m for 30.
+Made in code, each wash rises as the water's edge is drawn climbing the beach. A
+calm is heard 80 m inland, and every metre of wave adds 45 m.
+
+| Measured in the running game | All sound | Without the sea |
+| ---------------------------- | --------- | --------------- |
+| Calm, on the beach           | −39.6 dB  | −48.7 dB        |
+| Calm, 60 m inland            | −49.3 dB  | −49.3 dB        |
+| Storm, on the beach          | −20.7 dB  | −33.9 dB        |
+| Storm, 200 m inland          | −33.4 dB  | −36.2 dB        |
+
+All sound together takes 0.017 ms a frame.
 
 **Under a roof it all sounds as it would indoors**: the rain loses its top end
 and its level, the wind becomes a muffled roar, the leaves a murmur, birds and
@@ -805,26 +834,28 @@ peaks at 0.95 and nothing passes. Quieter sound is left alone.
 
 Measured by rendering each sound offline, and in the real island:
 
-| Test                                                      | Result                                                                                      |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Loudness of rain: drizzle, rain, downpour, hail           | −36.6, −29.2, −25.0, −21.0 LUFS                                                             |
-| Loudness of a downpour indoors                            | −41.2 LUFS, a fifth of the top end                                                          |
-| Loudness of thunder at its height, 400 m and 2 km         | −14.2 and −13.9 LUFS                                                                        |
-| Loudness of a walking step, birds, crickets, a gale       | −34.8, −36.4, −32.3, −20.4 LUFS                                                             |
-| Wind at 2, 6, 12, 20 m/s                                  | 0, 0.016, 0.058, 0.118                                                                      |
-| Thunder 1,715 m away                                      | silent until 5.00 s, first sound at 5.01 s                                                  |
-| Birds, sunny daytime hours with any                       | all, every month; activity 0.07 in winter, 0.36 in summer                                   |
-| Birds singing in rain, over a year                        | never                                                                                       |
-| Crickets with the sun up, over a year                     | never; May to October only                                                                  |
-| Leaves: no trees; one oak at 20 m calm; five near in wind | 0; 0.0007; 0.030                                                                            |
-| Leaves: pines, indoors, a tree to the right               | softer and brighter; 0.006 and dull; right 7× the left                                      |
-| Creaks inside in a storm, 3 minutes                       | 19, gaps 4.8–13.5 s, peak 0.06                                                              |
-| Creaks on a fair day, or outside in a storm               | none                                                                                        |
-| Fire at 1.5 m, 4 m and 6 m inside                         | 0.032, 0.020, 0.009; about 7 crackles a second                                              |
-| Fire through the wall at 4 m; outside at 12 m             | 0.006 and dull; silent, nothing scheduled                                                   |
-| Footstep peaks, walking                                   | 0.08 (snow) to 0.17 (stone); a landing on stone 0.29                                        |
-| Ground under the feet, 10 places on the island            | all right: house, bridge, ford, beach, rock, meadow, upland, boulder, February ice and snow |
-| Walking and jumping in the real game                      | a grass step and a jump played                                                              |
+| Test                                                              | Result                                                                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Loudness of rain: drizzle, rain, downpour, hail                   | −36.6, −29.2, −25.0, −21.0 LUFS                                                             |
+| Loudness of a downpour indoors                                    | −41.2 LUFS, a fifth of the top end                                                          |
+| Loudness of thunder at its height, 400 m and 2 km                 | −14.2 and −13.9 LUFS                                                                        |
+| Loudness of a walking step, birds, crickets, a gale               | −34.8, −36.4, −32.3, −20.4 LUFS                                                             |
+| Wind at 2, 6, 12, 20 m/s                                          | 0, 0.016, 0.058, 0.118                                                                      |
+| Loudness of the sea on the beach: waves of 0.07, 0.6, 1.5 and 6 m | −32, −29, −27, −21 LUFS                                                                     |
+| Loudness of a step in snow                                        | −34.7 LUFS recorded, −42.6 made                                                             |
+| Thunder 1,715 m away                                              | silent until 5.00 s, first sound at 5.01 s                                                  |
+| Birds, sunny daytime hours with any                               | all, every month; activity 0.07 in winter, 0.36 in summer                                   |
+| Birds singing in rain, over a year                                | never                                                                                       |
+| Crickets with the sun up, over a year                             | never; May to October only                                                                  |
+| Leaves: no trees; one oak at 20 m calm; five near in wind         | 0; 0.0007; 0.030                                                                            |
+| Leaves: pines, indoors, a tree to the right                       | softer and brighter; 0.006 and dull; right 7× the left                                      |
+| Creaks inside in a storm, 3 minutes                               | 19, gaps 4.8–13.5 s, peak 0.06                                                              |
+| Creaks on a fair day, or outside in a storm                       | none                                                                                        |
+| Fire at 1.5 m, 4 m and 6 m inside                                 | 0.032, 0.020, 0.009; about 7 crackles a second                                              |
+| Fire through the wall at 4 m; outside at 12 m                     | 0.006 and dull; silent, nothing scheduled                                                   |
+| Footstep peaks, walking                                           | 0.08 (snow) to 0.17 (stone); a landing on stone 0.29                                        |
+| Ground under the feet, 10 places on the island                    | all right: house, bridge, ford, beach, rock, meadow, upland, boulder, February ice and snow |
+| Walking and jumping in the real game                              | a grass step and a jump played                                                              |
 
 ## Sun and moon
 

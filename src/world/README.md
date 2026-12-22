@@ -106,6 +106,11 @@ loading screen draw the view with the sun's shafts both on and off.
    (`CloudShadowPlugin`). Under a closed sky `moonlightLeft` also takes the
    moon's light and its glow off the whole land.
 
+**What is heard.** The world makes no sound itself. `VillageOpenings.onSound`,
+`Boars.onCry`, `Farming.onBroken` and `SnowGround.onHeaped` tell a listener what
+happened and where (`src/game/hearDeeds.ts`). `water/nearestSea.ts` finds how far
+the sea is, and which way.
+
 **How lying snow works** has its own guide: `weather/snow/README.md`.
 
 **How grass is drawn.** Two patches of thin-instanced blades follow the

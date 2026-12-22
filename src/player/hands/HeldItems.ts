@@ -96,6 +96,11 @@ export class HeldItems {
     return this.lantern.flame;
   }
 
+  /** Whether the sword began a swing in this step. */
+  get swordSwung(): boolean {
+    return this.swing.began;
+  }
+
   /** Places everything for this step. True on the one step a swung sword bites. */
   update(seconds: number, inventory: Inventory, walkShare: number, attack: boolean): boolean {
     this.seconds += seconds;

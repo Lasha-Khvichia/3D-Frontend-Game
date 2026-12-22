@@ -58,6 +58,11 @@ export class Carrying {
     return this.held.shovelMoment;
   }
 
+  /** Whether the sword began a swing in this step. */
+  get swordSwung(): boolean {
+    return this.held.swordSwung;
+  }
+
   /**
    * Where the carried lantern hangs, or null when none is out.
    *

@@ -4,6 +4,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import type { House } from "../houses/buildHouse";
+import type { PlacedOpening } from "../houses/placeOpenings";
 import { Door } from "./Door";
 import { hangDoor, hangShutters } from "./hangOpenings";
 import { ShutteredWindow } from "./ShutteredWindow";
@@ -15,6 +16,10 @@ export type OpeningKeys = {
   readonly lock: boolean;
 };
 
+/** What is heard of them: a door opening or falling shut, shutters, and what locks each. */
+export type OpeningSound = "door" | "shut" | "shutter" | "bar" | "bolt";
+type OpeningListener = (what: OpeningSound, at: Vector3) => void;
+
 /**
  * Every door and shutter in the village, and the one place they are worked.
  *
@@ -24,6 +29,7 @@ export type OpeningKeys = {
 export class VillageOpenings {
   readonly doors: Door[] = [];
   readonly windows: ShutteredWindow[] = [];
+  private listener: OpeningListener | null = null;
 
   constructor(scene: Scene, houses: readonly House[]) {
     const materials = {
@@ -49,24 +55,33 @@ export class VillageOpenings {
     return [...this.doors.map((d) => d.panel), ...this.windows.flatMap((w) => w.panels)];
   }
 
+  /** Tells `listener` whenever one of them makes a sound, and where. */
+  onSound(listener: OpeningListener): void {
+    this.listener = listener;
+  }
+
   /** Returns the line to show the player, or an empty string for nothing near. */
   update(seconds: number, player: Vector3, keys: OpeningKeys): string {
-    for (const door of this.doors) door.update(seconds);
+    for (const door of this.doors) this.heard(door.update(seconds), "shut", door);
     for (const window of this.windows) window.update(seconds);
 
-    for (const door of this.doors) door.pushFrom(player);
+    for (const door of this.doors) this.heard(door.pushFrom(player), "door", door);
 
     const door = this.doors.find((candidate) => candidate.isInReach(player));
     if (door) {
-      if (keys.lock) door.toggleBar(player);
+      if (keys.lock) this.heard(door.toggleBar(player), "bar", door);
       return doorPrompt(door, player);
     }
 
     const window = this.windows.find((candidate) => candidate.isInReach(player));
     if (!window) return "";
-    if (keys.open) window.toggleOpen(player);
-    if (keys.lock) window.toggleLatch(player);
+    if (keys.open) this.heard(window.toggleOpen(player), "shutter", window);
+    if (keys.lock) this.heard(window.toggleLatch(player), "bolt", window);
     return windowPrompt(window);
+  }
+
+  private heard(happened: boolean, what: OpeningSound, at: { opening: PlacedOpening }): void {
+    if (happened) this.listener?.(what, at.opening.centre);
   }
 }
 

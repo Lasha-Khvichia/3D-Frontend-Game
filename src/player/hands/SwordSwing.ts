@@ -13,13 +13,16 @@ const STRIKE = SWING * 0.45;
  */
 export class SwordSwing {
   private time = Number.POSITIVE_INFINITY;
+  /** Whether this step is the one a swing begins on. */
+  began = false;
 
   /** True on the one step the blade bites. */
   update(seconds: number, asked: boolean, holding: boolean): boolean {
     const before = this.time;
     this.time += seconds;
     const struck = holding && before < STRIKE && this.time >= STRIKE;
-    if (asked && holding && this.time >= SWING + RECOVER) this.time = 0;
+    this.began = asked && holding && this.time >= SWING + RECOVER;
+    if (this.began) this.time = 0;
     return struck;
   }
 

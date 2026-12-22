@@ -29,6 +29,10 @@ name, Ember Days, and "Paused" under it. A settings component renders
 rows only. A save that cannot be kept is said under the title, like a refused
 mouse (`saveRefused`).
 
+**A click is heard** for every button and slider pressed: `mountOverlay` starts
+`src/audio/listenForMenuClicks.ts` on the whole overlay, so a new control needs
+nothing of its own.
+
 **Saves** (`SavesSettings.tsx`): one card per slot (`SaveSlotCard.tsx`) with
 the game's date, place, time played and when it was saved, and its buttons
 (`SlotActions.tsx`): Play or New game, Export, Delete, Import file. Delete

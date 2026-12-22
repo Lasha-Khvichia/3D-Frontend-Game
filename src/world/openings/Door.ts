@@ -88,11 +88,14 @@ export class Door {
     return true;
   }
 
-  update(seconds: number): void {
+  /** True on the one step it falls shut. */
+  update(seconds: number): boolean {
+    const wasOpen = this.isOpen;
     this.angle += (this.target - this.angle) * Math.min(1, seconds * SWING_RATE);
     this.leaf.hinge.rotation.y = this.baseYaw + this.angle;
     this.leaf.hinge.computeWorldMatrix(true);
     this.leaf.collider.computeWorldMatrix(true);
     this.bar.update(seconds, !this.isOpen);
+    return wasOpen && !this.isOpen;
   }
 }

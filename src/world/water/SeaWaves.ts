@@ -43,6 +43,8 @@ export class SeaWaves {
   /** Where each wave is in its cycle at the anchor, and which way it runs. */
   private readonly phases = this.waves.map((_, i) => i * 1.7);
   private readonly runs = this.waves.map(() => ({ x: 0, z: 1 }));
+  /** Metres from trough to crest, now. */
+  height = 0;
   private lean = 0;
   private lastStep = 0;
   private readonly rest = { x: 0, z: 0 };
@@ -64,6 +66,7 @@ export class SeaWaves {
   update(seconds: number, totalHours: number, weather: Weather, eye: Place): void {
     const { state, held } = weather;
     const height = seaHeightAt(totalHours, held);
+    this.height = height;
     this.lean = shareSea(this.waves, height);
     this.lastStep = seconds;
     this.bed.follow(eye.x, eye.z);

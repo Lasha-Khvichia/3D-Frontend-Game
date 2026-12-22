@@ -841,8 +841,8 @@ names the ground for them. **Anything new laid on the ground needs its line in
 and every road sounded like grass. Nothing plays until the player clicks or presses a
 key — browsers keep an `AudioContext` suspended until then. Every sound goes through
 `UnderwaterHearing`, the master gain and then the limiter; a sound connected straight to the destination escapes the volume
-setting and can clip. Rain, wind and leaves go through the weather bus, which
-dips under thunder: a new weather sound belongs there. **Connect any other new sound to
+setting and can clip. Rain, wind, leaves and the sea go through the weather
+bus, which dips under thunder: a new weather sound belongs there. **Connect any other new sound to
 `hearing.fromAbove`, or `hearing.inWater` if it happens in the water, never to the
 master**, or it stays sharp when the player dives; and judge "under water" by the
 camera, never by `eye`, the middle of the body. **Sounds are balanced
@@ -851,7 +851,11 @@ is far louder than a click of the same peak, and rain set that way hurt at 10%
 volume. A walking step is about −35 LUFS, a downpour −25, thunder at most −14;
 render a new sound in an `OfflineAudioContext`, K-weighted, and measure it
 against those before it ships. Wiring is in
-`src/game/buildSound.ts`. **Every sound has two forms: a recording
+`src/game/buildSound.ts`. **Something done once is a deed**: a line in
+`deedRecipes.ts`, a cut rule in `takeNames.ts`, and a call to `sound.deed`, or a
+listener in `hearDeeds.ts` where the world does it. The menu's click has an
+`AudioContext` of its own (`listenForMenuClicks`), because the game's is
+suspended while the menu is open. **Every sound has two forms: a recording
 wherever a file exists** (`src/audio/recorded/takes/`, not in git: the ElevenLabs
 terms forbid sharing the files, and this repository is public), **and the made
 sound, which must stay as the fallback.** A new sound needs both, and a name in
@@ -934,7 +938,8 @@ src/world/shadows/  the sun's shadow maps: one box on Low and High, cascades on 
 src/world/nightLights/  lanterns, lit windows, and the lamp light every material adds
 src/game/      the world built and wired together, the order it steps in, and loading
 src/audio/     every sound, recorded or made in code with Web Audio; footsteps/ by the ground
-               underfoot, recorded/ for the recordings: cutting, looping, the list of files
+               underfoot, deeds/ for doors, tools and boars, sea/ for the beach, recorded/ for
+               the recordings: cutting, looping, the list of files
 src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge

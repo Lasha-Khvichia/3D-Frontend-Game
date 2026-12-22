@@ -4,6 +4,7 @@ import { brownNoise, loopNoise } from "../noiseBuffers";
 import { levelFor } from "../recorded/makeLoop";
 import type { RecordedLoop } from "../recorded/RecordedLoop";
 import type { RecordedSounds } from "../recorded/RecordedSounds";
+import { rightOf } from "../rightOf";
 import { playCrackle } from "./playCrackle";
 
 /** A fire that can be heard: where it burns, and the floor of the house it burns in. */
@@ -93,10 +94,7 @@ export class FireSound {
     const inside = insideFootprint(nearest.floor, ear.x, ear.z);
     this.level.gain.setTargetAtTime(LOUDEST * near * near * (inside ? 1 : THROUGH_WALL), now, 0.3);
     this.wall.frequency.setTargetAtTime(inside ? OPEN_TOP : WALL_TOP, now, 0.3);
-    // Right of the way the player faces is (cos, −sin) of the yaw.
-    const dx = nearest.point.x - ear.x;
-    const dz = nearest.point.z - ear.z;
-    const right = (dx * Math.cos(facing) - dz * Math.sin(facing)) / Math.max(1, Math.hypot(dx, dz));
+    const right = rightOf(nearest.point.x - ear.x, nearest.point.z - ear.z, facing);
     this.side.pan.setTargetAtTime(right * 0.7, now, 0.2);
     if (this.take.ready) {
       this.made.gain.value = 0;

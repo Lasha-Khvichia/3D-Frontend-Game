@@ -28,8 +28,15 @@ export class RecordedSounds {
   private readonly last = new Map<string, number>();
   private readonly loops = new Map<Looping, RecordedLoop>();
 
-  constructor(private readonly context: BaseAudioContext) {
-    for (const [path, url] of Object.entries(TAKES)) void this.load(path, url);
+  /** Loads every take, or only those `wanted`. */
+  constructor(
+    private readonly context: BaseAudioContext,
+    wanted: (what: string) => boolean = (what) => what !== "click",
+  ) {
+    for (const [path, url] of Object.entries(TAKES)) {
+      const what = /([a-z]+)-\d+\.mp3$/.exec(path)?.[1];
+      if (what && wanted(what)) void this.load(what, path, url);
+    }
   }
 
   has(what: Single): boolean {
@@ -67,9 +74,7 @@ export class RecordedSounds {
     return lasts;
   }
 
-  private async load(path: string, url: string): Promise<void> {
-    const what = /([a-z]+)-\d+\.mp3$/.exec(path)?.[1];
-    if (!what) return;
+  private async load(what: string, path: string, url: string): Promise<void> {
     try {
       const file = await (await fetch(url)).arrayBuffer();
       const buffer = await this.context.decodeAudioData(file);

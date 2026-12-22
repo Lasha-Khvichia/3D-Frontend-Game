@@ -3,6 +3,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { createSeededRandom, seedFromText } from "../houses/seededRandom";
 import type { Ground } from "../terrain/Ground";
 import { Boar } from "./Boar";
+import { gruntOf } from "./boarCries";
 import { thinkFor } from "./boarBrain";
 import { boarDens, type Den } from "./boarDens";
 import { BoarHerd } from "./BoarHerd";
@@ -21,6 +22,7 @@ const GORE_REACH = 1.3;
 export const LIES_FOR = 25;
 
 export type Gore = { fromX: number; fromZ: number };
+type CryListener = (what: "grunt" | "squeal", strength: number, at: Readonly<Boar>) => void;
 
 /**
  * Every wild boar on the island, living at its den.
@@ -41,6 +43,7 @@ export class Boars {
   private owed: Record<string, number> = {};
   private owedAt = 0;
   private snowOver: SnowOver = () => 0;
+  private cry: CryListener = () => {};
 
   constructor(
     scene: Scene,
@@ -74,6 +77,11 @@ export class Boars {
     this.snowOver = snowOver;
   }
 
+  /** Tells `listener` whenever a boar is heard: how hard it cries, 0 to 1, and which one. */
+  onCry(listener: CryListener): void {
+    this.cry = listener;
+  }
+
   /** Every boar dead and not back yet, by id, with the hour it died: what the save keeps. */
   deaths(hours: number): Record<string, number> {
     return { ...notBackYet(this.owed, hours), ...boarDeaths(this.all) };
@@ -87,9 +95,13 @@ export class Boars {
       if (boar.diedAt !== null && hours >= returnsAt(boar.diedAt)) {
         boar.revive(boar.den.x + this.random() * 8 - 4, boar.den.z + this.random() * 8 - 4);
       }
-      if (Math.hypot(boar.x - player.x, boar.z - player.z) > AWAKE_WITHIN) continue;
+      const away = Math.hypot(boar.x - player.x, boar.z - player.z);
+      if (away > AWAKE_WITHIN) continue;
       if (Number.isNaN(boar.y)) boar.y = standsAt(this.ground, this.snowOver, boar.x, boar.z);
+      const before = boar.mood;
       thinkFor(boar, player.x, player.z, seconds, this.random);
+      const grunt = gruntOf(boar, before, away, seconds);
+      if (grunt > 0) this.cry("grunt", grunt, boar);
       if (boar.alive) walkBoar(boar, this.ground, this.snowOver, seconds);
       if (boar.mood === "charge" && Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH) {
         this.gores.push({ fromX: boar.x, fromZ: boar.z });
@@ -112,7 +124,8 @@ export class Boars {
       if (far > SWORD_REACH) continue;
       const along = (dx * facing.x + dz * facing.z) / flat / (far || 1);
       if (far > 0.5 && Math.acos(Math.max(-1, Math.min(1, along))) > SWORD_ARC) continue;
-      boar.hit(SWORD_DAMAGE, eye.x, eye.z, hours);
+      const killed = boar.hit(SWORD_DAMAGE, eye.x, eye.z, hours);
+      this.cry("squeal", killed ? 1 : 0.6, boar);
       cut += 1;
     }
     return cut;

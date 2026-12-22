@@ -7,11 +7,14 @@ import type { Strike } from "../world/weather/storm/lightningStrikes";
 import { AmbientSounds } from "./AmbientSounds";
 import { AudioPause } from "./AudioPause";
 import { createLimiter } from "./createLimiter";
+import type { Deed } from "./deeds/deedRecipes";
+import { AT_HAND, DeedSound, type HeardFrom } from "./deeds/DeedSound";
 import { FootstepSound } from "./footsteps/FootstepSound";
 import { brownNoise, whiteNoise } from "./noiseBuffers";
 import { playThunder } from "./playThunder";
 import { playWater } from "./playWater";
 import { RecordedSounds } from "./recorded/RecordedSounds";
+import { rightOf } from "./rightOf";
 import type { SoundWorld } from "./soundWorld";
 import { UnderwaterHearing } from "./UnderwaterHearing";
 
@@ -22,9 +25,12 @@ const WATER_LEVEL = { splash: 0.5, stroke: 0.15 } as const;
 /** Metres: a strike nearer than this shakes the house the player is in. */
 const SHAKES_WITHIN = 1500;
 
+type Place = { readonly x: number; readonly y: number; readonly z: number };
+
 /**
- * Every sound in the game: rain, wind, leaves, thunder, birds, crickets, a
- * house's creaks, fires, footsteps and the water. Each plays its recording
+ * Every sound of the world: rain, wind, leaves, the sea, thunder, birds,
+ * crickets, a house's creaks, fires, footsteps, the water, and what is done
+ * with doors, tools and swords. Each plays its recording
  * (`RecordedSounds`); one with no file is made in code with Web Audio.
  *
  * Run on real time every drawn frame, not in the simulation step, and
@@ -41,6 +47,7 @@ export class SoundScape {
   private readonly ambient: AmbientSounds;
   private readonly recorded: RecordedSounds;
   private readonly steps: FootstepSound;
+  private readonly deeds: DeedSound;
   private readonly rumble: AudioBuffer;
   private readonly hiss: AudioBuffer;
   private readonly pause: AudioPause;
@@ -61,6 +68,7 @@ export class SoundScape {
     this.weatherBus.connect(fromAbove);
     this.ambient = new AmbientSounds(context, this.weatherBus, fromAbove, this.hiss, this.recorded);
     this.steps = new FootstepSound(context, fromAbove, this.hiss, this.recorded);
+    this.deeds = new DeedSound(context, fromAbove, this.hiss, this.recorded);
     this.pause = new AudioPause(context, this.master);
     const wake = (): void => void context.resume();
     window.addEventListener("pointerdown", wake);
@@ -102,6 +110,11 @@ export class SoundScape {
     if (this.listening) this.steps.play(underfoot, stride);
   }
 
+  /** Something done once, by the player's own hands or, with a `place`, out in the world. */
+  deed(what: Deed, strength = 1, place?: Place): void {
+    if (this.listening) this.deeds.play(what, strength, place ? this.from(place) : AT_HAND);
+  }
+
   /** The player falling into water, or an arm of theirs coming down in it. */
   water(sound: WaterSound): void {
     if (!this.listening) return;
@@ -111,6 +124,14 @@ export class SoundScape {
     const level = WATER_LEVEL[sound.kind] * (0.4 + 0.6 * sound.strength);
     const pitch = 0.9 + Math.random() * 0.2;
     recorded.play(sound.kind, inWater, context.currentTime + 0.005, level, pitch);
+  }
+
+  /** Where a place is heard from: how far off, and to which side. */
+  private from(place: Place): HeardFrom {
+    const { position, rotation } = this.world.listener;
+    const [dx, dz] = [place.x - position.x, place.z - position.z];
+    const away = Math.hypot(dx, place.y - position.y, dz);
+    return { away, right: rightOf(dx, dz, rotation.y) };
   }
 
   private update(): void {

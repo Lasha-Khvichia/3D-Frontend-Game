@@ -1,8 +1,9 @@
 import type { Surface } from "../../world/GroundSurfaces";
+import type { Deed } from "../deeds/deedRecipes";
 
 /** Sounds heard one at a time. A take holds several of one in a row, and is cut into them. */
 export type Single =
-  Surface | "mud" | "stroke" | "splash" | "bird" | "creak" | "knock" | "crack" | "rumble";
+  Surface | Deed | "mud" | "stroke" | "splash" | "bird" | "creak" | "knock" | "crack" | "rumble";
 
 /** Sounds that go on and on. A take is played round and round with no seam. */
 export const LOOPING = [
@@ -17,6 +18,9 @@ export const LOOPING = [
   "crickets",
   "fire",
   "underwater",
+  "surf",
+  "breakers",
+  "plough",
 ] as const;
 export type Looping = (typeof LOOPING)[number];
 
@@ -48,6 +52,20 @@ const RULES: Partial<Record<string, CutRule>> = {
   knock: { longest: 0.6, apart: 0.3, quiet: 0.1 },
   crack: { longest: 14, apart: WHOLE, quiet: WHOLE },
   rumble: { longest: 16, apart: WHOLE, quiet: WHOLE },
+  door: { longest: 2, apart: 1, quiet: 0.3 },
+  shut: { longest: 1, apart: 0.7, quiet: 0.2 },
+  shutter: { longest: 1, apart: 0.7, quiet: 0.2 },
+  bar: { longest: 1.2, apart: 0.8, quiet: 0.25 },
+  bolt: { longest: 0.7, apart: 0.5, quiet: 0.15 },
+  sword: { longest: 0.6, apart: 0.5, quiet: 0.15 },
+  cut: { longest: 0.6, apart: 0.5, quiet: 0.15 },
+  hoe: { longest: 0.9, apart: 0.7, quiet: 0.15 },
+  scoop: { longest: 1, apart: 0.8, quiet: 0.15 },
+  toss: { longest: 0.7, apart: 0.5, quiet: 0.15 },
+  heap: { longest: 0.9, apart: 0.7, quiet: 0.2 },
+  grunt: { longest: 1.4, apart: 0.6, quiet: 0.3 },
+  squeal: { longest: 1.8, apart: 0.8, quiet: 0.3 },
+  click: { longest: 0.2, apart: 0.25, quiet: 0.1 },
 } satisfies Partial<Record<Single, CutRule>>;
 
 export const cutRule = (what: string): CutRule => RULES[what] ?? STEP;

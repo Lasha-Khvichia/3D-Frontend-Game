@@ -23,8 +23,10 @@ export function fight(world: World, seconds: number, struck: boolean): void {
   const { boars, health, blackout, player, dayNight } = world;
   const hours = dayNight.totalHours;
   const body = player.controller.bean.position;
+  if (world.carrying.swordSwung) world.sound.deed("sword");
   if (struck && !blackout.out) {
-    boars.strike(world.eye, player.controller.camera.getDirection(FORWARD), hours);
+    const facing = player.controller.camera.getDirection(FORWARD);
+    if (boars.strike(world.eye, facing, hours) > 0) world.sound.deed("cut");
   }
   for (const gore of boars.update(seconds, body, hours)) {
     if (blackout.out) break;

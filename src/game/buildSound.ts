@@ -1,5 +1,6 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import { rightOf } from "../audio/rightOf";
 import { SoundScape } from "../audio/SoundScape";
 import type { RustlingTree } from "../audio/LeafRustle";
 import { PLAYER_HEIGHT } from "../player/createPlayerBean";
@@ -7,6 +8,8 @@ import { StrideTracker } from "../player/StrideTracker";
 import { insideFootprint } from "../world/footprint";
 import { GroundSurfaces } from "../world/GroundSurfaces";
 import { isUnderWater } from "../world/UnderwaterFog";
+import { nearestSea } from "../world/water/nearestSea";
+import { waterField } from "../world/water/waterField";
 import type { House } from "../world/houses/buildHouse";
 import type { Land } from "./buildLand";
 import type { WorldWater } from "./buildWater";
@@ -33,6 +36,8 @@ export function buildSound(
   const { shelter } = weather.falling;
   const floors = houses.map((house) => house.footprint);
   const feet = (): number => eye.y - PLAYER_HEIGHT / 2;
+  const shore = { away: 0, towardX: 0, towardZ: 1 };
+  const { camera } = player.controller;
   const sound = new SoundScape(scene, {
     weather: weather.weather.state,
     dayNight: land.dayNight,
@@ -40,6 +45,12 @@ export function buildSound(
     trees,
     // Each hearth is in the house at the same place in the list.
     fires: hearths.map((hearth, i) => ({ point: hearth.firePoint, floor: floors[i]! })),
+    sea: () => {
+      nearestSea(land.terrain, eye.x, eye.z, shore);
+      const right = rightOf(shore.towardX, shore.towardZ, camera.rotation.y);
+      return { away: shore.away, right, height: water.waves.height, wash: waterField.swashPhase };
+    },
+    ploughing: () => weather.snow.pushed,
     indoors: () => shelter.covers(eye.x, eye.z, eye.y),
     insideHouse: () =>
       feet() < ON_THE_FLOOR && floors.some((floor) => insideFootprint(floor, eye.x, eye.z)),
