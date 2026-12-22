@@ -13,10 +13,13 @@ other folder connects one system to another.
    while the loading screen keeps moving. Then
    `buildLand` makes the island, the player, the sky and the light. The saved
    clock is restored here, before anything reads the date. The underwater
-   view is hooked to the view's draw here too; it needs no step.
+   view is hooked to the view's draw here too; it needs no step. It is given
+   the terrain as well as the ground walked on, for the sea floor's material.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
    chimney, the lanterns, and the barrels.
 3. The woods, stones, streaming by distance and the world's edge are made.
+   The edge is given the grid's extent: it turns a swimmer back 100 m before
+   the ground ends, never at a distance from the coast.
    `blockGrass` gathers everything the grass must keep out of, in one go;
    `boulders.keepGrassOff` hands that grid to the stones, so stones a
    bigger world's tiles give later join it one by one. Then the farm, what
