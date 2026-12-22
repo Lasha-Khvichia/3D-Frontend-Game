@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { publishPrompt } from "../ui/bridge";
 import { cloudShadowField } from "../world/sky/cloudShadowField";
+import { wetField } from "../world/weather/wet/wetField";
 import type { World } from "./buildWorld";
 import { fight } from "./fight";
 import { workTheGround } from "./workTheGround";
@@ -29,7 +30,10 @@ export function stepWorld(world: World, seconds: number): void {
   const struck = world.carrying.update(seconds, player.takeItemKeys(), player.walkShare());
   publishPrompt(workTheGround(world, seconds));
   fight(world, seconds, struck);
+  // The sea first, so a swimmer rides the wave that is there now.
+  world.waves.update(seconds, hours, world.weather, eye);
   player.update(seconds);
+  world.splashes.update(seconds, wetField.rain);
   world.worldEdge.update(seconds, player.controller);
   world.strides.update(seconds);
   world.streaming.update(eye);
@@ -102,6 +106,8 @@ export function showWorldNow(world: World): void {
   world.snow.update(hours);
   world.seasons.update(0, hours, eye, world.snow.depthUnderFoot, dayNight.sunAndMoon.sunHeight);
   world.grass.setSnowDepth(world.snow.depthUnderFoot);
+  world.waves.update(0, hours, world.weather, eye);
+  world.waves.present(1, eye);
   world.terrainShade.update(dayNight.sunAndMoon.sunDirection, eye);
   lightTheNight(world, 0);
   dayNight.refresh();

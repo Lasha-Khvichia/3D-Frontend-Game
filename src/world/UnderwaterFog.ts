@@ -1,11 +1,13 @@
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
+import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { createMurkShell } from "./createMurkShell";
 import type { Terrain } from "./terrain/Terrain";
 import type { Ground } from "./terrain/Ground";
 import { SEA_LEVEL } from "./terrain/terrainConstants";
+import { waterField } from "./water/waterField";
 import { mistField } from "./weather/HeightMistPlugin";
 
 /** Metres one can see under water, to where the murk is complete. */
@@ -18,6 +20,11 @@ const TINT = [0.2, 0.45, 0.48] as const;
 const DIMMING_PER_METRE = 0.05;
 /** ...down to this share of it at most. */
 const DARKEST = 0.4;
+
+/** Whether a point is under the water there, waves and all. */
+export function isUnderWater(ground: Ground, at: Vector3): boolean {
+  return ground.waterDepthAt(at.x, at.z) > 0 && at.y < ground.waterSurfaceAt(at.x, at.z);
+}
 
 /**
  * Makes the view murky while the eye is under water, and clear again the
@@ -46,7 +53,7 @@ export class UnderwaterFog {
   constructor(
     private readonly scene: Scene,
     private readonly ground: Ground,
-    terrain: Terrain,
+    private readonly terrain: Terrain,
   ) {
     this.shell = createMurkShell(scene, SHELL_RADIUS, terrain.seaFloorMaterial);
     scene.onBeforeCameraRenderObservable.add((camera) => this.dive(camera));
@@ -57,8 +64,8 @@ export class UnderwaterFog {
     const scene = this.scene;
     if (camera !== (scene.activeCameras?.[0] ?? scene.activeCamera)) return;
     const { x, y, z } = camera.globalPosition;
+    if (!isUnderWater(this.ground, camera.globalPosition)) return;
     const waterline = this.ground.waterSurfaceAt(x, z);
-    if (this.ground.waterDepthAt(x, z) <= 0 || y >= waterline) return;
 
     this.airStart = scene.fogStart;
     this.airEnd = scene.fogEnd;
@@ -72,7 +79,9 @@ export class UnderwaterFog {
     scene.fogEnd = SIGHT;
     scene.fogColor.set(air.r * TINT[0] * light, air.g * TINT[1] * light, air.b * TINT[2] * light);
     mistField.density = 0;
-    if (waterline > SEA_LEVEL) return;
+    waterField.fromBelow = true;
+    // The still level tells a river from the sea: a wave stands over it too.
+    if (this.terrain.waterSurfaceAt(x, z) > SEA_LEVEL) return;
     this.shell.position.set(x, y, z);
     this.shell.setEnabled(true);
   }
@@ -86,5 +95,6 @@ export class UnderwaterFog {
     scene.fogEnd = this.airEnd;
     scene.fogColor.copyFrom(this.airColour);
     mistField.density = this.airMist;
+    waterField.fromBelow = false;
   }
 }

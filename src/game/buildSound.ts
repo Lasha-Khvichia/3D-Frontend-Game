@@ -8,6 +8,7 @@ import { insideFootprint } from "../world/footprint";
 import { GroundSurfaces } from "../world/GroundSurfaces";
 import type { House } from "../world/houses/buildHouse";
 import type { Land } from "./buildLand";
+import type { WorldWater } from "./buildWater";
 import type { WorldWeather } from "./buildWeather";
 
 /** Feet this far off the ground are on a roof or a ladder, not inside the house below. */
@@ -15,8 +16,8 @@ const ON_THE_FLOOR = 1;
 
 /**
  * Every sound, wired to what it follows: the weather, the trees, houses and fires
- * round the player, their footsteps on the ground under them, and thunder
- * after each strike. `strides` is stepped in `stepWorld`.
+ * round the player, their footsteps on the ground under them, their splashes
+ * and strokes in water, and thunder after each strike. `strides` is stepped in `stepWorld`.
  */
 export function buildSound(
   scene: Scene,
@@ -25,6 +26,7 @@ export function buildSound(
   trees: readonly RustlingTree[],
   hearths: readonly { readonly firePoint: Vector3 }[],
   weather: WorldWeather,
+  water: WorldWater,
 ) {
   const { eye, player } = land;
   const { shelter } = weather.falling;
@@ -42,6 +44,7 @@ export function buildSound(
       feet() < ON_THE_FLOOR && floors.some((floor) => insideFootprint(floor, eye.x, eye.z)),
   });
   weather.lightning.onStrike((strike) => sound.thunder(strike));
+  water.splashes.onSound((heard) => sound.water(heard));
 
   const ground = new GroundSurfaces(scene, land.terrain, land.winterGround, weather.snow, floors);
   const strides = new StrideTracker(player.controller, (stride) => {

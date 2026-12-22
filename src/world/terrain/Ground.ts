@@ -18,4 +18,14 @@ export type Ground = {
   inlandAt(x: number, z: number): number;
   /** Share of normal walking speed the ground allows here: 1 on firm ground, less in deep snow. */
   paceAt?(x: number, z: number): number;
+  /**
+   * How the water here is moving, metres a second, `below` metres under its
+   * surface: what carries a swimmer up a wave and down again. Still if absent.
+   */
+  waterMotionAt?(
+    x: number,
+    z: number,
+    below: number,
+    out: { x: number; y: number; z: number },
+  ): void;
 };

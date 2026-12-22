@@ -1,5 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { House } from "../world/houses/buildHouse";
+import { isUnderWater } from "../world/UnderwaterFog";
 import { attachPrecipitation } from "../world/weather/precipitation/attachPrecipitation";
 import { SnowGround } from "../world/weather/snow/SnowGround";
 import { Lightning } from "../world/weather/storm/Lightning";
@@ -34,6 +35,7 @@ export function buildWeather(
     dayNight,
     godRays,
     weather,
+    underWater: (at) => isUnderWater(land.winterGround, at),
   });
   // And what the rain leaves behind: wet ground and puddles, dry under the roofs.
   const wet = new WetGround(eye, weather, dayNight, falling.roofs, land.terrainShade);

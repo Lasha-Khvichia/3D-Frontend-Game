@@ -45,7 +45,11 @@ which looks exactly like a broken shader. Since Chrome 159 that WebGPU fails
 headless with `createBuffer ... too large when mappedAtCreation`, on both
 worlds; boot on WebGL instead with `--disable-features=WebGPU
 --use-angle=swiftshader --enable-unsafe-swiftshader` (shaders then compile for
-over a minute). To call into the running game from an evaluated script,
+over a minute). **On a machine with a real graphics card both work headless**, at
+full speed: `--headless=new --use-angle=d3d11 --enable-gpu
+--ignore-gpu-blocklist`, and add `--disable-frame-rate-limit
+--disable-gpu-vsync` to time frames. The page must be given a false pointer
+lock, or the game stays paused. To call into the running game from an evaluated script,
 import the module by the address the page used (its `?t=` included, from
 `performance.getEntriesByType("resource")`): the bare path gives a second,
 empty copy of it.
@@ -91,7 +95,8 @@ never in `runRenderLoop` and never tied to frame time.
 
 `GameRuntime.setFrameUpdate` is the one exception, and it is presentation only:
 once per drawn frame, after the steps, it places the camera between the last
-two steps (`SmoothedEye`) and turns it by the mouse. Anything new the player
+two steps (`SmoothedEye`) and turns it by the mouse, and places the sea's waves
+at the same moment (`presentWorld`). Anything new the player
 watches move smoothly at speed — a carried item, a mount — needs the same: record
 its last two steps and draw between them, or it judders on any screen that is
 not exactly 60 Hz.
@@ -223,7 +228,9 @@ is GLSL-only and is off on WebGPU for exactly that reason.
 **A one-channel raw texture sampled black.** `RawTexture.CreateRTexture` for
 the footprint map gave 0 from every read, on WebGL, with no error from
 Babylon or the browser; the same data as RGBA worked at once. Use RGBA for
-raw data textures here. And **WGSL only allows `textureSample` from uniform
+raw data textures here. **A raw texture also does not repeat unless told to**
+(`wrapU`, `wrapV`): the whole sea once read a single texel, with no error. And
+**WGSL only allows `textureSample` from uniform
 control flow** — read a texture inside an `if` with `textureSampleLevel`, or
 WebGPU refuses to compile the shader while WebGL says nothing.
 
@@ -701,6 +708,19 @@ or the first dive would build a shader). Never change
 `fogMode`, `fogEnabled` or a `backFaceCulling` on a dive — each makes new
 shaders or pipelines, and the dive freezes like the door did.
 
+**The sea's waves are one formula in three places** (`src/world/water/`):
+`SeaWaves`, `waterGlsl.ts` and `waterWgsl.ts`. Change one and change all, or
+the swimmer floats off the water. Their size is a function of the date
+(`seaHeightAt`), never stored. **`waterSurfaceAt` has two answers**: the
+terrain's is the still level, and `WinterGround`'s has the waves in it. Anything
+that floats asks the second, and tells sea from river by the first. Waves are
+held to 0.42 of the depth (`shoreRules`), which is what keeps a storm off the
+land. Rivers draw before the sea and keep their depth, or the sea's sheet
+shows through them; a new see-through surface needs its place in that order
+(`alphaIndex`: veil 0, rivers 0.4, sea 0.5, rain 1). Rings and wakes are a CPU
+simulation round the player only (`RipplePool`); a boat or an animal that
+should stir water calls `stir`.
+
 **Phase 8 (nature through the year) is done**: blossom, autumn colours,
 falling leaves, bare winter broadleaves with the pines still green, grass
 colour by season, wildflowers in spring and summer, and frost on cold
@@ -809,7 +829,10 @@ is far louder than a click of the same peak, and rain set that way hurt at 10%
 volume. A walking step is about −35 LUFS, a downpour −25, thunder at most −14;
 render a new sound in an `OfflineAudioContext`, K-weighted, and measure it
 against those before it ships. Wiring is in
-`src/game/buildSound.ts`. House creaks are heard **only inside a house's
+`src/game/buildSound.ts`. **Recordings replace made sounds wherever a file
+exists** (`src/audio/recorded/takes/`, not in git: the ElevenLabs terms forbid
+sharing the files, and this repository is public); the made sound must stay as
+the fallback. House creaks are heard **only inside a house's
 walls** (the footprint), not under a roof's eaves (`Shelter.covers`).
 
 **Anything drawn behind the cloud veil must be dimmed by `behindClouds`**
@@ -867,6 +890,7 @@ src/world/weather/precipitation/  rain, sleet, hail and snow falling, and the ro
 src/world/weather/wet/  what the rain leaves: wet ground, puddles and their rings
 src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones, and the trail through it
 src/world/weather/storm/  lightning: when and where it strikes, the flash and the bolt
+src/world/water/    the sea's waves, the player's rings and splashes, and the water shader
 src/world/rocks/    loose stones
 src/world/models/   models made in Blender: the GLB reader, detail levels, thin instances
 src/world/barrels/  the barrels by the houses: where they stand, their blocks, their material
@@ -876,7 +900,8 @@ src/world/light/    mountains shading the valleys: the worker's sweep, its textu
 src/world/shadows/  the sun's shadow maps: one box on Low and High, cascades on Far
 src/world/nightLights/  lanterns, lit windows, and the lamp light every material adds
 src/game/      the world built and wired together, the order it steps in, and loading
-src/audio/     every sound, made in code with Web Audio; footsteps/ by the ground underfoot
+src/audio/     every sound, made in code with Web Audio; footsteps/ by the ground underfoot,
+               recorded/ for the ones with a recording
 src/player/    the bean, its camera, controls, collisions, footing, head bob
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge

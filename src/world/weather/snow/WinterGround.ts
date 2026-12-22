@@ -9,12 +9,20 @@ const DEEPEST_SLOWING = 0.4;
 const SLOWEST_IN_SNOW = 0.6;
 /** A river this far above the sea is a river; below it, it has joined the sea, which never freezes. */
 const ABOVE_THE_SEA = 0.05;
+/** Metres over the still sea that its wash up a beach never reaches. */
+const ABOVE_ANY_WASH = 0.5;
 
 /** What the winter answers about a spot: how deep the snow, how thick the ice, how trodden. */
 export type WinterSource = {
   depthAt(x: number, z: number, height: number): number;
   iceAt(height: number): number;
   packedAt(x: number, z: number): number;
+};
+
+/** The sea's waves: how high the water stands over still water at a spot, and how it moves there. */
+export type WaveSource = {
+  riseAt(x: number, z: number): number;
+  motionAt(x: number, z: number, below: number, out: { x: number; y: number; z: number }): void;
 };
 
 /**
@@ -25,14 +33,23 @@ export type WinterSource = {
  * the player's own trail, which is packed firm. Everything else is the
  * terrain's answer. Until the winter is wired in (`useWinter`), it is the
  * terrain exactly — the player is built before the snow, which follows them.
+ *
+ * The sea's surface here is the one its waves have (`useWaves`), so a swimmer
+ * rides them and a wash up the beach wets the feet. The terrain's own answer
+ * stays the still level, which roads, stones and maps are measured by.
  */
 export class WinterGround implements Ground {
   private winter: WinterSource | null = null;
+  private waves: WaveSource | null = null;
 
   constructor(private readonly terrain: Terrain) {}
 
   useWinter(winter: WinterSource): void {
     this.winter = winter;
+  }
+
+  useWaves(waves: WaveSource): void {
+    this.waves = waves;
   }
 
   heightAt(x: number, z: number): number {
@@ -49,11 +66,31 @@ export class WinterGround implements Ground {
   }
 
   waterSurfaceAt(x: number, z: number): number {
-    return this.terrain.waterSurfaceAt(x, z);
+    const still = this.terrain.waterSurfaceAt(x, z);
+    return still > SEA_LEVEL || !this.waves ? still : still + this.waves.riseAt(x, z);
   }
 
   waterDepthAt(x: number, z: number): number {
-    return this.iceSurfaceAt(x, z) > -Infinity ? 0 : this.terrain.waterDepthAt(x, z);
+    const bed = this.terrain.heightAt(x, z);
+    // High and dry, which is nearly always: no wave comes anywhere near it.
+    if (bed > SEA_LEVEL + ABOVE_ANY_WASH && this.terrain.waterDepthAt(x, z) === 0) return 0;
+    if (this.iceSurfaceAt(x, z) > -Infinity) return 0;
+    return Math.max(0, this.waterSurfaceAt(x, z) - bed);
+  }
+
+  waterMotionAt(
+    x: number,
+    z: number,
+    below: number,
+    out: { x: number; y: number; z: number },
+  ): void {
+    if (this.waves && this.terrain.waterSurfaceAt(x, z) <= SEA_LEVEL) {
+      this.waves.motionAt(x, z, below, out);
+      return;
+    }
+    out.x = 0;
+    out.y = 0;
+    out.z = 0;
   }
 
   inlandAt(x: number, z: number): number {

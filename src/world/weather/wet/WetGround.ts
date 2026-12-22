@@ -53,8 +53,9 @@ export class WetGround implements WeatherListener {
 
   /** Water mirrors the sky and glints at whichever of the sun and moon is up. */
   private lightWater(): void {
-    const { background, lightIntensity } = this.dayNight.light.palette;
+    const { background, zenith, lightIntensity } = this.dayNight.light.palette;
     wetField.sky.set(background.r, background.g, background.b);
+    wetField.zenith.copyFrom(zenith);
     // Brighter by day: the water mirrors the whole lit dome, not just its average colour.
     wetField.skyStrength = 0.9 + 0.4 * lightIntensity;
     const { sunAndMoon } = this.dayNight;

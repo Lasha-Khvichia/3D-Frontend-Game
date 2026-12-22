@@ -35,7 +35,11 @@ export class Rivers {
         grid,
         materials.water,
       );
-      if (water) this.waterMeshes.push(water);
+      if (water) {
+        // Before the sea (0.5), which would otherwise be drawn first and show through.
+        water.alphaIndex = 0.4;
+        this.waterMeshes.push(water);
+      }
 
       const mouth = profile.mouth;
       const level = profile.surface[mouth] ?? 0;

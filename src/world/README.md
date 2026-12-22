@@ -130,10 +130,15 @@ time. Walking through a door froze the game for up to 3.5 s that way.
 Because the swap covers only the view's draw, nothing that sets the air's
 fog ever sees it, and the mini-map, drawn earlier, keeps clear air. The sea
 draws both faces (`createSea`), so a diver sees the surface from below; the
-river sheets already did.
+river sheets already did. The surface asked for has the waves in it; whether
+it is sea or river is told by the still level, because a wave stands over it.
+Rain and snow are hidden from an eye under water (`isUnderWater`).
 
-**What follows the world's size.** The sea is centred on the grid
-(`createSea`). Roads survey the settlements and 1,200 m round them
+**The water's own movement** — the sea's waves, the player's rings and
+splashes — is in `water/` (`water/README.md`).
+
+**What follows the world's size.** The sea floor is centred on the
+grid (`createSea`); the sea's surface follows the eye. Roads survey the settlements and 1,200 m round them
 (`roads/roadCountry.ts`). The mountain shade sweeps the whole world's coarse
 ground and sends a 3 km window round the player (`light/TerrainShadeMap.ts`).
 The world map is framed on the grid's middle (`map/mapFrame.ts`) and painted
@@ -172,6 +177,7 @@ pipelines, and the dive would freeze the game like the door once did.
   `landInside` in `terrain/islandShape.ts`.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
 - Weather: `weather/Weather.ts`.
+- Waves and splashes: `water/README.md`.
 - Under water: `UnderwaterFog.ts`, with `src/player/Swimming.ts`.
 - The new land's stones and dens: `rocks/StoneTiles.ts`, then
   `rocks/tileStones.ts` and `creatures/wildDens.ts`.

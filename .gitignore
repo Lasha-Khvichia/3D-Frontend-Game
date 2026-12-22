@@ -8,3 +8,6 @@ dist-ssr/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Sounds made with ElevenLabs: their licence forbids sharing the files on their own.
+src/audio/recorded/takes/

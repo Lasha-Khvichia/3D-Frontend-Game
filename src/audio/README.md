@@ -1,8 +1,9 @@
 # src/audio
 
-Every sound in the game, made in code with Web Audio. There are no sound
-files: rain, wind, leaves, thunder, birds, crickets, house creaks, fire and
-footsteps all start as noise or tones shaped by filters.
+Every sound in the game, made in code with Web Audio: rain, wind, leaves,
+thunder, birds, crickets, house creaks, fire, footsteps and water all start as
+noise or tones shaped by filters. Footsteps, strokes and splashes play a
+recording instead where there is one (`recorded/README.md`).
 
 ## Main flows
 
@@ -19,7 +20,9 @@ weather, the clock, the trees, the hearths and the player's place.
 
 **Events.** A lightning strike plays thunder when its sound would arrive, and
 the weather bus dips to half under it. Footsteps come from `StrideTracker` in
-the simulation step, with the ground named by `GroundSurfaces`.
+the simulation step, with the ground named by `GroundSurfaces`. Falling into
+water and swimming strokes come from `PlayerInWater`, also in the step
+(`SoundScape.water`, `playWater.ts`).
 
 **The chain to the speakers:** each sound, then the weather bus or the master
 gain (the volume setting), then the limiter (`createLimiter.ts`), then the
@@ -33,6 +36,8 @@ hiss is far louder than a click of the same peak. At full volume:
 | Sound                   | LUFS          |
 | ----------------------- | ------------- |
 | Walking step            | about −35     |
+| Swimming stroke         | about −37     |
+| Splash, small to large  | −32 to −23    |
 | Birds, crickets         | −36, −32      |
 | Drizzle, rain, downpour | −37, −29, −25 |
 | Hail                    | −21           |

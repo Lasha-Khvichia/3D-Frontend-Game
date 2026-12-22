@@ -33,7 +33,7 @@ export class Terrain extends WorldEntity implements Ground {
   readonly detail: TerrainDetail;
   /** The photographed earth, grass, sand and rock laid over the painted ground. */
   readonly groundDetail: GroundDetail;
-  private readonly sea: Mesh[];
+  private readonly sea: ReturnType<typeof createSea>;
 
   /** `grid` comes from `buildHeightGrid`, already cut by the rivers: every mesh here stands on the finished island. */
   constructor(scene: Scene, grid: HeightGrid) {
@@ -65,12 +65,17 @@ export class Terrain extends WorldEntity implements Ground {
 
   /** All the water, sea and rivers, for passes that should see straight through it. */
   get waterMeshes(): Mesh[] {
-    return [...this.sea, ...this.rivers.waterMeshes];
+    return [this.sea.water, this.sea.floor, ...this.rivers.waterMeshes];
+  }
+
+  /** The sea's surface, which `SeaWaves` keeps under the eye. */
+  get seaSurface(): Mesh {
+    return this.sea.water;
   }
 
   /** What the sea's dark floor is made of. */
   get seaFloorMaterial(): Material | null {
-    return this.sea[1]?.material ?? null;
+    return this.sea.floor.material;
   }
 
   heightAt(x: number, z: number): number {
@@ -94,7 +99,8 @@ export class Terrain extends WorldEntity implements Ground {
   }
 
   override dispose(): void {
-    for (const mesh of [...this.detail.meshes, ...this.sea]) mesh.dispose();
+    const { water, floor } = this.sea;
+    for (const mesh of [...this.detail.meshes, water, floor]) mesh.dispose();
     this.rivers.dispose();
     this.groundDetail.dispose();
     this.grid.dispose();

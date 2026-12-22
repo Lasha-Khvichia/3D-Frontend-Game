@@ -39,6 +39,7 @@ export class Precipitation implements WeatherListener {
     scene: Scene,
     private readonly palette: () => TimeOfDayLighting,
     catchMap: CatchMap,
+    private readonly underWater: (eye: Vector3) => boolean,
   ) {
     this.streaks = new DropLayer(scene, STREAKS, catchMap);
     this.flakes = new DropLayer(scene, FLAKES, catchMap);
@@ -48,6 +49,9 @@ export class Precipitation implements WeatherListener {
       const view = scene.activeCameras?.[0] ?? scene.activeCamera;
       // Metres a pixel covers a metre from the eye: no drop is drawn thinner than that.
       this.frame.pixel = view ? (2 * Math.tan(view.fov / 2)) / engine.getRenderHeight() : 0;
+      // None is seen from under the water: in the open sea they fall on past its surface.
+      const hidden = view !== null && this.underWater(view.globalPosition);
+      for (const mesh of this.meshes) mesh.isVisible = !hidden;
       // Paused, every drop and splash holds where it is.
       this.draw(readPaused() ? 0 : Math.min(0.1, engine.getDeltaTime() / 1000));
     });

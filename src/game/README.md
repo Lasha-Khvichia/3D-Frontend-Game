@@ -15,6 +15,8 @@ other folder connects one system to another.
    clock is restored here, before anything reads the date. The underwater
    view is hooked to the view's draw here too; it needs no step. It is given
    the terrain as well as the ground walked on, for the sea floor's material.
+   `buildWater` then adds the sea's waves and the water the player stirs, and
+   gives the waves to the ground the player walks on.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
    chimney, the lanterns, and the barrels.
 3. The woods, stones, streaming by distance and the world's edge are made.
@@ -28,7 +30,7 @@ other folder connects one system to another.
    has grown (`buildCreatures`, `wildDens`); nothing waits for them.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
-5. `buildSound` wires every sound to what it hears.
+5. `buildSound` wires every sound to what it hears, splashes included.
 6. All of it comes back as one flat `World`.
 
 **One step** (`stepWorld.ts`, 60 times a second, never while paused). Every
@@ -37,11 +39,16 @@ system is called in a fixed order:
 1. The clock, then everything that is a function of it: the weather, the
    forecast, wet ground, snow, the seasons, lightning.
 2. What the player does: the items in hand, working the ground, fights, then
-   the player's own movement and the world's edge.
+   the sea's waves, the player's own movement, what it does to the water, and
+   the world's edge. The waves come before the player, who floats on them.
 3. What follows the player: streaming by distance, the sky, the mini-map, the
    god rays, fires, lamps, wind, trees, barrels, and last the grass.
 
 A new system is a line in its builder and a line here.
+
+**One drawn frame** (`presentWorld.ts`, after the steps). The camera, the
+things in hand and the sea are placed between the last two steps, at the same
+moment. It is for the picture only: nothing the game decides belongs there.
 
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step
 has run. This brings everything up to the opening moment, then draws it:
@@ -56,8 +63,8 @@ the page.
 between its parts it names the stage on the loading screen and lets the page
 paint (`enterStage`). After the world is built, `openWhenReady`:
 
-1. waits for the ground's textures, the barrels and the clouds (each at most
-   20 s; whatever has not come is named in the console);
+1. waits for the ground's textures, the barrels, the clouds and the sea bed
+   (at most 20 s; whatever has not come is named in the console);
 2. starts the loop, so the first frame is drawn with all of them in it and
    no shader is built twice;
 3. waits for every material to compile, then draws the view four ways round

@@ -2,6 +2,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { Stride } from "../player/StrideTracker";
 import { readPaused } from "../ui/bridge";
 import type { Underfoot } from "../world/GroundSurfaces";
+import type { WaterSound } from "../world/water/PlayerInWater";
 import type { Strike } from "../world/weather/storm/lightningStrikes";
 import { AmbientSounds } from "./AmbientSounds";
 import { AudioPause } from "./AudioPause";
@@ -9,16 +10,21 @@ import { createLimiter } from "./createLimiter";
 import { FootstepSound } from "./footsteps/FootstepSound";
 import { brownNoise, whiteNoise } from "./noiseBuffers";
 import { playThunder } from "./playThunder";
+import { playWater } from "./playWater";
+import { RecordedSounds } from "./recorded/RecordedSounds";
 import type { SoundWorld } from "./soundWorld";
 
 /** How far rain, wind and leaves dip while thunder rolls, so it is heard over them. */
 const UNDER_THUNDER = 0.5;
+/** How loud a recorded splash and stroke are: the hardest of each. */
+const WATER_LEVEL = { splash: 0.65, stroke: 0.15 } as const;
 /** Metres: a strike nearer than this shakes the house the player is in. */
 const SHAKES_WITHIN = 1500;
 
 /**
- * Every sound in the game, made in code with Web Audio — no sound files:
- * rain, wind, leaves, thunder, birds, crickets, a house's creaks, footsteps.
+ * Every sound in the game: rain, wind, leaves, thunder, birds, crickets, a
+ * house's creaks, footsteps and the water. All of it is made in code with Web
+ * Audio; footsteps and water sounds that have a recording play that instead.
  *
  * Run on real time every drawn frame, not in the simulation step, and
  * silent while paused (`AudioPause`). Browsers keep sound off until the
@@ -30,6 +36,7 @@ export class SoundScape {
   /** Rain, wind and leaves: one level, so thunder can lower them together. */
   private readonly weatherBus = this.context.createGain();
   private readonly ambient: AmbientSounds;
+  private readonly recorded: RecordedSounds;
   private readonly steps: FootstepSound;
   private readonly rumble: AudioBuffer;
   private readonly hiss: AudioBuffer;
@@ -47,7 +54,8 @@ export class SoundScape {
     this.rumble = brownNoise(context, 12);
     this.hiss = whiteNoise(context, 2);
     this.ambient = new AmbientSounds(context, this.weatherBus, this.master, this.hiss);
-    this.steps = new FootstepSound(context, this.master, this.hiss);
+    this.recorded = new RecordedSounds(context);
+    this.steps = new FootstepSound(context, this.master, this.hiss, this.recorded);
     this.pause = new AudioPause(context, this.master);
     const wake = (): void => void context.resume();
     window.addEventListener("pointerdown", wake);
@@ -86,6 +94,16 @@ export class SoundScape {
   /** A footstep, a jump or a landing on this ground. */
   footstep(underfoot: Readonly<Underfoot>, stride: Stride): void {
     if (this.listening) this.steps.play(underfoot, stride);
+  }
+
+  /** The player falling into water, or an arm of theirs coming down in it. */
+  water(sound: WaterSound): void {
+    if (!this.listening) return;
+    const { context, master, recorded } = this;
+    if (!recorded.has(sound.kind)) return playWater(context, master, this.hiss, sound);
+    const level = WATER_LEVEL[sound.kind] * (0.4 + 0.6 * sound.strength);
+    const pitch = 0.9 + Math.random() * 0.2;
+    recorded.play(sound.kind, master, context.currentTime + 0.005, level, pitch);
   }
 
   private update(): void {

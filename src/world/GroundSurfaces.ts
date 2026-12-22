@@ -55,7 +55,8 @@ export class GroundSurfaces {
   at(x: number, z: number, feet: number): Readonly<Underfoot> {
     const { terrain } = this;
     const height = terrain.heightAt(x, z);
-    const frozen = terrain.waterDepthAt(x, z) > 0 && this.ground.waterDepthAt(x, z) === 0;
+    // Ice is ground over the bed. A dry spell at the sea's edge is only its wash going out.
+    const frozen = this.ground.heightAt(x, z) > height;
     this.found.wet = wetField.wet > SOAKED;
     this.found.packed = false;
     if (feet - height > ON_SOMETHING && !frozen) {

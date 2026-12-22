@@ -22,6 +22,11 @@ const STOP_SUBMERGED = 0.8;
 const WATER_GRIP = 5;
 /** How hard the body is drawn to floating height, in metres a second per metre away. */
 const SURFACE_PULL = 4;
+/** A body this near floating height floats up to it at this many metres a second... */
+const FLOATS_WITHIN = 0.6;
+const FLOATS_UP = 2;
+/** ...unless it is swimming down faster than this: else a wave over the face would keep it under. */
+const DIVES_FROM = 0.4;
 
 /** The keys a stroke reads. `PlayerInput` has them all. */
 export type SwimKeys = {
@@ -36,8 +41,12 @@ export type SwimKeys = {
  *
  * W swims where you look, up and down included. Space rises and Shift dives
  * whatever the look; with either held, the look only steers. With no keys the
- * body drifts up and floats with its eyes just out of the water. It never
- * rises past that, and the bed stops it at the bottom.
+ * body drifts up and floats with its eyes just out of the water, and near the
+ * surface it floats up quickly unless it is diving. It never rises past that,
+ * and the bed stops it at the bottom.
+ *
+ * All of it is swum through water that moves: a wave carries the body up,
+ * forward and down again, less the deeper it dives (`Ground.waterMotionAt`).
  */
 export class Swimming {
   /** Metres a second, all three ways. The controller takes it back on leaving the water. */
@@ -46,6 +55,8 @@ export class Swimming {
   /** False while a Shift held since before the swim is still down: running into a river must not dive. */
   private diveReady = false;
   private readonly move = new Vector3();
+  /** How the water itself is moving round the body. */
+  private readonly water = { x: 0, y: 0, z: 0 };
 
   get isSwimming(): boolean {
     return this.swimming;
@@ -78,17 +89,23 @@ export class Swimming {
     const speed = SWIM_SPEED * look.speedScale;
     const wish = strokeDirection(look, keys, upDown);
 
-    const { x, z } = bean.position;
-    const feet = bean.position.y - PLAYER_HEIGHT / 2;
+    const { x, y, z } = bean.position;
+    const { water } = this;
     const ceiling = ground.waterSurfaceAt(x, z) - FLOAT_DEPTH;
+    // The water carries the body first; the strokes are swum from there.
+    const below = Math.max(0, ceiling - (y - PLAYER_HEIGHT / 2));
+    ground.waterMotionAt?.(x, z, below, water);
+    const feet = y - PLAYER_HEIGHT / 2 + water.y * seconds;
     const toSurface = (ceiling - feet) * SURFACE_PULL;
     const idle = upDown === 0 && keys.forward === 0;
     // Nothing asking for height floats the body; anything asking up stops at
     // the surface. Coming in from above, the body sinks back to floating.
     const asked = idle ? DRIFT_UP : upDown !== 0 ? upDown * UP_DOWN_SPEED : wish.y * speed;
-    const wantY = idle
-      ? Math.max(-UP_DOWN_SPEED, Math.min(asked, toSurface))
-      : Math.min(asked, toSurface);
+    const floats = ceiling - feet < FLOATS_WITHIN && asked > -DIVES_FROM;
+    const wantY =
+      idle || floats
+        ? Math.max(-UP_DOWN_SPEED, Math.min(floats ? Math.max(asked, FLOATS_UP) : asked, toSurface))
+        : Math.min(asked, toSurface);
 
     const grip = 1 - Math.exp(-WATER_GRIP * seconds);
     this.velocity.x += (wish.x * speed - this.velocity.x) * grip;
@@ -101,7 +118,11 @@ export class Swimming {
       rise = Math.max(0, ceiling - feet);
       this.velocity.y = rise / seconds;
     }
-    this.move.set(this.velocity.x * seconds, rise, this.velocity.z * seconds);
+    this.move.set(
+      (this.velocity.x + water.x) * seconds,
+      rise + water.y * seconds,
+      (this.velocity.z + water.z) * seconds,
+    );
     bean.computeWorldMatrix(true);
     bean.moveWithCollisions(this.move);
 

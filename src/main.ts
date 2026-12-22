@@ -6,6 +6,7 @@ import { enterStage } from "./game/loadingStages";
 import { openWhenReady } from "./game/openWhenReady";
 import { attachSave } from "./save/attachSave";
 import { openSave } from "./save/openSave";
+import { presentWorld } from "./game/presentWorld";
 import { showOpeningWorld, stepWorld } from "./game/stepWorld";
 import { createMainScene } from "./scenes/createMainScene";
 import { publishStats } from "./ui/bridge";
@@ -67,11 +68,7 @@ runtime.setSimulationStep((fixedDeltaSeconds) => {
 });
 
 // Every drawn frame, between the steps: the view glides and the mouse turns it.
-runtime.setFrameUpdate((progress) => {
-  world.player.present(progress);
-  // After the camera has turned, so the waist can be turned back level.
-  world.carrying.present();
-});
+runtime.setFrameUpdate((progress) => presentWorld(world, progress));
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

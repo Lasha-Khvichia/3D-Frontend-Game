@@ -36,13 +36,17 @@ and health, and what it holds in its hands.
    deep water flickering between wading and swimming.
 2. The keys set a stroke. W swims where you look, up and down included.
    Space rises and Shift dives, whatever the look; with either held, the look
-   only steers. No keys: the body drifts up at 0.5 m/s.
+   only steers. No keys: the body drifts up at 0.5 m/s. Within 60 cm of the
+   surface it floats up at 2 m/s unless it is diving, or a wave that covered
+   the face would keep it covered.
 3. The water brings the body to that speed in about 0.2 s, so a jump in
    carries on under the surface before it floats back up.
 4. Nothing rises past floating height: feet 1.4 m under, eyes 22 cm out.
-5. The move goes through the solver. Then `settleOnGround` lays the bed
+5. The water's own movement is added (`Ground.waterMotionAt`): a wave lifts
+   the body, carries it forward and sets it down. Less of it reaches a diver.
+6. The move goes through the solver. Then `settleOnGround` lays the bed
    under the feet; a dive pressing into it stops there.
-6. The speed is handed back to the legs, so wading out carries on from it.
+7. The speed is handed back to the legs, so wading out carries on from it.
 
 Shift held from before the swim does not dive until it is let go: running
 into a river must not take you under. `StrideTracker` hears no steps, jumps

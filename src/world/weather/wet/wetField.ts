@@ -21,6 +21,8 @@ export const wetField = {
   clock: 0,
   /** What the water reflects: the sky's own colour, and how bright it is. */
   sky: new Color3(0.5, 0.55, 0.6),
+  /** The sky straight up, for water that mirrors more than one spot of it. */
+  zenith: new Color3(0.2, 0.35, 0.6),
   skyStrength: 0,
   /** Towards the sun, and how strong its glint off the water is. */
   toSun: new Vector3(0, 1, 0),

@@ -31,11 +31,14 @@ export function attachPrecipitation(
     readonly dayNight: DayNightCycle;
     readonly godRays: SunGodRays;
     readonly weather: Weather;
+    /** Whether an eye there is under water, where no rain is seen. */
+    readonly underWater: (eye: Vector3) => boolean;
   },
 ): FallingWeather {
   const shelter = Shelter.fromHouses(world.houses);
   const catchMap = new CatchMap(scene, world.ground, shelter);
-  const precipitation = new Precipitation(scene, () => world.dayNight.light.palette, catchMap);
+  const palette = () => world.dayNight.light.palette;
+  const precipitation = new Precipitation(scene, palette, catchMap, world.underWater);
   for (const mesh of precipitation.meshes) {
     world.godRays.excludeFromOcclusion(mesh);
     world.dayNight.sunAndMoon.glow.exclude(mesh);

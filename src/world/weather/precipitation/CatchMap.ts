@@ -3,6 +3,7 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Vector4, type Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import { SEA_LEVEL } from "../../terrain/terrainConstants";
 import { NearRoofs } from "./NearRoofs";
 import type { Shelter } from "./Shelter";
 
@@ -13,6 +14,8 @@ export const CATCH_SPAN = TEXELS * TEXEL_METRES;
 /** Heights go into 16 bits over this range: 6 mm steps from 10 m under the sea to 390 m up. */
 export const CATCH_LOWEST = -10;
 export const CATCH_RANGE = 400;
+/** Metres of sea over which its waves are too high for rings laid at the still level. */
+const WAVES_FROM = 1.2;
 /** Rebuilt once the player is this far from the middle, well before rain could fall off its edge. */
 const RECENTRE_METRES = 12;
 
@@ -72,6 +75,18 @@ export class CatchMap {
     material.setArray4("roofs", this.roofs.packed);
   }
 
+  /**
+   * The height rain lands at. In the open sea that is far below: the waves
+   * hide the drops by drawing over them, and the rings are made in the water
+   * itself (`PlayerInWater`). A ring at the still level would hang in the air
+   * over a trough.
+   */
+  private landingAt(x: number, z: number): number {
+    const bed = this.ground.heightAt(x, z);
+    const water = this.ground.waterSurfaceAt(x, z);
+    return water <= SEA_LEVEL && water - bed > WAVES_FROM ? CATCH_LOWEST : Math.max(bed, water);
+  }
+
   /** Every step; the ground is rebuilt only once the player has walked away from the middle. */
   update(eye: Vector3): void {
     this.roofs.update(eye.x, eye.z);
@@ -86,8 +101,7 @@ export class CatchMap {
       const z = near + (row + 0.5) * TEXEL_METRES;
       for (let column = 0; column < TEXELS; column += 1) {
         const x = left + (column + 0.5) * TEXEL_METRES;
-        const landed = Math.max(this.ground.heightAt(x, z), this.ground.waterSurfaceAt(x, z));
-        const share = Math.min(1, Math.max(0, (landed - CATCH_LOWEST) / CATCH_RANGE));
+        const share = Math.min(1, (this.landingAt(x, z) - CATCH_LOWEST) / CATCH_RANGE);
         const packed = Math.round(share * 65535);
         const at = (row * TEXELS + column) * 4;
         this.data[at] = packed >> 8;

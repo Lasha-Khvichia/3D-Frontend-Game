@@ -418,7 +418,8 @@ point is under one. Measured over every spot in every settlement, no more than
 six roofs ever reach into the rain round the player. The ground, rivers and
 sea come from a 64 m map of heights round the player (`CatchMap`): 16-bit
 heights in two 8-bit channels, which every GPU can read in a vertex shader,
-rebuilt on the CPU after twelve metres of walking.
+rebuilt on the CPU after twelve metres of walking. The open sea is the
+exception: see "Rings, wakes and splashes".
 
 Roofs were in that map first. At half a metre a texel a 37-degree roof is up to
 19 cm out, and it showed: splash rings on the ceiling of the room below, and
@@ -702,6 +703,10 @@ numbers that shape and paint the ground: a house floor is wood, a frozen river
 ice, water over 5 cm splashes, snow over 3 cm crunches (firmer on your own
 trail), steep ground is stone, the shore sand, grass where grass grows, dirt
 above it. Soaked ground adds a squelch.
+
+**Recordings take the place of made sounds** wherever a file exists
+(`src/audio/recorded/`): each ground, wading, strokes and splashes. The files
+are not in this repository, because their licence forbids sharing them.
 
 **Under a roof it all sounds as it would indoors**: the rain loses its top end
 and its level, the wind becomes a muffled roar, the leaves a murmur, birds and
@@ -1915,9 +1920,62 @@ nothing here uses it.
 
 ## Water and the edge of the world
 
-The sea is one see-through sheet to the horizon, with a dark floor under it.
-The floor has to exist: the terrain stops at the edge of its grid, and
-see-through water over nothing shows the sky.
+The sea is a see-through disc to the horizon that follows the eye, with a dark
+floor under it. The floor has to exist: the terrain stops at the edge of its
+grid, and see-through water over nothing shows the sky.
+
+### Waves
+
+**The sea is ten waves added together** (`src/world/water/`), 3 to 118 m long.
+Each is a Gerstner wave: water goes round in circles as it passes, which gives
+sharp crests and wide troughs. The wind sets their size, by the
+Pierson-Moskowitz formula for real seas, and a storm's wind counts half as
+much again. The height is the usual one: the mean of the highest third, from
+trough to crest.
+
+| Weather             | Height, mean over a year | Highest |
+| ------------------- | ------------------------ | ------- |
+| Fog                 | 0.1 m                    | 0.3 m   |
+| Clear, cloudy, rain | 0.4 m                    | 1.9 m   |
+| Downpour            | 1.0 m                    | 3.3 m   |
+| Thunderstorm        | 5.6 m                    | 7.0 m   |
+| A year as it comes  | 0.15 m, the middle value | 7.0 m   |
+
+It comes up a little before a storm and dies down after it, over about 75 real
+seconds. **It is a function of the date**, like the weather, so nothing is saved.
+
+**No storm reaches the land.** A wave stands no higher over still water than
+0.42 of the depth under it, which is roughly where real waves break. Only a
+wash of 3 to 17 cm goes up and down the beach.
+
+**The swimmer floats on the water that is drawn.** The shader and `SeaWaves`
+work out the same sum. Floating for 9 s in a 7 m sea, the water under the body
+moved 4.7 m, and the eyes stayed 18 to 26 cm above it.
+
+### Rings, wakes and splashes
+
+The 24 m of water round the player is a small simulation (`RipplePool`): 160 ×
+160 cells of the wave equation. The body pushes it, so a walk leaves a wake, a
+jump sends out rings, and both bounce off a river's banks. Falls, wading feet
+and swimming arms also throw drops and foam. It works the same in rivers and
+the sea, and sleeps when the water is still.
+
+| Cost, RTX 4050, 1902 × 984, WebGPU | Flat sea | Moving sea |
+| ---------------------------------- | -------- | ---------- |
+| On the beach, clear                | 1.36 ms  | 1.80 ms    |
+| Swimming, clear                    | 1.20 ms  | 1.54 ms    |
+| On the beach, storm                | 2.19 ms  | 2.45 ms    |
+| Swimming, storm                    | 1.86 ms  | 2.19 ms    |
+
+Those are whole frames with the frame limit off. The simulation takes 0.2 ms a
+step and 0.3 ms a frame, only while the water moves. Falling in and diving
+built no new pipelines.
+
+**Rain in the open sea falls on past the surface** (`CatchMap`), where the waves
+hide it, and its rings are made in the pool. Rings laid at the still level hung
+in the air over every trough.
+
+### Depths
 
 | Depth                         | What happens                               |
 | ----------------------------- | ------------------------------------------ |

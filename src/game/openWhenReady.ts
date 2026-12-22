@@ -7,8 +7,8 @@ const WAIT_CAP_MS = 20_000;
 
 /**
  * Holds the loading screen until the first minutes of play need nothing more:
- * the ground's textures, the barrels and the clouds have arrived, every
- * material is compiled, and the view has been drawn every way play can first
+ * the ground's textures, the barrels, the clouds and the sea bed have
+ * arrived, every material is compiled, and the view has been drawn every way play can first
  * draw it. Then the screen goes and the pause menu is there.
  *
  * Before, all of it happened after the menu was already up: the page froze
@@ -25,9 +25,10 @@ export async function openWhenReady(
   startDrawing: () => void,
 ): Promise<void> {
   await enterStage("arrivals");
-  const { terrain, barrels, sky } = world;
-  const arrivals = [terrain.groundDetail.ready, barrels.ready, sky.cloudsReady];
-  await capped("the ground's textures, the barrels and the clouds", Promise.all(arrivals));
+  const { terrain, barrels, sky, waves } = world;
+  const arrivals = [terrain.groundDetail.ready, barrels.ready, sky.cloudsReady, waves.ready];
+  const what = "the ground's textures, the barrels, the clouds and the sea bed";
+  await capped(what, Promise.all(arrivals));
   // Only now the first frame. Drawn before they arrived, the ground was drawn
   // plain and then again with its textures, and the graphics card built the
   // shaders for both.

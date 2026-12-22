@@ -22,6 +22,7 @@ import { chosenWorld } from "./chosenWorld";
 import { buildLand } from "./buildLand";
 import { buildSound } from "./buildSound";
 import { buildVillage } from "./buildVillage";
+import { buildWater } from "./buildWater";
 import { buildWeather } from "./buildWeather";
 import { enterStage } from "./loadingStages";
 
@@ -44,6 +45,8 @@ export async function buildWorld(
   const grid = await buildHeightGrid(chosenWorld());
   const land = buildLand(scene, canvas, savedHours, grid);
   const { terrain, dayNight, godRays, grass, player, sky } = land;
+  // The sea's waves, and the water the player stirs.
+  const water = buildWater(scene, land);
   await enterStage("village");
   const village = buildVillage(scene, land);
   const { houses, openings, fires, lanterns, barrels } = village;
@@ -92,9 +95,11 @@ export async function buildWorld(
   followers.push(village.nightLights);
   const weather = buildWeather(scene, land, houses, followers);
   // Rain, wind, leaves, thunder, birds, crickets, creaks and footsteps, all made in code.
-  const sound = buildSound(scene, land, houses, woodland.trees, fires.hearths, weather);
+  const { hearths } = fires;
+  const sound = buildSound(scene, land, houses, woodland.trees, hearths, weather, water);
   return {
     ...land,
+    ...water,
     ...village,
     flowers,
     leafFall,
