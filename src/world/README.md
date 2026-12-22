@@ -29,7 +29,8 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    (`keptTiles`: the settlements' country and the rivers). On a bigger world
    the workers then grow the coarse 8 m ground of all of it
    (`coarseGround.ts`), and the other tiles as the player nears them.
-3. Roads are found and painted into it (`roads/`).
+3. Roads are found and painted into it (`roads/`). `roadUnderfoot` says what a
+   road is made of: stone where the village street is cobbled, dirt elsewhere.
 4. Patches of ground are built around the player, finer near them
    (`terrain/patches/`). Each 1 km root is grown only once the player is
    within the render distance plus 256 m of it, a patch at a time, after the

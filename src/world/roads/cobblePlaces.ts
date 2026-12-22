@@ -9,7 +9,7 @@ const SIZE = 1.14;
 const PROUD = 0.035;
 const DEEP = 0.14;
 /** Only the worn middle of the street is paved; the edges are left to the dirt. */
-const PAVED = 0.75;
+export const PAVED = 0.75;
 
 const turn = new Quaternion();
 const size = new Vector3();

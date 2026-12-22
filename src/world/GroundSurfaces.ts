@@ -2,8 +2,10 @@ import { Ray } from "@babylonjs/core/Culling/ray";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { isTilled } from "./farm/tilledField";
 import { insideFootprint, type Footprint } from "./footprint";
 import type { GrassSoil } from "./GrassField";
+import { roadUnderfoot } from "./roads/roadUnderfoot";
 import type { Terrain } from "./terrain/Terrain";
 import { terrainSoil } from "./terrain/terrainSoil";
 import { HOLDS_A_PRINT } from "./weather/snow/snowCover";
@@ -33,7 +35,8 @@ const solid = (mesh: AbstractMesh): boolean => mesh.checkCollisions && mesh.isEn
  * What the ground under a point is made of, for footsteps: asked only when a
  * foot comes down. Built things are found with one short ray, since only they
  * are meshes to hit; the rest is read from the same numbers that paint and
- * shape the ground — house floors, rivers and their ice, snow, slope, shore.
+ * shape the ground — house floors, rivers and their ice, snow, roads, broken
+ * soil, slope, shore.
  */
 export class GroundSurfaces {
   private readonly soil: GrassSoil;
@@ -70,6 +73,10 @@ export class GroundSurfaces {
       this.found.packed = this.snow.packedAt(x, z) > 0.5;
       return this.is("snow");
     }
+    // Before the soil is asked: it says grass would grow here, road or no road.
+    const road = roadUnderfoot(x, z);
+    if (road) return this.is(road);
+    if (isTilled(x, z)) return this.is("dirt");
     terrain.slopeAt(x, z, this.slope);
     if (Math.hypot(this.slope.x, this.slope.z) > ROCKY) return this.is("stone");
     if (height - terrain.waterSurfaceAt(x, z) < SHORE) return this.is("sand");
