@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "savedAt": 1797954565151,
+  "playSeconds": 8,
+  "totalHours": 492.16400000000544,
+  "place": "In the village",
+  "sections": {
+    "player": { "version": 1, "data": { "x": -31.2, "z": 21.5, "yaw": -1.5707963267948966 } },
+    "farm": { "version": 1, "data": { "tilled": [] } },
+    "carrying": {
+      "version": 1,
+      "data": {
+        "slots": [
+          { "id": "hoe", "count": 1 },
+          { "id": "sword", "count": 1 },
+          { "id": "shovel", "count": 1 },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          { "id": "lantern", "count": 1 }
+        ],
+        "chosen": 0
+      }
+    },
+    "boars": { "version": 1, "data": { "deaths": {} } },
+    "weather": {
+      "version": 2,
+      "data": { "spells": [{ "kind": "rain", "from": 492.00033333333334, "until": null }] }
+    },
+    "snow": {
+      "version": 1,
+      "data": { "filled": 0.0016988062892182422, "settled": 0.0004910000000163013, "blocks": [] }
+    },
+    "fires": { "version": 1, "data": { "out": ["cottageWest"] } }
+  }
+}

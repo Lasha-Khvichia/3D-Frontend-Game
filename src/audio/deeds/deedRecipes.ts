@@ -8,6 +8,8 @@ export type Deed =
   | "shutter"
   | "bar"
   | "bolt"
+  | "douse"
+  | "kindle"
   | "sword"
   | "cut"
   | "hoe"
@@ -23,13 +25,15 @@ export type DeedRecipe = {
   readonly loud: number;
   /** What brings the made sound to that. Measured, never judged by its peak. */
   readonly made: number;
+  /** What brings its recording to that, measured too. Until there is one, `DeedSound` guesses. */
+  readonly recorded?: number;
   /** Metres at which it can no longer be heard. */
   readonly reach: number;
   readonly hits?: readonly Hit[];
   readonly tones?: readonly (Tone & { readonly delay: number })[];
   /** Many tiny hits at random moments: loose earth, or a crunch of snow. */
   readonly grains?: { readonly count: number; readonly over: number; readonly hit: Hit };
-  /** Wood rubbing on wood: how long, how many rubs a second, and how loud against the rest. */
+  /** Wood rubbing on wood: how long, how many ticks a second (under 25), and how loud against the rest. */
   readonly creak?: { readonly lasts: number; readonly from: number; readonly share: number };
   readonly call?: Call;
 };
@@ -55,34 +59,44 @@ const GRAIN = hit("bandpass", 2300, 1.6, 0, 0.002, 0.03, 0.6);
 export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
   door: {
     loud: -33,
-    made: 0.66,
+    made: 2.4,
+    recorded: 0.41,
     reach: 16,
     hits: [
-      hit("bandpass", 1500, 2, 0, 0.002, 0.04, 0.7),
-      hit("bandpass", 700, 2, 0.05, 0.003, 0.06, 0.4),
+      // The latch lifts, iron on iron, and the leaf comes away from its frame.
+      hit("bandpass", 2600, 3, 0, 0.001, 0.018, 0.35),
+      hit("bandpass", 1450, 4, 0.035, 0.001, 0.03, 0.4),
+      hit("bandpass", 420, 2, 0.07, 0.004, 0.07, 0.9),
+      hit("lowpass", 200, 0.8, 0.07, 0.006, 0.1, 0.9),
     ],
-    creak: { lasts: 0.6, from: 42, share: 0.9 },
+    creak: { lasts: 0.5, from: 19, share: 1 },
   },
   shut: {
     loud: -29,
-    made: 0.7,
+    made: 2,
+    recorded: 0.72,
     reach: 24,
     hits: [
-      hit("lowpass", 700, 1, 0, 0.002, 0.13, 1),
-      hit("bandpass", 1700, 2.5, 0.03, 0.002, 0.04, 0.35),
+      // Oak against oak: a low thud, the boards ringing, then the latch drops.
+      hit("lowpass", 260, 0.9, 0, 0.004, 0.34, 1),
+      hit("bandpass", 230, 3, 0, 0.004, 0.5, 1.2),
+      hit("bandpass", 560, 3, 0, 0.002, 0.26, 1),
+      hit("bandpass", 1300, 2, 0, 0.001, 0.03, 0.4),
+      hit("bandpass", 2400, 4, 0.075, 0.001, 0.02, 0.25),
+      hit("bandpass", 1700, 4, 0.1, 0.001, 0.02, 0.15),
     ],
-    tones: [{ delay: 0, from: 115, to: 62, decay: 0.2, gain: 0.7 }],
   },
   shutter: {
     loud: -33,
-    made: 1,
+    made: 2.6,
     reach: 16,
     hits: [
-      hit("bandpass", 950, 2.2, 0.12, 0.002, 0.07, 1),
-      hit("bandpass", 1250, 2.2, 0.17, 0.002, 0.05, 0.6),
+      hit("bandpass", 480, 3, 0.2, 0.002, 0.16, 1.2),
+      hit("bandpass", 1150, 3, 0.2, 0.001, 0.035, 0.6),
+      hit("bandpass", 560, 3, 0.27, 0.002, 0.12, 0.7),
+      hit("bandpass", 1300, 3, 0.27, 0.001, 0.025, 0.35),
     ],
-    tones: [{ delay: 0.12, from: 230, to: 150, decay: 0.08, gain: 0.3 }],
-    creak: { lasts: 0.22, from: 70, share: 0.5 },
+    creak: { lasts: 0.2, from: 22, share: 0.5 },
   },
   bar: {
     loud: -31,
@@ -106,6 +120,30 @@ export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
       { delay: 0.09, from: 2650, to: 2600, decay: 0.07, gain: 0.08 },
       { delay: 0.09, from: 1430, to: 1400, decay: 0.05, gain: 0.1 },
     ],
+  },
+  douse: {
+    loud: -32,
+    made: 0.11,
+    recorded: 0.32,
+    reach: 12,
+    hits: [
+      // Water on embers: a hiss that starts at once and sinks away.
+      hit("highpass", 2600, 0.7, 0, 0.02, 1.5, 0.8),
+      hit("bandpass", 900, 0.8, 0, 0.03, 0.8, 0.5, 400),
+    ],
+    grains: { count: 14, over: 0.7, hit: hit("bandpass", 1500, 3, 0, 0.001, 0.02, 0.5) },
+  },
+  kindle: {
+    loud: -33,
+    made: 0.5,
+    reach: 12,
+    hits: [
+      // Flint on steel, then the kindling takes with a soft rush of air.
+      hit("highpass", 3400, 1.2, 0, 0.001, 0.05, 0.4),
+      hit("lowpass", 420, 0.7, 0.18, 0.35, 0.8, 1),
+      hit("bandpass", 1100, 0.7, 0.2, 0.3, 0.7, 0.25),
+    ],
+    grains: { count: 16, over: 1.1, hit: hit("bandpass", 1900, 3, 0.15, 0.001, 0.02, 0.6) },
   },
   sword: {
     loud: -34,

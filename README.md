@@ -588,6 +588,14 @@ it. Only changed blocks go to the graphics card, 16 KB each.
   up to 16 mm more while snow falls. A heap settles by 3 mm an hour, and faster in
   a thaw.
 
+**Snow comes into the houses** (`snow/indoors/`). Boots that walked through snow
+leave prints on the floor, bar by bar, for about 15 steps. Snow blows in as a door
+opens, and drifts in while it stands open in falling snow. By a burning fire a
+piece lies for 15 s, and 2.2 s longer for each metre away, then melts. With the
+fire out it lies for minutes. It is one mesh of at most 1,600 pieces: at 1,600 it
+costs 0.05 ms a step and no measurable frame time (16.7 ms a frame with it and
+without it, WebGPU, RTX 4050 Laptop). It is not saved.
+
 **The snow shovel** is in slot 3. Left click digs where you look, up to 1.6 m
 away; the snow stays on the blade; the next click throws it. A shovelful is a real
 volume, 40 litres: the cut goes down until the blade is full, and what was taken
@@ -729,7 +737,8 @@ Audio** (`src/audio/`). A recording plays wherever its file exists; see
 **Recordings** below. Made in code, rain, wind and leaves are looped noise through filters;
 thunder is a rumble with a crack in front of it when close; birds are quick
 whistled notes that sweep up or down; crickets are a high note chopped into
-pulses; a house creaks as a low buzz through two wooden resonances; footsteps
+pulses; doors and house beams creak as separate, uneven ticks ringing through
+three wooden resonances, under 25 a second, or they turn into a buzz; footsteps
 are short bursts of noise and knocks laid together, one recipe per ground.
 
 | Sound           | Follows                                                                                        |
@@ -1239,8 +1248,9 @@ Dug and heaped snow is saved in blocks of 5 KB, at most 300, at 5 cm a texel. Th
 blocks are packed once and kept until they change, so a save costs 0.15 ms for a
 few holes. Measured across a reload: a heap 1.13 m high came back 1.12 m high.
 
-Not saved, deliberately: plain footprints, which the wind fills anyway, which doors and shutters were left
-open, and whether the game was paused.
+Not saved, deliberately: plain footprints, which the wind fills anyway, snow on the
+floors indoors, which doors and shutters were left open, and whether the game was
+paused.
 
 **The forecast is not a guess.** `forecastFor(day)` runs the same functions of
 the date the day itself will run (`sampleWeather`, `dayPlans`), sampling every
@@ -2753,6 +2763,15 @@ a 16.7 ms budget. Nothing needed optimising.
 Every house has a hearth burning and a chimney smoking, and the nearest fire
 within 10 m is heard (see Sound): one fire at a time, as one firelight is lit
 at a time.
+
+**`E` puts a fire out, and `E` again lights it**, for the player who stands in
+the house within 2.1 m of the hearth and looks at it. The line on the screen says
+which. The flames go at once in a puff of steam, the light fades over about four
+seconds, and the chimney stops smoking. The room is then as dark as the windows leave it. The
+saved game keeps which fires are out. Only the light's strength changes, so no
+shader is built: twelve presses over three fresh starts gave no frame over 40 ms
+(WebGPU, RTX 4050 Laptop). An earlier run had one frame of 1.1 s at the first press,
+and it was never seen again; look there first if `E` is ever reported to freeze.
 
 **The smoke leaves from the middle of the stack.** The stack stands outside
 the chimney wall, and a wrong sign once put the smoke point 0.75 m inside that

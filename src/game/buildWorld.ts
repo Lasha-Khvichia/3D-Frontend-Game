@@ -17,6 +17,7 @@ import { STARTING_KIT } from "../items/startingKit";
 import { Farming } from "../world/farm/Farming";
 import { blockGrass } from "./blockGrass";
 import { buildCreatures } from "./buildCreatures";
+import { buildIndoorSnow } from "./buildIndoorSnow";
 import { buildHeightGrid } from "../world/terrain/buildHeightGrid";
 import { chosenWorld } from "./chosenWorld";
 import { buildLand } from "./buildLand";
@@ -96,11 +97,13 @@ export async function buildWorld(
   followers.push(village.nightLights);
   const weather = buildWeather(scene, land, houses, followers);
   creatures.boars.useSnow((x, z) => weather.snow.standsAt(x, z));
+  // Snow off the boots and in at the doors, melting by the fires.
+  const indoors = buildIndoorSnow(scene, land, village, weather);
   // Rain, wind, leaves, thunder, birds, crickets, creaks and footsteps, all made in code.
   const { hearths } = fires;
   const sound = buildSound(scene, land, houses, woodland.trees, hearths, weather, water);
   const { boars } = creatures;
-  hearDeeds(sound.sound, { openings, boars, farming, snow: weather.snow });
+  hearDeeds(sound.sound, { openings, fires, boars, farming, snow: weather.snow });
   return {
     ...land,
     ...water,
@@ -117,6 +120,7 @@ export async function buildWorld(
     streaming,
     worldEdge,
     ...weather,
+    ...indoors,
     ...sound,
   };
 }

@@ -15,7 +15,10 @@ export const CONTROLS: readonly { readonly keys: string; readonly does: string }
   { keys: "Wheel", does: "Step along the bar, either way" },
   { keys: "Tab", does: "Open the bag, and close it" },
   { keys: "L", does: "Move the lantern between your hand and your belt" },
-  { keys: "E", does: "Open and close shutters. Break the ground you are aiming at" },
+  {
+    keys: "E",
+    does: "Open and close shutters. Put a hearth fire out, or light it. Break the ground you aim at",
+  },
   { keys: "F", does: "Bar a door from inside, bolt a window" },
   {
     keys: "C",

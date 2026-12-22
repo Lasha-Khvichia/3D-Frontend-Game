@@ -11,9 +11,13 @@ const CAPACITY = 700;
 type Drift = { readonly x: number; readonly z: number };
 const STILL: Drift = { x: 0, z: 0 };
 
+/** How it falls: metres a second gained each second, and the seconds it is seen for. */
+type Fall = { readonly gravity: number; readonly shortest: number; readonly longest: number };
+const KICKED_UP: Fall = { gravity: -5.5, shortest: 0.35, longest: 0.9 };
+
 /**
  * Loose snow in the air: kicked up by a boot, shouldered aside by a body,
- * spilling off a shovel. It falls slower than water does, so it hangs for a
+ * spilling off a shovel, blown in at a door. It falls slower than water does, so it hangs for a
  * moment. The same kind of particle as the splashes: the first one builds no
  * shader.
  */
@@ -21,16 +25,16 @@ export class SnowCrumbs {
   private readonly crumbs: ParticleSystem;
   private readonly from = new Vector3();
 
-  constructor(scene: Scene) {
-    const crumbs = new ParticleSystem("snow-crumbs", CAPACITY, scene);
-    crumbs.particleTexture = createSoftDotTexture(scene, "snow-crumb");
+  constructor(scene: Scene, name = "snow-crumbs", fall = KICKED_UP) {
+    const crumbs = new ParticleSystem(name, CAPACITY, scene);
+    crumbs.particleTexture = createSoftDotTexture(scene, name);
     crumbs.emitter = this.from;
     crumbs.blendMode = ParticleSystem.BLENDMODE_STANDARD;
-    crumbs.gravity = new Vector3(0, -5.5, 0);
+    crumbs.gravity = new Vector3(0, fall.gravity, 0);
     crumbs.minSize = 0.01;
     crumbs.maxSize = 0.05;
-    crumbs.minLifeTime = 0.35;
-    crumbs.maxLifeTime = 0.9;
+    crumbs.minLifeTime = fall.shortest;
+    crumbs.maxLifeTime = fall.longest;
     // Real seconds: Babylon scales this by how long the frame took.
     crumbs.updateSpeed = 1 / 60;
     crumbs.emitRate = 0;

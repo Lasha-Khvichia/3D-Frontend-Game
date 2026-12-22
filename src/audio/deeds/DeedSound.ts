@@ -10,7 +10,7 @@ export type HeardFrom = { readonly away: number; readonly right: number };
 /** At arm's length, in front: what the player's own hands do. */
 export const AT_HAND: HeardFrom = { away: 0, right: 0 };
 
-/** The loudness `RecordedSounds` brings every single sound to, in LUFS. */
+/** About the loudness `RecordedSounds` brings a single sound to, in LUFS: for one not measured yet. */
 const RECORDED_AT = -20;
 
 /**
@@ -38,7 +38,8 @@ export class DeedSound {
     side.pan.value = from.right * 0.7;
     side.connect(into);
     if (recorded.has(what)) {
-      recorded.play(what, side, at, level * 10 ** ((recipe.loud - RECORDED_AT) / 20), pitch);
+      const share = recipe.recorded ?? 10 ** ((recipe.loud - RECORDED_AT) / 20);
+      recorded.play(what, side, at, level * share, pitch);
     } else this.make(recipe, side, at, pitch, level * recipe.made);
   }
 

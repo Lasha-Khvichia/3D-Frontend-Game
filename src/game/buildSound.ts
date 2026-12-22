@@ -1,10 +1,10 @@
-import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import { rightOf } from "../audio/rightOf";
 import { SoundScape } from "../audio/SoundScape";
 import type { RustlingTree } from "../audio/LeafRustle";
 import { PLAYER_HEIGHT } from "../player/createPlayerBean";
 import { StrideTracker } from "../player/StrideTracker";
+import type { Hearth } from "../world/fire/Hearth";
 import { insideFootprint } from "../world/footprint";
 import { GroundSurfaces } from "../world/GroundSurfaces";
 import { isUnderWater } from "../world/UnderwaterFog";
@@ -28,7 +28,7 @@ export function buildSound(
   land: Land,
   houses: readonly House[],
   trees: readonly RustlingTree[],
-  hearths: readonly { readonly firePoint: Vector3 }[],
+  hearths: readonly Hearth[],
   weather: WorldWeather,
   water: WorldWater,
 ) {
@@ -44,7 +44,11 @@ export function buildSound(
     listener: { position: eye, rotation: player.controller.camera.rotation },
     trees,
     // Each hearth is in the house at the same place in the list.
-    fires: hearths.map((hearth, i) => ({ point: hearth.firePoint, floor: floors[i]! })),
+    fires: hearths.map((hearth, i) => ({
+      point: hearth.firePoint,
+      floor: floors[i]!,
+      burns: () => hearth.isLit,
+    })),
     sea: () => {
       nearestSea(land.terrain, eye.x, eye.z, shore);
       const right = rightOf(shore.towardX, shore.towardZ, camera.rotation.y);

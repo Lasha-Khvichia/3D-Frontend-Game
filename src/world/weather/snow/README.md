@@ -10,6 +10,8 @@ player does to it. Falling snow is in `../precipitation/`.
   always has the same snow.
 - **What was done to it** is kept (`deep/PressedSnow`): boot prints, trenches,
   what a shovel took, and what was heaped. No date can work that out.
+- **What was brought indoors** (`indoors/`) lasts until it melts, and is never
+  saved.
 
 ## Main flows
 
@@ -45,16 +47,32 @@ piled. Further off, the terrain itself is raised (`snowGroundGlsl`, `Wgsl`).
 **Fading.** Wind and new snow fill a print, and a heap settles. Both are clocks
 that every stored level is counted from, so nothing is redrawn as it fades.
 
+**Snow in the houses** (`indoors/`, wired by `src/game/buildIndoorSnow.ts`).
+
+1. `SnowTread` tells `IndoorSnow` of every boot that comes down (`onBoot`), and how
+   deep the snow stands there. In snow the boot loads up. On a bare floor each step
+   leaves a print (`offTheSole`) and 14% less on the boot: about 15 prints.
+2. `DoorDraught` blows snow in at a door: a gust of 1.1 s as it opens, or as the
+   player comes in through an open one, if snow lies outside. While snow falls and
+   the door stands open, a little more drifts in, most with the wind behind it.
+3. `FloorSnow` holds every piece, in one mesh and one draw call, at most 1,600.
+   Beside a burning fire a piece lasts 15 s, and 2.2 s more for each metre away. It
+   shrinks only in the second half of that. With the fire out it lasts 20 times as
+   long in a frost, 4 times in a thaw.
+4. The mesh is drawn from the first frame, empty: switched on at the door, its
+   shaders would be built there and freeze the game.
+
 **Saving.** `src/save/sections/snowSection.ts` keeps the blocks that were dug,
 ploughed or heaped: at most 300, 5 KB each. Plain prints are not kept.
 
 ## Who reaches what
 
-The player, by walking and with the shovel. Boars only read the depth
+The player, by walking, by opening doors, and with the shovel. Boars only read the depth
 (`Boars.useSnow`): they sink 32 cm at most, and are slowed. The menu reaches it
 through the clock and the held weather. Moving the clock back clears every print.
 
 ## Start reading
 
 `SnowGround.ts`, then `deep/PressedSnow.ts`, `deep/SnowTread.ts`,
-`deep/ShovelledSnow.ts`, and `deep/standingSnowGlsl.ts`.
+`deep/ShovelledSnow.ts`, and `deep/standingSnowGlsl.ts`. For the houses,
+`indoors/IndoorSnow.ts`.

@@ -24,6 +24,10 @@ export function isNumberList(value: unknown): value is readonly number[] {
   return Array.isArray(value) && value.every(isFiniteNumber);
 }
 
+export function isTextList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((one) => typeof one === "string");
+}
+
 /** An object whose every value is a number: a count or an hour by name. */
 export function isNumberRecord(value: unknown): value is Readonly<Record<string, number>> {
   return isPlainObject(value) && Object.values(value).every(isFiniteNumber);

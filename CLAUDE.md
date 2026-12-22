@@ -345,6 +345,11 @@ lights** (`src/world/nightLights/`): `NightLights` puts the 32 nearest into
 material's shader. A lamp on a wall stops at that wall's face, and inside a
 house every other lamp stops at its walls, or the rooms glow from the street.
 
+**A fire can be out** (`Hearth.isLit`, turned by `VillageFires.tend`, `E` at the
+hearth). Its light goes to `intensity` 0 through `Hearth.glow` and stays that
+house's light: never disable it or move it to a neighbour. Anything new that a
+fire does must ask `isLit`.
+
 **The firelight casts shadows only inside its own house** (`FireShadows`): a
 cube map is six renders, so it runs only while the player stands in the house
 whose fire is lit, and draws only that house and the player. **Its
@@ -823,6 +828,11 @@ no number, every comparison is false, and a heap grows without end. The hoe and
 the boars ask the snow too; anything new that stands on the ground must decide
 whether it stands on the snow.
 
+**Snow indoors is pieces, not a depth** (`snow/indoors/`): boot prints and what
+blows in at a door, one thin-instance mesh drawn from the first frame even when
+empty, or the door would build its shaders and freeze the game. Anything else
+that should know where a foot landed listens through `SnowGround.onBoot`.
+
 **Lightning lights the sky and the fill light, never the sun or the moon**
 (`src/world/weather/storm/`). Their lights cast shadows, and there is no
 fifth light to spare. Strikes are hashed from each real second of storm, so
@@ -928,6 +938,7 @@ src/world/weather/precipitation/  rain, sleet, hail and snow falling, and the ro
 src/world/weather/wet/  what the rain leaves: wet ground, puddles and their rings
 src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones
 src/world/weather/snow/deep/  snow with height: prints, trenches, the shovel, and how they are drawn
+src/world/weather/snow/indoors/  snow in the houses: off the boots, in at the door, and its melting
 src/world/weather/storm/  lightning: when and where it strikes, the flash and the bolt
 src/world/water/    the sea's waves, the player's rings and splashes, and the water shader
 src/world/rocks/    loose stones

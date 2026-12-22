@@ -107,7 +107,7 @@ loading screen draw the view with the sun's shafts both on and off.
    moon's light and its glow off the whole land.
 
 **What is heard.** The world makes no sound itself. `VillageOpenings.onSound`,
-`Boars.onCry`, `Farming.onBroken` and `SnowGround.onHeaped` tell a listener what
+`VillageFires.onTended`, `Boars.onCry`, `Farming.onBroken` and `SnowGround.onHeaped` tell a listener what
 happened and where (`src/game/hearDeeds.ts`). `water/nearestSea.ts` finds how far
 the sea is, and which way.
 
@@ -128,6 +128,18 @@ village.
 3. Outside every house, its cube map is drawn once, empty, and then left
    alone. It casts no shadow and costs no drawing.
 4. Inside a house, the map draws that house and the player every frame.
+
+**Putting a fire out, and lighting it** (`fire/Hearth.ts`).
+
+1. `src/game/tendFire.ts` shows the line and hears `E`, for the player who
+   stands in the house, within 2.1 m of its fire, looking at it.
+2. `VillageFires.tend` turns that hearth. Out: the flames are gone at once, with
+   a puff of steam (`createSteamPuff`), and the light fades over about four seconds.
+   Lit: flames and light grow back in about two.
+3. The one firelight stays with that house and only its strength goes to 0
+   (`Hearth.glow`). Nothing is switched off, so no shader is built.
+4. The smoke, the sound of the fire and the snow on the floor follow `isLit`.
+5. The saved game keeps which fires are out (`fireSection`).
 
 **Never switch a light's `shadowEnabled` while playing.** It gives every
 material the light reaches a new shader, and the browser builds those one at a

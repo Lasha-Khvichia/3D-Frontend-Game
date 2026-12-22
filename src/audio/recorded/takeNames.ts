@@ -57,6 +57,8 @@ const RULES: Partial<Record<string, CutRule>> = {
   shutter: { longest: 1, apart: 0.7, quiet: 0.2 },
   bar: { longest: 1.2, apart: 0.8, quiet: 0.25 },
   bolt: { longest: 0.7, apart: 0.5, quiet: 0.15 },
+  douse: { longest: 1.8, apart: 1.2, quiet: 0.3 },
+  kindle: { longest: 2, apart: 1.2, quiet: 0.3 },
   sword: { longest: 0.6, apart: 0.5, quiet: 0.15 },
   cut: { longest: 0.6, apart: 0.5, quiet: 0.15 },
   hoe: { longest: 0.9, apart: 0.7, quiet: 0.15 },

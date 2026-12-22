@@ -11,6 +11,7 @@ import beforeFarming from "./examples/format-1-before-farming.json";
 import format1 from "./examples/format-1.json";
 import format2 from "./examples/format-2.json";
 import dugSnow from "./examples/format-2-dug-snow.json";
+import fireOut from "./examples/format-2-fire-out.json";
 import { readSaveFile } from "./readSaveFile";
 import { RETIRED_SECTIONS, SAVE_SECTIONS } from "./saveSections";
 
@@ -19,6 +20,7 @@ const MUST_LOAD: Record<string, unknown> = {
   "format 1, before farming": beforeFarming,
   "format 2": format2,
   "format 2, with dug snow and a held week": dugSnow,
+  "format 2, with a fire put out": fireOut,
 };
 
 const MUST_REFUSE: Record<string, unknown> = {
@@ -45,6 +47,10 @@ const MUST_REFUSE: Record<string, unknown> = {
         data: { filled: 0, settled: 0, blocks: [{ column: 0, row: 0, levels: "AAAA" }] },
       },
     },
+  },
+  "a fire with no name": {
+    ...fireOut,
+    sections: { ...fireOut.sections, fires: { version: 1, data: { out: [5] } } },
   },
   "a damaged clock": { ...format2, totalHours: "noon" },
 };

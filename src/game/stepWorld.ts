@@ -51,6 +51,7 @@ export function stepWorld(world: World, seconds: number): void {
   godRays.update(dayNight.sunAndMoon.sunDirection);
   world.fires.update(seconds, eye);
   world.fireShadows.update(world.fires.houseInside);
+  world.indoorSnow.update(seconds, world.fires.houseInside);
   lightTheNight(world, seconds);
   world.wind.update(seconds);
   world.woodland.update(eye);

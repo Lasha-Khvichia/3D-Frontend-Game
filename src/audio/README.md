@@ -29,7 +29,7 @@ water and swimming strokes come from `PlayerInWater`, also in the step
 
 **What is done once** (`deeds/`):
 
-1. A door, a boar, the hoe or falling snow tells its listener, wired in
+1. A door, a fire, a boar, the hoe or falling snow tells its listener, wired in
    `src/game/hearDeeds.ts`. The sword and the shovel call `SoundScape.deed`
    where they are used (`fight`, `shovelSnow`).
 2. `SoundScape.deed(what, strength, place)` works out how far off it is and on
@@ -37,6 +37,11 @@ water and swimming strokes come from `PlayerInWater`, also in the step
 3. `DeedSound` plays its recording, or makes it from its line in
    `deedRecipes.ts`. A new deed is one line there, one in `deedGroups.ts`, a cut
    rule in `takeNames.ts`, and the call.
+
+**Wood creaking** (`playCreak.ts`), for doors, shutters and house beams with no
+recording: separate ticks, unevenly spaced, each ringing through three
+resonances. Keep them under about 25 a second. Faster, the ear stops hearing
+ticks and hears one low note: the first door was a 42 Hz buzz.
 
 **The sea** (`sea/SeaSound.ts`) follows `SoundWorld.sea()`: metres to the water's
 edge, its side, the waves' height, and where the wash is on its way up the
@@ -59,7 +64,7 @@ its channel escapes its slider.
 | footsteps | Footsteps       | steps, jumps, landings, pushing through deep snow      |
 | water     | Sea and water   | beach waves, splashes, strokes, the murmur under water |
 | animals   | Animals         | birds, crickets, boars                                 |
-| houses    | Doors and fire  | doors, shutters, bars, bolts, creaks, hearths          |
+| houses    | Doors and fire  | doors, shutters, bars, bolts, creaks, hearths, steam   |
 | tools     | Tools and sword | sword, cuts, hoe, shovel and its snow                  |
 | (none)    | Menu clicks     | the menu's click, which has an audio clock of its own  |
 
@@ -102,6 +107,7 @@ hiss is far louder than a click of the same peak. At full volume:
 | Deep snow pushed aside     | −37 to −31    |
 | Door, its slam, shutter    | −33, −29, −33 |
 | Bar, bolt                  | −31, −35      |
+| Fire put out, fire lit     | −32, −33      |
 | Sword's swing, a cut       | −34, −29      |
 | Hoe                        | −31           |
 | Shovel: scoop, throw, heap | −33, −38, −32 |
@@ -127,7 +133,7 @@ another. The class that plays it then sets how loud it is in the game:
 | Footsteps      | `RECORDED` in `FootstepSound.ts` | −47 to −36, −41 to −37              |
 | Splash, stroke | `WATER_LEVEL` in `SoundScape.ts` | big splash −22.5, −23.5             |
 | Birds          | `RECORDED` in `BirdSong.ts`      | −28, −30                            |
-| Creak, knock   | `RECORDED` in `HouseCreaks.ts`   | −34, −33 and −43, −40               |
+| Creak, knock   | `RECORDED` in `HouseCreaks.ts`   | −35, −33 and −43, −40               |
 | Thunder        | `RECORDED` in `playThunder.ts`   | at 300 m −16, −15                   |
 | Rain           | `RECORDED` in `RainSound.ts`     | downpour −25, −24                   |
 | Hail           | the same                         | −21, −20                            |
@@ -138,7 +144,7 @@ another. The class that plays it then sets how loud it is in the game:
 | Fire           | `RECORDED` in `FireSound.ts`     | −30, −29                            |
 | Sea            | `CALM`, `STORM` in `SeaSound.ts` | −32 to −21, no recording yet        |
 | Deep snow      | `LOUDEST` in `PloughSound.ts`    | −31, no recording yet               |
-| Deeds, click   | `loud` in `deedRecipes.ts`       | as above, no recordings yet         |
+| Deeds, click   | `recorded` in `deedRecipes.ts`   | as above, for those with a file     |
 
 Close thunder (`crack`) and distant thunder (`rumble`) have a level each. A
 recorded sound fades out over its last 15%, so a long one never stops dead.

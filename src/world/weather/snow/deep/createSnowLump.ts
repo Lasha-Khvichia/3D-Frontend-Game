@@ -13,12 +13,13 @@ const UNEVEN = 0.45;
 
 /**
  * A shovelful of snow, one metre across until it is scaled: a broken lump
- * with a flat underside, as it lies on the blade.
+ * with a flat underside, as it lies on the blade. Fewer `subdivisions` do for
+ * a piece the size of a thumb.
  */
-export function createSnowLump(scene: Scene, name: string): Mesh {
+export function createSnowLump(scene: Scene, name: string, subdivisions = 5): Mesh {
   const mesh = CreateIcoSphere(
     name,
-    { radius: 0.5, subdivisions: 5, flat: false, updatable: true },
+    { radius: 0.5, subdivisions, flat: false, updatable: true },
     scene,
   );
   const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;

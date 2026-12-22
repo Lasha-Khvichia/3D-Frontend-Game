@@ -10,7 +10,8 @@ Only what the date cannot work out again. The weather, the snow, the wet
 ground, the sky and the seasons are functions of the clock, so the clock
 brings them back. Two things about the snow are the player's doing: which
 hours the menu held a weather for (the snow is replayed from them), and what
-was dug, ploughed or heaped. Plain footprints are not kept.
+was dug, ploughed or heaped. Plain footprints are not kept,
+nor is snow lying on a floor indoors.
 
 A save file (`saveFile.ts`) is a **header** and **sections**:
 
@@ -36,6 +37,7 @@ in the first seconds loses none.
 | `boars`    | `sections/boarSection.ts`     | boars dead, by id, with the hour        |
 | `weather`  | `sections/weatherSection.ts`  | every weather the menu held, and when   |
 | `snow`     | `sections/snowSection.ts`     | snow dug, ploughed or heaped, by block  |
+| `fires`    | `sections/fireSection.ts`     | houses whose fire was put out, by name  |
 
 ## Adding something new to the save
 

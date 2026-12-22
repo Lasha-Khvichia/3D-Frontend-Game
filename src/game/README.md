@@ -31,8 +31,10 @@ other folder connects one system to another.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
    Its snow is handed to the boars, who stand on it, and to the player's ground.
+   `buildIndoorSnow` then joins it to the houses: boots bring it in, and it
+   blows in at an open door.
 5. `buildSound` wires every sound to what it hears, splashes and the sea included
-   (`hearDeeds` adds doors, boars, broken ground and thrown snow), and tells
+   (`hearDeeds` adds doors, fires, boars, broken ground and thrown snow), and tells
    the sound when the camera is under water.
 6. All of it comes back as one flat `World`.
 
@@ -46,7 +48,12 @@ system is called in a fixed order:
    the sea's waves, the player's own movement, what it does to the water, and
    the world's edge. The waves come before the player, who floats on them.
 3. What follows the player: streaming by distance, the sky, the mini-map, the
-   god rays, fires, lamps, wind, trees, barrels, and last the grass.
+   god rays, fires, the snow on the floors, lamps, wind, trees, barrels, and
+   last the grass.
+
+**The `E` key** (`workTheGround`) asks one thing after another, and the first
+that can use it takes it: the fire the player is looking at (`tendFire`), then
+a window's shutters, then the shovel, then the ground.
 
 A new system is a line in its builder and a line here.
 

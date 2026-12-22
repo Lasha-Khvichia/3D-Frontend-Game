@@ -11,7 +11,7 @@ import { SnowBed, type Roofs } from "./deep/SnowBed";
 import { SnowCrumbs } from "./deep/SnowCrumbs";
 import { MOST_HELD } from "./deep/snowSizes";
 import { paceThrough } from "./deep/snowPace";
-import { SnowTread } from "./deep/SnowTread";
+import { SnowTread, type BootListener } from "./deep/SnowTread";
 import { StandingSnow } from "./deep/StandingSnow";
 import { ThrownSnow } from "./deep/ThrownSnow";
 import { snowDepthAt } from "./snowCover";
@@ -125,6 +125,11 @@ export class SnowGround implements WeatherListener {
   /** Tells `listener` whenever loose snow comes down, and where. */
   onHeaped(listener: HeapListener): void {
     this.heaped = listener;
+  }
+
+  /** Tells `listener` of every boot the player puts down, and the snow it came down in. */
+  onBoot(listener: BootListener): void {
+    this.tread.onBoot = listener;
   }
 
   /** Metres of ice on water at this height. */

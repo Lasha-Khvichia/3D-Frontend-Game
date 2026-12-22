@@ -40,6 +40,16 @@ export type LyingSnow = {
   bedAt(x: number, z: number): number;
 };
 
+/** Where a boot came down, and the way its toe points, one metre long. */
+export type Foot = {
+  readonly x: number;
+  readonly z: number;
+  readonly towardX: number;
+  readonly towardZ: number;
+};
+/** Told of every boot that comes down, and the metres of snow that stood there. */
+export type BootListener = (foot: Foot, stood: number) => void;
+
 type Sinking = { readonly print: Print; age: number };
 
 /** Metres of packed snow a body leaves under it: nearly all of a little, a hand's breadth of a lot. */
@@ -60,6 +70,8 @@ export class SnowTread {
   private z = Number.NaN;
   /** Metres of loose snow the body pushed through in the last step, for its sound and its spray. */
   pushed = 0;
+  /** Hears of every boot that comes down, on snow or not. */
+  onBoot: BootListener = () => {};
 
   constructor(
     private readonly snow: PressedSnow,
@@ -123,10 +135,12 @@ export class SnowTread {
     const footX = x + alongX * ahead + alongZ * FOOT_APART * side;
     const footZ = z + alongZ * ahead - alongX * FOOT_APART * side;
     const stood = this.standsAt(footX, footZ);
-    if (stood < HOLDS_A_PRINT) return;
     const turned = toward + TOE_OUT * side;
     const [towardX, towardZ] = [Math.sin(turned), Math.cos(turned)];
-    this.sinking.push({ print: { x: footX, z: footZ, towardX, towardZ, stood }, age: 0 });
+    const foot = { x: footX, z: footZ, towardX, towardZ };
+    this.onBoot(foot, stood);
+    if (stood < HOLDS_A_PRINT) return;
+    this.sinking.push({ print: { ...foot, stood }, age: 0 });
     // The foot goes in from behind, so what it kicks up flies on ahead.
     const top = this.lying.bedAt(footX, footZ) + stood;
     const kicked = 4 + 26 * Math.min(1, stood * 2.5);

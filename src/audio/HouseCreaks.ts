@@ -5,6 +5,11 @@ import type { RecordedSounds } from "./recorded/RecordedSounds";
 
 /** The loudest a creak gets: a house settling, never a crash. */
 const LOUDEST = 0.28;
+/** The same for the made creak: its ticks are short, so each must be far higher to be as loud. */
+const LOUDEST_CREAK = 3.2;
+/** Ticks a second a creak starts at. Past about 25 they run together into a buzz. */
+const SLOWEST = 9;
+const QUICKEST = 20;
 /** What brings a recorded creak and knock to the level of the made ones. */
 const RECORDED = { creak: 0.22, knock: 0.12 } as const;
 /** Seconds between creaks in the worst weather, and in merely bad weather. */
@@ -56,7 +61,8 @@ export class HouseCreaks {
 
   private creak(now: number, strength: number, into: AudioNode): void {
     const length = 0.3 + Math.random() * 0.9;
-    playCreak(this.context, into, now, length, 25 + Math.random() * 30, LOUDEST * strength);
+    const ticks = SLOWEST + Math.random() * (QUICKEST - SLOWEST);
+    playCreak(this.context, into, now, length, ticks, LOUDEST_CREAK * strength);
   }
 
   /** A beam settling: one dull knock. */

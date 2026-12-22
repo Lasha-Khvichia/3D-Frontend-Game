@@ -7,8 +7,12 @@ import type { RecordedSounds } from "../recorded/RecordedSounds";
 import { rightOf } from "../rightOf";
 import { playCrackle } from "./playCrackle";
 
-/** A fire that can be heard: where it burns, and the floor of the house it burns in. */
-export type HeardFire = { readonly point: Vector3; readonly floor: Footprint };
+/** A fire that can be heard: where it is, the floor of its house, and whether it burns. */
+export type HeardFire = {
+  readonly point: Vector3;
+  readonly floor: Footprint;
+  burns(): boolean;
+};
 
 /** Metres: heard faintly this far off, and at its loudest this close. */
 const REACH = 10;
@@ -81,6 +85,7 @@ export class FireSound {
     let nearest: HeardFire | null = null;
     let away = Infinity;
     for (const fire of fires) {
+      if (!fire.burns()) continue;
       const distance = Math.hypot(fire.point.x - ear.x, fire.point.y - ear.y, fire.point.z - ear.z);
       if (distance < away) [nearest, away] = [fire, distance];
     }

@@ -11,6 +11,8 @@ export const DEED_GROUPS: Readonly<Record<WorldDeed, SoundGroup>> = {
   shutter: "houses",
   bar: "houses",
   bolt: "houses",
+  douse: "houses",
+  kindle: "houses",
   sword: "tools",
   cut: "tools",
   hoe: "tools",
