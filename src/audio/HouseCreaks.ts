@@ -5,7 +5,7 @@ import type { RecordedSounds } from "./recorded/RecordedSounds";
 /** The loudest a creak gets: a house settling, never a crash. */
 const LOUDEST = 0.28;
 /** What brings a recorded creak and knock to the level of the made ones. */
-const RECORDED = { creak: 0.3, knock: 0.3 } as const;
+const RECORDED = { creak: 0.22, knock: 0.12 } as const;
 /** Seconds between creaks in the worst weather, and in merely bad weather. */
 const SOONEST = 4;
 const LATEST = 25;

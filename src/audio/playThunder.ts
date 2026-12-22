@@ -12,7 +12,7 @@ const MIDDLE_LIFT = 10;
  */
 const LOUDEST = 0.3;
 /** What brings a recorded peal to the level of a made one. */
-const RECORDED = 4.5;
+const RECORDED = { crack: 3.5, rumble: 6.7 } as const;
 
 /** When a peal is heard, on the context's clock: from its first sound to its last. */
 export type Peal = { readonly start: number; readonly end: number };
@@ -47,7 +47,7 @@ export function playThunder(
     air.frequency.value = indoors ? 500 : 700 + 11000 * near ** 2;
     air.connect(into);
     const pitch = 0.88 + Math.random() * 0.2;
-    return { start, end: start + recorded.play(what, air, start, loud * RECORDED, pitch) };
+    return { start, end: start + recorded.play(what, air, start, loud * RECORDED[what], pitch) };
   }
   const length = 2.5 + (3 * distance) / 4000 + Math.random() * 1.5;
 

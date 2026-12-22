@@ -17,7 +17,7 @@ import type { SoundWorld } from "./soundWorld";
 /** How far rain, wind and leaves dip while thunder rolls, so it is heard over them. */
 const UNDER_THUNDER = 0.5;
 /** How loud a recorded splash and stroke are: the hardest of each. */
-const WATER_LEVEL = { splash: 0.65, stroke: 0.15 } as const;
+const WATER_LEVEL = { splash: 0.5, stroke: 0.15 } as const;
 /** Metres: a strike nearer than this shakes the house the player is in. */
 const SHAKES_WITHIN = 1500;
 

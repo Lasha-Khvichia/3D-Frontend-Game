@@ -30,8 +30,9 @@ knows are in `takeNames.ts`, and there are two kinds.
 
 ## The files, and what to ask ElevenLabs for
 
-Model `eleven_text_to_sound_v3`. With no length set, a file costs 100 credits.
-A 20-second loop costs 400. Loops are asked for with `loop: true`.
+Model `eleven_text_to_sound_v3`. On 22 December 2026 a file with no length set
+cost 17 credits, and a set length about 3.3 credits a second. Loops are asked for
+with `loop: true`. The free plan often answers "busy": try again later.
 
 | File       | Seconds | In these words                                                                                  |
 | ---------- | ------- | ----------------------------------------------------------------------------------------------- |
@@ -62,11 +63,24 @@ A 20-second loop costs 400. Loops are asked for with `loop: true`.
 | `crickets` | 12      | Field crickets chirping on a warm still night, steady, no other animals                         |
 | `fire`     | 20      | Wood fire in a stone hearth, low flames and random crackles, close-mic                          |
 
-Only the words for `grass` have been tried. After adding a file, measure it in
-the game against the table in `src/audio/README.md`. Loops need no change. The
-level of a sound heard one at a time is the `RECORDED` constant beside the code
-that plays it, and those for birds, creaks and thunder were set with stand-in
-noise: check them against the first real files.
+`bird-2` was asked for as "One blackbird singing, short mellow fluting phrases"
+and `bird-3` as "One great tit calling, bright two-note calls", with the same
+ending. Not made yet: `roof`, `hail`, `breeze`, `gale`, `leaves`, `needles`,
+`crickets`, `fire`. The words for `drizzle` gave a thin hiss with no drops in it,
+so that file was thrown away and needs other words. `splash` gave one splash, not
+four: a second file would stop it sounding the same each time.
+
+## Before a new file is used
+
+1. **Look at it** (`ffmpeg -lavfi showspectrumpic`): is the sound there, and
+   what else is? The birds had a low rumble under them, taken off with
+   `highpass=f=1100` twice. The sand had a long slide at 1.45 to 3.05 s, cut out.
+2. **Count its cuts.** One step cut in two halves sounds like a stumble. Loose
+   ground and water needed longer gaps in `cutRule`: snow gave 29 halves, now 17
+   steps.
+3. **Measure it in the game** against the table in `src/audio/README.md`. Loops
+   need no change. The level of a sound heard one at a time is the `RECORDED`
+   constant beside the code that plays it.
 
 ## `takes/` is not in git
 

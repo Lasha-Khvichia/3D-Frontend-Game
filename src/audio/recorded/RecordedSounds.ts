@@ -9,8 +9,8 @@ const TAKES = import.meta.glob<string>("./takes/*.mp3", {
   import: "default",
   eager: true,
 });
-/** Seconds a cut fades out over, so none ends in a click. */
-const FADE = 0.05;
+/** The share of a cut it fades out over: a click otherwise, or a creak stopped dead. */
+const FADE = 0.15;
 
 type Sound = { readonly buffer: AudioBuffer; readonly cut: Cut };
 
@@ -57,7 +57,7 @@ export class RecordedSounds {
     const lasts = cut.seconds / pitch;
     const gain = this.context.createGain();
     gain.gain.setValueAtTime(level * cut.gain, at);
-    gain.gain.setValueAtTime(level * cut.gain, at + Math.max(0, lasts - FADE));
+    gain.gain.setValueAtTime(level * cut.gain, at + lasts * (1 - FADE));
     gain.gain.linearRampToValueAtTime(0, at + lasts);
     const source = this.context.createBufferSource();
     source.buffer = buffer;

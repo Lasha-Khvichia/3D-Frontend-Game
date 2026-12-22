@@ -36,8 +36,11 @@ const STEP: CutRule = { longest: 0.45, apart: 0.28, quiet: 0 };
 /** Longer than any take, so a peal of thunder is never cut in two. */
 const WHOLE = 60;
 const RULES: Partial<Record<string, CutRule>> = {
-  water: { ...STEP, longest: 0.7 },
-  stroke: { longest: 0.9, apart: 0.5, quiet: 0.1 },
+  // Loose ground gives way twice under one foot, and water falls back after it.
+  snow: { longest: 0.6, apart: 0.5, quiet: 0.06 },
+  sand: { longest: 0.45, apart: 0.45, quiet: 0.06 },
+  water: { longest: 0.7, apart: 0.5, quiet: 0 },
+  stroke: { longest: 0.9, apart: 1, quiet: 0.1 },
   splash: { longest: 1.8, apart: 1, quiet: 0.3 },
   bird: { longest: 2.6, apart: 0.7, quiet: 0.35 },
   creak: { longest: 2, apart: 0.6, quiet: 0.25 },

@@ -837,7 +837,9 @@ terms forbid sharing the files, and this repository is public), **and the made
 sound, which must stay as the fallback.** A new sound needs both, and a name in
 `takeNames.ts`: one cut into single sounds (`play`) or one that goes round
 (`LoopMix`). Never loop an MP3 as it is: it is padded with silence, so
-`makeLoop` trims it and lays its end over its beginning. House creaks are heard **only inside a house's
+`makeLoop` trims it and lays its end over its beginning. Check a new file's cuts
+before using it: `cutRule` (`takeNames.ts`) decides where one step ends and the
+next begins, and loose ground is easily cut into half steps. House creaks are heard **only inside a house's
 walls** (the footprint), not under a roof's eaves (`Shelter.covers`).
 
 **Anything drawn behind the cloud veil must be dimmed by `behindClouds`**
