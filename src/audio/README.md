@@ -48,6 +48,23 @@ A recording must land on the same numbers as the made sound it replaces.
 Measure a new sound the same way before it ships: render it alone in an
 `OfflineAudioContext`, weight it for the ear (K-weighting) and compare.
 
+## Where a recording's level is set
+
+`RecordedSounds` brings every single sound to one level, and every loop to
+another. The class that plays it then sets how loud it is in the game:
+
+| Sound          | Constant                         | Loudest 0.4 s, LUFS: made, recorded |
+| -------------- | -------------------------------- | ----------------------------------- |
+| Footsteps      | `RECORDED` in `FootstepSound.ts` | −47 to −36, −41 to −37              |
+| Splash, stroke | `WATER_LEVEL` in `SoundScape.ts` | big splash −22.5, −23.5             |
+| Birds          | `RECORDED` in `BirdSong.ts`      | −28, −30                            |
+| Creak, knock   | `RECORDED` in `HouseCreaks.ts`   | −34, −33 and −43, −40               |
+| Thunder        | `RECORDED` in `playThunder.ts`   | at 300 m −16, −15                   |
+| Rain           | `RECORDED` in `RainSound.ts`     | downpour −25, −24                   |
+
+Close thunder (`crack`) and distant thunder (`rumble`) have a level each. A
+recorded sound fades out over its last 15%, so a long one never stops dead.
+
 ## Who reaches what
 
 The player only: the Sound volume slider in the pause menu (`SoundSettings`),
