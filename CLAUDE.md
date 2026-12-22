@@ -719,7 +719,9 @@ land. Rivers draw before the sea and keep their depth, or the sea's sheet
 shows through them; a new see-through surface needs its place in that order
 (`alphaIndex`: veil 0, rivers 0.4, sea 0.5, rain 1). Rings and wakes are a CPU
 simulation round the player only (`RipplePool`); a boat or an animal that
-should stir water calls `stir`.
+should stir water calls `stir`. `WaterPlugin` is attached **by hand**
+(`waterSurface`) to the sea's and the rivers' materials, like the wet ground:
+a new water material without that call is a flat sheet, with no error.
 
 **Phase 8 (nature through the year) is done**: blossom, autumn colours,
 falling leaves, bare winter broadleaves with the pines still green, grass

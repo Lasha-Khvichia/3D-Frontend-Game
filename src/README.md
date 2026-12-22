@@ -23,10 +23,22 @@ The game's source: a Babylon.js world with a React menu over it.
    (`WorldStreaming.growAround`), and the opening world is built there
    (`showOpeningWorld`). On today's island every tile is already grown.
 6. `game/openWhenReady.ts` waits for what arrives later (the ground's
-   textures, the barrels from Blender, the clouds), then starts the fixed
-   60-step loop, draws the view every way play can first draw it, and waits
-   for the graphics card to finish building its shaders. Then the loading
-   screen fades and the pause menu is there.
+   textures, the barrels from Blender, the clouds, the sea bed's depths), then
+   starts the fixed 60-step loop, draws the view every way play can first draw
+   it, and waits for the graphics card to finish building its shaders. Then the
+   loading screen fades and the pause menu is there.
+
+## While the game runs
+
+`main.ts` hands the loop two functions. Sound, falling rain and a few effects
+also follow the drawn frame by themselves, on real time.
+
+1. **Every step, 60 times a second:** `game/stepWorld.ts` moves every system
+   on, in a fixed order, and the save writes when it is due. Everything the
+   game decides happens here. No step runs while the game is paused.
+2. **Every drawn frame, after the steps:** `game/presentWorld.ts` places what
+   the player watches move: the camera, the things in hand, the sea's waves
+   and the rings in the water. It is for the picture only.
 
 ## Who reaches what
 
@@ -43,7 +55,7 @@ The menu talks to the game only through `ui/bridge.ts` and the settings store.
 | `world/`    | everything in the world: ground, sky, weather, houses |
 | `player/`   | the player, camera, controls, collisions              |
 | `items/`    | what the player carries                               |
-| `audio/`    | every sound, made in code                             |
+| `audio/`    | every sound: made in code, or a recording             |
 | `minimap/`  | the corner map                                        |
 | `ui/`       | the React overlay and the bridge                      |
 | `settings/` | the settings store and its binder                     |
@@ -52,5 +64,6 @@ The menu talks to the game only through `ui/bridge.ts` and the settings store.
 
 ## Start reading
 
-`main.ts`, then `game/buildWorld.ts` and `game/stepWorld.ts`. The deep notes
+`main.ts`, then `game/buildWorld.ts`, `game/stepWorld.ts` and
+`game/presentWorld.ts`. The deep notes
 are in the root `README.md`; the rules for code changes are in `CLAUDE.md`.
