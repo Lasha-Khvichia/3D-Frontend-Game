@@ -3,7 +3,9 @@ import { publishPrompt } from "../ui/bridge";
 import { cloudShadowField } from "../world/sky/cloudShadowField";
 import { wetField } from "../world/weather/wet/wetField";
 import type { World } from "./buildWorld";
+import { aimShadows } from "./aimShadows";
 import { fight } from "./fight";
+import { rideBroom } from "./rideBroom";
 import { workTheField } from "./workTheField";
 import { workTheGround } from "./workTheGround";
 
@@ -29,14 +31,20 @@ export function stepWorld(world: World, seconds: number): void {
   grass.setSnowDepth(world.snow.depthUnderFoot);
   world.lightning.update(hours, seconds);
   // Before the player's own update, which clears any key press nothing took.
-  const struck = world.carrying.update(seconds, player.takeItemKeys(), player.walkShare());
+  const { controller } = player;
+  const { isFlying } = controller;
+  const keys = player.takeItemKeys();
+  const struck = world.carrying.update(seconds, keys, player.walkShare(), isFlying);
+  rideBroom(world, seconds);
   publishPrompt(workTheGround(world, seconds));
   fight(world, seconds, struck);
   // The sea first, so a swimmer rides the wave that is there now.
   world.waves.update(seconds, hours, world.weather, eye);
   player.update(seconds);
   world.splashes.update(seconds, wetField.rain);
-  world.worldEdge.update(seconds, player.controller);
+  world.worldEdge.update(seconds, controller);
+  world.bodyBroom.update();
+  aimShadows(world);
   world.strides.update(seconds);
   world.snow.follow(seconds);
   world.streaming.update(eye);
@@ -44,11 +52,13 @@ export function stepWorld(world: World, seconds: number): void {
   sky.update(seconds, eye);
   godRays.setCloudCover(sky.sunlightThrough);
   world.terrainShade.update(cloudShadowField.toward, eye);
+  const aloft = controller.isFlying ? controller.flight.clearance : 0;
   world.miniMap.update(
     seconds,
-    player.controller.bean,
+    controller.bean,
     player.wantsOverheadMap(),
     dayNight.sunAndMoon,
+    aloft,
   );
   godRays.update(dayNight.sunAndMoon.sunDirection);
   world.fires.update(seconds, eye);
@@ -90,7 +100,8 @@ export function showOpeningWorld(world: World): void {
   // mini-map over the island's middle, unlit hearths and no tree shadows, and
   // Resume built the shaders for all of them at once.
   const { controller } = world.player;
-  world.miniMap.update(0, controller.bean, false, world.dayNight.sunAndMoon);
+  aimShadows(world);
+  world.miniMap.update(0, controller.bean, false, world.dayNight.sunAndMoon, 0);
   world.woodland.update(world.eye);
   world.fires.update(0, world.eye);
   world.fireShadows.update(world.fires.houseInside);

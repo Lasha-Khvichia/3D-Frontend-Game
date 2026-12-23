@@ -1,5 +1,4 @@
 import type { AutoResolution } from "../core/AutoResolution";
-import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import type { PlayerController } from "../player/PlayerController";
 import type { DayNightCycle } from "../world/DayNightCycle";
 import type { SunGodRays } from "../world/SunGodRays";
@@ -18,7 +17,6 @@ import type { GameSettings, ModelQuality } from "./gameSettings";
 
 export type SettingsTargets = {
   readonly resolution: AutoResolution;
-  readonly camera: TargetCamera;
   readonly controller: PlayerController;
   readonly dayNight: DayNightCycle;
   readonly godRays: SunGodRays;
@@ -68,10 +66,10 @@ export class SettingsBinder {
   }
 
   private apply(settings: GameSettings): void {
-    const { resolution, camera, controller, dayNight, godRays, streaming, sky } = this.targets;
+    const { resolution, controller, dayNight, godRays, streaming, sky } = this.targets;
 
     // Babylon's fov is vertical and in radians.
-    camera.fov = (settings.fieldOfView * Math.PI) / 180;
+    controller.setFieldOfView((settings.fieldOfView * Math.PI) / 180);
     controller.setLookSensitivity(settings.mouseSensitivity);
     controller.setInvertLook(settings.invertLook);
     controller.setHeadBobStrength(settings.headBobStrength);

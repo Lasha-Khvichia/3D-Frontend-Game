@@ -1,4 +1,4 @@
-import type { Camera } from "@babylonjs/core/Cameras/camera";
+import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -6,6 +6,8 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { Inventory } from "../../items/Inventory";
 import type { SunGodRays } from "../../world/SunGodRays";
 import { createSnowLump, lumpWidth } from "../../world/weather/snow/deep/createSnowLump";
+import type { BroomLean } from "../flight/BroomLean";
+import { FROM_THE_NOSE, HeldBroom } from "../flight/HeldBroom";
 import { createHoe } from "./createHoe";
 import { createLantern, type HeldLantern } from "./createLantern";
 import { createShovel, LOAD_PLACE } from "./createShovel";
@@ -45,6 +47,7 @@ export class HeldItems {
   private readonly lantern: HeldLantern;
   private readonly waist: Waist;
   private readonly farmThings: FarmThings;
+  private readonly broom: HeldBroom;
   private readonly swing = new SwordSwing();
   readonly dip = new ToolDip();
   readonly shovelWork = new ShovelWork();
@@ -57,7 +60,7 @@ export class HeldItems {
 
   constructor(
     scene: Scene,
-    private readonly camera: Camera,
+    private readonly camera: TargetCamera,
     godRays: SunGodRays,
   ) {
     this.hoe = createHoe(scene);
@@ -69,13 +72,14 @@ export class HeldItems {
     // Its flat underside on the blade, whose face is the shovel's own +z.
     this.load.rotation.x = Math.PI / 2;
     this.lantern = createLantern(scene);
-    this.waist = new Waist(scene, camera as Camera & { rotation: { x: number; z: number } });
+    this.waist = new Waist(scene, camera);
     this.farmThings = new FarmThings(scene);
+    this.broom = new HeldBroom(scene, camera);
     const inHand = [this.hoe, this.sword, this.shovel, this.lantern.root, ...this.farmThings.held];
     for (const held of inHand) held.parent = camera;
     const lantern = this.lantern.root.getChildMeshes();
     const tools = [this.hoe, this.sword, this.shovel, this.load, ...this.farmThings.meshes];
-    for (const node of [...tools, ...lantern, ...this.waist.belt]) {
+    for (const node of [...tools, this.broom.mesh, ...lantern, ...this.waist.belt]) {
       node.isPickable = false;
       node.checkCollisions = false;
       node.receiveShadows = false;
@@ -85,9 +89,10 @@ export class HeldItems {
     }
   }
 
-  /** Once per drawn frame, after the camera has been turned: keeps the waist level. */
-  present(): void {
+  /** Once per drawn frame, after the camera has been turned: keeps the waist level, and the broom as it flies. */
+  present(progress: number, lean: BroomLean): void {
     this.waist.present();
+    this.broom.present(progress, lean);
     this.showLoad();
   }
 
@@ -108,30 +113,44 @@ export class HeldItems {
     return this.swing.began;
   }
 
-  /** Places everything for this step. True on the one step a swung sword bites. */
-  update(seconds: number, inventory: Inventory, walkShare: number, attack: boolean): boolean {
+  /**
+   * Places everything for this step. True on the one step a swung sword bites.
+   * On the broom the hands hold only that, and a lantern hangs from its nose.
+   */
+  update(
+    seconds: number,
+    inventory: Inventory,
+    walkShare: number,
+    attack: boolean,
+    flying: boolean,
+  ): boolean {
     this.seconds += seconds;
-    const places = restPlaces(inventory);
-    const holdingSword = inventory.mainHand?.id === "sword";
+    const main = flying ? null : inventory.mainHand;
+    const places = restPlaces(flying ? inventory.mainHand : main, inventory);
+    const holdingSword = main?.id === "sword";
     const struck = this.swing.update(seconds, attack, holdingSword);
     const sway = swayAt(this.seconds, walkShare);
     const swingAt = this.swing.progress;
 
     this.dip.update(seconds);
     const working = dipped.copyFrom(sway).addInPlace(this.dip.offset);
-    show(this.hoe, places.hoe, working, this.dip.tip);
-    this.farmThings.place(inventory.mainHand, working, this.dip.tip);
+    this.broom.place(flying, main?.id === "broom", sway);
+    show(this.hoe, flying ? null : places.hoe, working, this.dip.tip);
+    this.farmThings.place(main, working, this.dip.tip);
     show(
       this.sword,
       holdingSword ? (swingAt === null ? SWORD_REST : swordPose(swingAt)) : null,
       sway,
     );
-    const holdingShovel = inventory.mainHand?.id === "shovel";
+    const holdingShovel = main?.id === "shovel";
     this.shovelMoment = this.shovelWork.update(seconds, attack, holdingShovel);
     show(this.shovel, holdingShovel ? shovelPose(this.shovelWork) : null, sway);
-    // On the belt the lantern hangs from the waist; in the hand, from the camera.
-    if (places.lantern) this.lantern.root.parent = places.onBelt ? this.waist.node : this.camera;
-    show(this.lantern.root, places.lantern, sway);
+    if (places.lantern) {
+      // On the belt the lantern hangs from the waist; in the hand, from the camera.
+      const carried = places.onBelt ? this.waist.node : this.camera;
+      this.lantern.root.parent = flying ? this.broom.node : carried;
+    }
+    show(this.lantern.root, places.lantern && flying ? FROM_THE_NOSE : places.lantern, sway);
     if (places.lantern) {
       this.lantern.root.computeWorldMatrix(true);
       this.lampPlace.copyFrom(this.lantern.root.absolutePosition);

@@ -8,10 +8,11 @@ A 3D fantasy game in the spirit of Stardew Valley: farming, building, seasons,
 villagers and a day/night cycle, played in first person in a browser rather than
 top-down in 2D.
 
-The first of that gameplay is the fields: three crops to sow, water, reap and eat,
-and a bed to sleep in. The rest of what is built is the world it runs on — ground, grass, sky, sun and moon, a player who walks and jumps, and the loop
-and settings around them. Treat new work as foundations for a long,
-systems-heavy game, not as one-off scenes.
+The first of that gameplay is the fields: three crops to sow, water, reap and
+eat, a bed to sleep in, and a broom to fly on. The rest of what is built is the
+world it runs on — ground, grass, sky, sun and moon, a player who walks and
+jumps, and the loop and settings around them. Treat new work as foundations for
+a long, systems-heavy game, not as one-off scenes.
 
 ## Commands
 
@@ -277,6 +278,10 @@ drawn. Colliders here are invisible and **carry no material**, which makes them
 one-sided: from inside, every way is out. Give a collider a material and that
 safety is gone, with no error.
 
+**Clone a colour before giving it to a material that is written to every step**
+(`treeMaterials.ts`). Babylon keeps the object itself: the season once wrote into the
+kind's own summer colour, and every tree stood in autumn after a second of play.
+
 **Never set the player's height directly.** Anything that moves them up or down
 — the terrain lift, the downhill snap — goes through `moveWithCollisions`, and
 if something stops that move short, the feet stay where it left them. Setting
@@ -343,7 +348,7 @@ times a second (`MiniMapPicture`) and that picture is laid into the corner of
 every frame. `scene.activeCameras` holds only the view, and the code that
 means "the view" reads `activeCameras[0]`.
 
-**The scene is at its light budget: 4.** Ambient, sun, moon, and the single
+**The scene has 3 lights, and a material takes 4.** Ambient, the sky's, and the single
 firelight that moves to whichever hearth the player is nearest — or the hearth
 of the house they stand in. A standard material only considers four at once,
 so a fifth light would silently stop one of the others being used. Move the
@@ -366,9 +371,16 @@ left. Switching a light's `shadowEnabled` (or anything else that changes
 material defines) while playing gives every material it reaches a new shader,
 and the browser builds the pipelines one at a time on its graphics thread,
 86 to 270 ms each: the door froze the game for 3.5 s. Decide such things at
-load, and change what a map draws instead. `SunShadows` still switches the
-sun's and moon's at sunrise and sunset. The sun's map is
-redrawn every frame while on; **never every second frame** — Nick turned that
+load, and change what a map draws instead. **Never empty a shadow map's
+`renderList` either**: Babylon then takes the shadow out of the shaders, which is the
+same switch with no word about it. Fill the list once and choose what is drawn through
+`getCustomRenderList`.
+
+**The sun and the moon are one light with one shadow map** (`SkyLight`,
+`SkyShadows`). It changes hands only where its strength is 0, the sun 3 degrees under
+the horizon. With a light each, taking turns, the first nightfall froze WebGPU for 4 s.
+Never give them two again, and keep that strength at 0 where it turns. The map is
+redrawn every frame while it lights anything; **never every second frame** — Nick turned that
 down. Far shadows are cascades out to 150 m (`src/world/shadows/`), and trees
 cast within whatever range the level has (`Woodland.setShadowRange`).
 
@@ -740,6 +752,18 @@ or the first dive would build a shader). Never change
 `fogMode`, `fogEnabled` or a `backFaceCulling` on a dive — each makes new
 shaders or pipelines, and the dive freezes like the door did.
 
+**The broom replaces the legs, not the rules** (`B`, `src/player/flight/`, guide
+there). `BroomFlight` moves through `moveWithCollisions` and `settleOnGround`; the
+weather reaches it only as `air` (`blowOn`), a function of the clock. **The player can
+now be 240 m up**, so nothing may take their height for the ground's: the shadows
+(`aimShadows`), the grass (`grassEye`), the wet ground and the mini-map each did.
+40 m/s is the most the ground keeps up with. Everything that costs health goes through
+`hurtPlayer`, which ends the flight; falls and crashes are `knockHarm`, on foot too. Lightning
+is moved to a flier over 45 m **before** it is told to the sky and the sound
+(`drawLightning`). `WorldEdge.windAt` turns a flier back before the swimmer's line.
+Set the field of view through `PlayerController.setFieldOfView`, never on the
+camera: speed widens it every frame.
+
 **The sea's waves are one formula in three places** (`src/world/water/`):
 `SeaWaves`, `waterGlsl.ts` and `waterWgsl.ts`. Change one and change all, or
 the swimmer floats off the water. Their size is a function of the date
@@ -983,6 +1007,7 @@ src/audio/     every sound, recorded or made in code with Web Audio; footsteps/ 
                underfoot, deeds/ for doors, tools and boars, sea/ for the beach, recorded/ for
                the recordings: cutting, looping, the list of files
 src/player/    the bean, its camera, controls, collisions, footing, head bob
+src/player/flight/  the broom: how it flies, the wind and lightning on it, its two models
 src/minimap/   the second camera and its overlay decorations
 src/ui/        React overlay + the bridge
 src/settings/  settings store and the binder into the game

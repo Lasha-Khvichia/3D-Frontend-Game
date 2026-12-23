@@ -55,6 +55,7 @@ export function buildSound(
       return { away: shore.away, right, height: water.waves.height, wash: waterField.swashPhase };
     },
     ploughing: () => weather.snow.pushed,
+    airSpeed: () => player.controller.airSpeed,
     indoors: () => shelter.covers(eye.x, eye.z, eye.y),
     insideHouse: () =>
       feet() < ON_THE_FLOOR && floors.some((floor) => insideFootprint(floor, eye.x, eye.z)),

@@ -49,7 +49,10 @@ export function createTreeMaterials(
 
 function plainMaterial(scene: Scene, name: string, colour: Color3): StandardMaterial {
   const material = new StandardMaterial(name, scene);
-  material.diffuseColor = colour;
+  // Its own copy: `dressTrees` writes the season into this one. Sharing the
+  // table's colour mixed autumn into the summer green itself, a little more
+  // every step, and a second into play every wood was in autumn for good.
+  material.diffuseColor = colour.clone();
   // Specular on bark or leaves under a moving sun reads as wet plastic.
   material.specularColor = Color3.Black();
   return material;

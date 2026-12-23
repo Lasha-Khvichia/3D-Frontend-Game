@@ -7,7 +7,6 @@ import { showWorldNow } from "./stepWorld";
 export function bindSettings(world: World, resolution: AutoResolution): SettingsBinder {
   return new SettingsBinder({
     resolution,
-    camera: world.player.controller.camera,
     controller: world.player.controller,
     dayNight: world.dayNight,
     godRays: world.godRays,

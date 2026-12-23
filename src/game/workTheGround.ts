@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { World } from "./buildWorld";
+import { broomWords } from "./rideBroom";
 import { eatHeld } from "./eatHeld";
 import { fillBucket } from "./fillBucket";
 import { goToBed } from "./goToBed";
@@ -15,6 +16,9 @@ const NO_KEYS = { open: false, lock: false };
  * What the player's hands are doing to the world: a fire, a bed or a shutter
  * within reach, the square of field they are aiming at, or the snow on it.
  *
+ * On the broom, or falling, there is nothing in reach: only the broom has
+ * something to say (`broomWords`).
+ *
  * A shutter is offered the key first, so standing at a window opens it rather
  * than ploughing the doorstep. Runs before the player's own update, which
  * clears any key press nothing took.
@@ -22,9 +26,16 @@ const NO_KEYS = { open: false, lock: false };
 export function workTheGround(world: World, seconds: number): string {
   const { player, eye, blackout } = world;
   const taken = player.takeOpeningKeys();
+  const inTheAir = blackout.out ? null : broomWords(world);
   // Asleep or knocked out, a key does nothing.
   const keys = blackout.out ? NO_KEYS : taken;
   const facing = player.controller.camera.getDirection(FORWARD);
+  if (inTheAir !== null) {
+    // Doors and shutters go on swinging.
+    world.openings.update(seconds, eye, NO_KEYS);
+    world.farming.mark(null, false);
+    return inTheAir;
+  }
   // One press does one thing: the fire or the bed looked at has it, not the shutters beside it.
   const indoors = tendFire(world, facing, keys.open) || goToBed(world, facing, keys.open);
   const left = { open: keys.open && !indoors, lock: keys.lock };

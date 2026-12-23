@@ -2,7 +2,12 @@ import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines"
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase";
 import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { GRASS_TINT_GLSL, GRASS_TINT_WGSL } from "./grassTintCode";
+
+/** Where the player stands: every blade measures itself from here. Written by `Meadow` each step. */
+export const grassEye = new Vector3();
 
 /**
  * Gives every blade its own shade (`grassTintCode.ts`), in both shader
@@ -10,7 +15,10 @@ import { GRASS_TINT_GLSL, GRASS_TINT_WGSL } from "./grassTintCode";
  * before the wet grass (priority 145), so rain darkens the shade it gives.
  */
 class GrassTintPlugin extends MaterialPluginBase {
-  constructor(material: StandardMaterial) {
+  constructor(
+    material: StandardMaterial,
+    private readonly reach: number,
+  ) {
     super(material, "GrassTint", 145, { GRASSTINT: false });
     this._enable(true);
   }
@@ -27,6 +35,15 @@ class GrassTintPlugin extends MaterialPluginBase {
     defines["GRASSTINT"] = true;
   }
 
+  override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
+    const ubo = [{ name: "bladeEye", size: 4, type: "vec4" }];
+    return language === ShaderLanguage.WGSL ? { ubo } : { ubo, vertex: "uniform vec4 bladeEye;" };
+  }
+
+  override bindForSubMesh(uniformBuffer: UniformBuffer): void {
+    uniformBuffer.updateFloat4("bladeEye", grassEye.x, grassEye.y, grassEye.z, this.reach);
+  }
+
   override getCustomCode(
     shaderType: string,
     language?: ShaderLanguage,
@@ -38,7 +55,7 @@ class GrassTintPlugin extends MaterialPluginBase {
   }
 }
 
-/** Gives a grass blade's material a shade for every blade. */
-export function grassTint(material: StandardMaterial): void {
-  new GrassTintPlugin(material);
+/** Gives a grass blade's material a shade for every blade, and no blade past `reach` metres. */
+export function grassTint(material: StandardMaterial, reach: number): void {
+  new GrassTintPlugin(material, reach);
 }

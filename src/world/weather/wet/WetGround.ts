@@ -31,6 +31,7 @@ export class WetGround implements WeatherListener {
     private readonly dayNight: DayNightCycle,
     private readonly roofs: NearRoofs,
     private readonly shade: { lightAt(x: number, z: number, y: number): number },
+    private readonly ground: { heightAt(x: number, z: number): number },
   ) {}
 
   setWeather(state: Readonly<WeatherState>): void {
@@ -40,7 +41,9 @@ export class WetGround implements WeatherListener {
 
   /** Every step. `seconds` is real time, which is what the rings run on. */
   update(totalHours: number, seconds: number): void {
-    const soak = this.trail.at(totalHours, this.eye.y - SEA_LEVEL, this.weather.held);
+    // The ground below, not the player: on a broom they can be 200 m over it.
+    const height = this.ground.heightAt(this.eye.x, this.eye.z) - SEA_LEVEL;
+    const soak = this.trail.at(totalHours, height, this.weather.held);
     wetField.wet = soak.wet;
     wetField.puddles = soak.puddles;
     wetField.rain = this.rain;
@@ -61,12 +64,12 @@ export class WetGround implements WeatherListener {
     const { sunAndMoon, light } = this.dayNight;
     const sunUp = sunAndMoon.sunHeight > 0.02;
     wetField.toSun.copyFrom(sunUp ? sunAndMoon.sunDirection : sunAndMoon.moonDirection);
-    const { x, y, z } = this.eye;
+    const { x, z } = this.eye;
     // No glint off water the mountain's shadow is over.
     wetField.sunStrength =
       (sunUp
         ? lightIntensity
         : MOONLIGHT * light.moonlight * Math.max(0, sunAndMoon.moonHeight * 4)) *
-      this.shade.lightAt(x, z, y);
+      this.shade.lightAt(x, z, this.ground.heightAt(x, z));
   }
 }

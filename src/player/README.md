@@ -1,7 +1,7 @@
 # src/player
 
-The player: the body that walks, jumps, climbs and swims, its camera, its keys
-and health, and what it holds in its hands.
+The player: the body that walks, jumps, climbs, swims and flies, its camera, its
+keys and health, and what it holds in its hands.
 
 ## Main flows
 
@@ -52,6 +52,14 @@ Shift held from before the swim does not dive until it is let go: running
 into a river must not take you under. `StrideTracker` hears no steps, jumps
 or landings while swimming. `teleportTo` puts a body in deep water at
 floating height, not on the bed (`feetPlacedAt`).
+
+**Flying on the broom** (`flight/`) also takes the place of steps 2 to 9. It has its
+own guide: `flight/README.md`. While it flies, `B` in `toggleBroom` ends it, and
+`takeKnocks` hands over how hard the body hit something.
+
+**Falls hurt** (`knockHarm.ts`), on foot as well. A fall of up to 11 m is free: a jump
+off any roof in the village. 25 m costs about half of the health, and 41 m all of it.
+A fall into deep water costs nothing.
 
 **The fly camera** (`C`, `FlyCamera.ts`). The player stands still and the
 same keys fly a camera instead.
@@ -104,20 +112,23 @@ some back at once (`heal`). A night in bed gives all of it (`refill`).
 
 **The dark screen** (`Blackout.ts`) is one fade for two things: knocked down by a
 boar, and asleep. `start` takes the words to show and what to do in the dark. It is
-done 0.8 s before the light comes back, which hides the shaders another hour builds.
+done 0.8 s before the light comes back, which hides the work a new place and a new
+hour bring.
 
 ## Who reaches what
 
 - **The player**, by keyboard and mouse, while the mouse is locked. The game
   is paused whenever it is not, in the eyes and in the fly camera alike. In
-  deep water W, Shift and Space swim; with `C` they fly the camera.
+  deep water W, Shift and Space swim; with `C` they fly the camera. `B` takes
+  off on the broom and gets off it.
 - **Other systems** read the player: its eye, its feet, its strides. Only
-  three things move it from outside: a boar's blow (`knockBack`), being
+  four things move it from outside: a boar's blow (`knockBack`), lightning
+  (`strikeDown`, which drops it off the broom), being
   carried home or getting out of bed, and the save or the world's edge (`teleportTo`).
 
 ## Start reading
 
-`Player.ts`, `attachPlayer.ts`, then `PlayerController.ts`. For water: `Swimming.ts`. For `C`: `attachPlayer.ts`, `FlyCamera.ts`. For movement
+`Player.ts`, `attachPlayer.ts`, then `PlayerController.ts`. For water: `Swimming.ts`. For the broom: `flight/BroomFlight.ts`. For `C`: `attachPlayer.ts`, `FlyCamera.ts`. For movement
 rules: `stepOver.ts`, `fallPastWalls.ts`, `findLedge.ts`,
 `standableGround.ts`. The root `README.md` sections "Player" and "Parkour"
 have the measurements.

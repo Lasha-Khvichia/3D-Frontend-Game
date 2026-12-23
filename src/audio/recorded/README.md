@@ -32,8 +32,8 @@ water, the sea, deep snow.
 
 ## The files, and what to ask ElevenLabs for
 
-Model `eleven_text_to_sound_v3`, and `eleven_text_to_sound_v2` for `door`, `shut` and
-`douse`: v3 was refused for this region on 22 December 2026. A file with no length set
+Model `eleven_text_to_sound_v3`, and `eleven_text_to_sound_v2` for `door`, `shut`,
+`douse`, `rush`, `mount` and `thump`: v3 was refused for this region on 22 December 2026. A file with no length set
 cost 17 credits that day, and a set length about 3.3 credits a second. Loops are
 asked for with `loop: true`. The free plan often answers "busy", or keeps a file
 waiting: try again later.
@@ -70,6 +70,9 @@ waiting: try again later.
 | `door`       | 10      | Heavy old wooden cottage door pushed open, iron latch lifts with a small clack, then a short low natural hinge creak, four separate openings with a full second of silence between each, close-mic, dry, no music, no voice             |
 | `shut`       | 7       | Heavy wooden cottage door closing into its frame, one solid dull wooden thud with a small iron latch click, four separate closings with a full second of silence between each, close-mic, dry, no creak, no music, no voice (two files) |
 | `douse`      | 9       | Water poured on a small wood fire in a stone fireplace, a sharp steam hiss that fades away in under two seconds, then a full second of silence, repeated three times, close-mic, dry room, no music, no voice                           |
+| `rush`       | 15      | Skydiver point of view, strong wind noise in the ears during free fall, constant broadband rushing air, full hissing roar, even loudness all the way, no hum, no tone, no engine, no music, no voice (loop)                             |
+| `mount`      | 9       | Broom of dry birch twigs swept up quickly through the air, one soft rising whoosh with a light rustle of twigs, five separate times with a full second of silence between each, close-mic, dry, no music, no voice                      |
+| `thump`      | 8       | Body in heavy clothes hitting hard ground after a fall, one dull heavy thud with a short rattle of dry twigs, four separate falls with a full second of silence between each, close-mic, dry, no voice, no music                        |
 
 **Still to be made.** The code plays these as made sounds until a file is there.
 Loops are marked.
@@ -116,6 +119,11 @@ hiss with no drops in it; asking for separate raindrops gave drops.
 fall of their own (`volume='exp(-2.1*t)':eval=frame`, from 0.9, 1.75 and 3.3 s) and
 laid in a row with silence between. `shut-2` is two pieces of a second take, from 1.36
 and 4.33 s.
+
+`rush` is the second take; the first ("Air rushing past the ears at high speed") was one
+low hum at 300 Hz. The middle of this one is dull, so only 9.75 to 14.97 s and then 0.03
+to 3.9 s are used, joined over 0.08 s and levelled. `mount` had a hum under it (`highpass` at
+350 Hz, twice), and gives eight sweeps. `thump` had a rumble (70 Hz, twice), and gives three.
 
 ## Before a new file is used
 

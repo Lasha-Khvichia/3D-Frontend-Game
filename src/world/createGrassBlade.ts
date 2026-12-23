@@ -25,7 +25,7 @@ export const TIP_COLOUR = [0.38, 0.62, 0.21] as const;
  * billboards reads as half of them being black. That choice is why two-sided
  * lighting has to stay off below.
  */
-export function createGrassBlade(scene: Scene): Mesh {
+export function createGrassBlade(scene: Scene, reach: number): Mesh {
   const mesh = new Mesh("grass-blade", scene);
 
   const data = new VertexData();
@@ -50,8 +50,8 @@ export function createGrassBlade(scene: Scene): Mesh {
   data.applyToMesh(mesh, true);
 
   const material = new StandardMaterial("grass-material", scene);
-  // Every blade its own shade, hashed from where it stands.
-  grassTint(material);
+  // Every blade its own shade, hashed from where it stands, and none past the patch's reach.
+  grassTint(material, reach);
   // Wet grass darkens too, though it sheds most of the rain and holds no puddles.
   wetSurface(material, false);
   material.diffuseColor = Color3.White();

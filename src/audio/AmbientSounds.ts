@@ -7,6 +7,7 @@ import { birdActivity, cricketActivity } from "./natureActivity";
 import { PloughSound } from "./PloughSound";
 import { RainSound } from "./RainSound";
 import type { RecordedSounds } from "./recorded/RecordedSounds";
+import { RushSound } from "./RushSound";
 import { SeaSound } from "./sea/SeaSound";
 import type { Channels } from "./SoundMixer";
 import type { SoundWorld } from "./soundWorld";
@@ -15,7 +16,8 @@ import { WindSound } from "./WindSound";
 /**
  * The sounds that are always going, following the world every drawn frame:
  * rain, wind, leaves, the sea, birds, crickets, a house's creaks, the nearest
- * fire, and deep snow giving way to the player. Each goes into its group's
+ * fire, deep snow giving way to the player, and the air rushing past a flier.
+ * Each goes into its group's
  * channel, which has its own volume.
  */
 export class AmbientSounds {
@@ -28,6 +30,7 @@ export class AmbientSounds {
   private readonly fire: FireSound;
   private readonly sea: SeaSound;
   private readonly plough: PloughSound;
+  private readonly rush: RushSound;
 
   constructor(
     context: BaseAudioContext,
@@ -44,6 +47,7 @@ export class AmbientSounds {
     this.fire = new FireSound(context, into.houses, noise, recorded);
     this.sea = new SeaSound(context, into.water, recorded);
     this.plough = new PloughSound(context, into.footsteps, noise, recorded);
+    this.rush = new RushSound(context, into.weather, recorded);
   }
 
   update(world: SoundWorld): void {
@@ -60,6 +64,7 @@ export class AmbientSounds {
     this.fire.update(world.fires, listener.position, listener.rotation.y);
     this.sea.update(world.sea(), indoors);
     this.plough.update(world.ploughing());
+    this.rush.update(world.airSpeed());
   }
 
   /** A strike near enough to shake the house, heard at `at`. */

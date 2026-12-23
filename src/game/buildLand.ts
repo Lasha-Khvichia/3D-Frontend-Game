@@ -2,6 +2,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { MiniMap } from "../minimap/MiniMap";
 import { attachPlayer } from "../player/attachPlayer";
 import { PLAYER_HEIGHT } from "../player/createPlayerBean";
+import { BodyBroom } from "../player/flight/BodyBroom";
 import { DayNightCycle } from "../world/DayNightCycle";
 import { Meadow } from "../world/Meadow";
 import { SunGodRays } from "../world/SunGodRays";
@@ -42,7 +43,12 @@ export function buildLand(
   // Murky water round the eye once it is under. Hooked to the view's draw, so it needs no step.
   new UnderwaterFog(scene, winterGround, terrain);
   sunAndMoon.addShadowCaster(bean);
-  sunAndMoon.setShadowFocus(bean.position);
+  sunAndMoon.setCentre(bean.position);
+  // Moved every step by `aimShadows`: on the player, or the ground below a flier.
+  const shadowFocus = bean.position.clone();
+  sunAndMoon.setShadowFocus(shadowFocus);
+  const bodyBroom = new BodyBroom(scene, bean, player.controller.flight);
+  sunAndMoon.addShadowCaster(bodyBroom.mesh);
   // Only what is registered flattens the grass. The ground never does.
   grass.addPusher(bean, PLAYER_HEIGHT / 2);
   const godRays = new SunGodRays(scene, camera, sunAndMoon.sunMesh);
@@ -68,7 +74,9 @@ export function buildLand(
     miniMap,
     grass,
     player,
+    bodyBroom,
     eye,
+    shadowFocus,
     godRays,
     sky,
   };

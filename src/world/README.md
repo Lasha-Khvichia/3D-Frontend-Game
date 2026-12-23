@@ -123,7 +123,9 @@ the sea is, and which way.
 
 **How grass is drawn.** Two patches of thin-instanced blades follow the
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
-`GrassTintPlugin` gives each blade its own shade from where it stands.
+`GrassTintPlugin` gives each blade its own shade from where it stands. It also
+thins each patch out over its last 30%, measured from the eye (`grassEye`): from
+the air the patch was a green square with sharp edges.
 
 **How the fire lights a room** (`fire/`). One firelight serves the whole
 village.
@@ -132,10 +134,23 @@ village.
    the hearth of the house they stand in, and starts the flames and smoke of
    the hearths within reach. Both start already burning, pre-warmed by
    Babylon (`preWarmCycles`): the game opens paused, where nothing rises.
-2. `FireShadows` keeps the light's shadow switched on for the whole game.
+2. `FireShadows` keeps the light's shadow switched on for the whole game, with
+   every house in its map's `renderList` for good.
 3. Outside every house, its cube map is drawn once, empty, and then left
    alone. It casts no shadow and costs no drawing.
-4. Inside a house, the map draws that house and the player every frame.
+4. Inside a house, the map draws that house and the player every frame. What it
+   draws goes through `getCustomRenderList`; the `renderList` never changes.
+
+**How the sun and the moon light the land** (`SkyLight`, `SkyShadows`). They share
+one directional light and one shadow map.
+
+1. While any of the sun is up, the light is the sun's: its direction, its colour,
+   shadows that let 58% through.
+2. When the last of it is gone (the sun 3 degrees under the horizon) the strength is
+   0, and there the light becomes the moon's: its direction, its blue, black shadows.
+3. The moonlight grows to its whole strength until the sun is 9 degrees under. At
+   dawn the same happens backwards.
+4. On a night with no moon the strength stays 0 and the shadow map is not drawn.
 
 **Putting a fire out, and lighting it** (`fire/Hearth.ts`).
 
@@ -149,9 +164,10 @@ village.
 4. The smoke, the sound of the fire and the snow on the floor follow `isLit`.
 5. The saved game keeps which fires are out (`fireSection`).
 
-**Never switch a light's `shadowEnabled` while playing.** It gives every
-material the light reaches a new shader, and the browser builds those one at a
-time. Walking through a door froze the game for up to 3.5 s that way.
+**Never switch a light's `shadowEnabled` while playing, and never empty its shadow
+map's `renderList`.** Either gives every material the light reaches a new shader, and
+the browser builds those one at a time. Walking through a door froze the game for up
+to 3.5 s that way, and the first nightfall for 4 s.
 
 **How the view looks under water** (`UnderwaterFog.ts`).
 
@@ -183,7 +199,8 @@ The world map is framed on the grid's middle (`map/mapFrame.ts`) and painted
 from the coarse ground on a bigger world (`terrain/landOverview.ts`). The world's edge is
 100 m inside the grid's end; it puts a swimmer who gets there on the nearest
 beach, up the slope of the distance to the coast (`WorldEdge.ts`). All the sea
-inside it can be swum. Anything new that covers the whole land takes its size from
+inside it can be swum. A flier meets a wind over the last 80 m that blows them back
+in (`windAt`). Anything new that covers the whole land takes its size from
 `grid.extent`, never from a fixed half-width round the origin, and reads the
 coarse ground (`grid.coarse`), never every tile: on a bigger world that
 would grow them all on the page.

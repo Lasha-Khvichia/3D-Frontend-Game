@@ -42,7 +42,7 @@ export class SoakTrail {
   private mark = Number.NaN;
 
   /**
-   * `altitude` is the player's height over the sea, which decides whether it
+   * `altitude` is the ground's height over the sea, which decides whether it
    * is rain or snow up here; `held` is the kind the menu is holding, if any.
    */
   at(totalHours: number, altitude: number, held: WeatherKind | null): Readonly<Soak> {

@@ -30,26 +30,23 @@ const FRUSTUM_SIZE = 48;
 const DEPTH_BIAS = 0.0002;
 /** Same, but along the surface normal. Handles the near-grazing sun at dawn. */
 export const NORMAL_BIAS = 0.02;
-/** 0 is invisible, 1 is black. Real shadows are filled in by sky light. */
-export const DARKNESS = 0.42;
 
-/** The sun's shadows on Low and High: one map, one fixed box round the player. */
-export function createNearShadows(sunLight: DirectionalLight, low: boolean): ShadowGenerator {
-  const shadows = new ShadowGenerator(low ? LOW_MAP_SIZE : HIGH_MAP_SIZE, sunLight);
+/** The sky light's shadows on Low and High: one map, one fixed box round the player. */
+export function createNearShadows(light: DirectionalLight, low: boolean): ShadowGenerator {
+  const shadows = new ShadowGenerator(low ? LOW_MAP_SIZE : HIGH_MAP_SIZE, light);
   // Percentage closer filtering: softens the edge by sampling around it.
   // Cheaper than blurring the whole map and it keeps contact points crisp.
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = low ? ShadowGenerator.QUALITY_LOW : ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = DEPTH_BIAS;
   shadows.normalBias = NORMAL_BIAS;
-  shadows.setDarkness(1 - DARKNESS);
   // A fixed box beats refitting: see FRUSTUM_SIZE. The depth range is ours,
   // not Babylon's: left undefined it falls back to the active camera's 0.1 to
   // 2000, and the bias is a fraction of that range, so 0.0008 became 1.6 m.
-  sunLight.shadowFrustumSize = FRUSTUM_SIZE;
-  sunLight.autoUpdateExtends = false;
-  sunLight.autoCalcShadowZBounds = false;
-  sunLight.shadowMinZ = NEAR_Z;
-  sunLight.shadowMaxZ = FAR_Z;
+  light.shadowFrustumSize = FRUSTUM_SIZE;
+  light.autoUpdateExtends = false;
+  light.autoCalcShadowZBounds = false;
+  light.shadowMinZ = NEAR_Z;
+  light.shadowMaxZ = FAR_Z;
   return shadows;
 }

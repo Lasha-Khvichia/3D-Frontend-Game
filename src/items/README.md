@@ -9,11 +9,11 @@ belt.
    belt are ranges of it (`slots.ts`), so one rule moves anything anywhere.
 2. `Carrying` owns the slots and what is drawn in the hands. Each step it takes
    the player's item keys, moves the hands on, and says when the sword swings and
-   when it bites. It
-   tells React only when something moved.
+   when it bites. In flight the hands are on the broom, and nothing else is used.
+   It tells React only when something moved.
 3. `startingKit.ts` lists what a new game starts with: hoe, sword, snow shovel,
-   lantern, sickle, a full bucket, and 12 seeds of each crop. `topUpKit.ts` gives
-   an older save anything added since.
+   lantern, sickle, a full bucket, 12 seeds of each crop, and the broom, first in
+   the bag. `topUpKit.ts` gives an older save anything added since.
 4. **Each thing is given once.** `given` remembers it, and the save keeps it, so
    seed that was sown or eaten does not come back on the next load.
 
@@ -30,7 +30,8 @@ Barley and rye 6, a turnip 25. `src/game/eatHeld.ts` eats it on a left click.
 
 **A new item** is an entry in `itemKinds.ts`, a mesh and its place in
 `src/player/hands/`, and what using it does (`src/game/`): the hoe, seeds, water
-and sickle are in `workTheField`, the sword in `fight`, the shovel in `shovelSnow`.
+and sickle are in `workTheField`, the sword in `fight`, the shovel in `shovelSnow`,
+the broom in `rideBroom`.
 
 ## Who reaches what
 

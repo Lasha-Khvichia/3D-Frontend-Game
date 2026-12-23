@@ -4,18 +4,7 @@ import type { ShadowQuality } from "../../settings/gameSettings";
 import { createFarShadows } from "./farSunShadows";
 import { createNearShadows } from "./nearSunShadows";
 
-/**
- * A sun's or moon's shadows at a quality other than off. `black` lets none of
- * the light into the shadow: right for the moon, whose shadows only the night
- * sky's glow fills.
- */
-export function buildSkyShadows(
-  light: DirectionalLight,
-  quality: ShadowQuality,
-  black: boolean,
-): ShadowGenerator {
-  const shadows =
-    quality === "far" ? createFarShadows(light) : createNearShadows(light, quality === "low");
-  if (black) shadows.setDarkness(0);
-  return shadows;
+/** The sky light's shadows at a quality other than off. */
+export function buildSkyShadows(light: DirectionalLight, quality: ShadowQuality): ShadowGenerator {
+  return quality === "far" ? createFarShadows(light) : createNearShadows(light, quality === "low");
 }

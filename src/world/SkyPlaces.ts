@@ -3,7 +3,7 @@ import { smoothStep } from "./blend";
 import { moonDirectionAt, sunDirectionAt } from "./celestialPath";
 
 /** Height where a body's light starts and finishes fading at the horizon. */
-const HORIZON_FADE_START = -0.05;
+export const HORIZON_FADE_START = -0.05;
 const HORIZON_FADE_END = 0.15;
 
 /** Where the sun and the moon stand in the sky, and how much of each is up. */

@@ -7,6 +7,7 @@ import { FINE_DETAIL_LAYER } from "./fineDetailLayer";
 import type { GrassBlockerGrid } from "./GrassBlockerGrid";
 import { BLADE_HEIGHT } from "./grassBladeShape";
 import { swayGrassBlade } from "./swayGrassBlade";
+import { grassEye } from "./GrassTintPlugin";
 import { GrassField, type GrassSoil } from "./GrassField";
 import { FAR_GRASS, NEAR_GRASS } from "./grassLayout";
 
@@ -72,6 +73,7 @@ export class Meadow extends WorldEntity {
   }
 
   update(seconds: number, focus: Vector3): void {
+    grassEye.copyFrom(focus);
     this.near.update(seconds, focus);
     this.far.update(seconds, focus);
     // The breeze lives in the shared blade mesh, not in the transforms: five

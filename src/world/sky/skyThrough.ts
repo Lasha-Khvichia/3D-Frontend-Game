@@ -31,8 +31,8 @@ const MOON_LOST = 0.88;
 /**
  * Share of the moon's light left over the whole land. Broken cloud takes none
  * here: its shadows (`CloudShadowPlugin`) dim the ground they fall on. A
- * closed sky and thick air leave next to nothing, never quite nothing: at
- * zero the moon's shadows would switch off, and every material be rebuilt.
+ * closed sky and thick air leave next to nothing, never quite nothing: a
+ * little of it always gets through.
  */
 export function moonlightLeft(weather: Readonly<SkyWeather>): number {
   const t = Math.min(1, Math.max(0, (weather.cover - CLOSES_FROM) / (CLOSED_BY - CLOSES_FROM)));

@@ -23,6 +23,7 @@ export class Lightning {
   private readonly strike = createStrike();
   private readonly moment: WeatherMoment = { kind: "clear", hail: false };
   private readonly listeners: StrikeListener[] = [];
+  private draw: (strike: Strike) => void = () => {};
   private slot = Number.NaN;
   private pending = false;
   private age = Number.POSITIVE_INFINITY;
@@ -55,6 +56,11 @@ export class Lightning {
     this.listeners.push(listener);
   }
 
+  /** `draw` may move each strike before it is shown and told: something high draws it to itself. */
+  letDraw(draw: (strike: Strike) => void): void {
+    this.draw = draw;
+  }
+
   /** Every step. `seconds` is real time, which a flash runs on. */
   update(totalHours: number, seconds: number): void {
     const slot = Math.floor(totalHours / STRIKE_SLOT_HOURS);
@@ -65,6 +71,7 @@ export class Lightning {
     if (this.pending && totalHours >= this.strike.at) {
       this.pending = false;
       this.age = 0;
+      this.draw(this.strike);
       this.power = this.strike.brightness;
       this.bolts.show(this.strike, this.eye);
       for (const listener of this.listeners) listener(this.strike);

@@ -13,6 +13,7 @@ import { Woodland } from "../world/trees/Woodland";
 import { WorldEdge } from "../world/WorldEdge";
 import { WorldStreaming } from "../world/WorldStreaming";
 import { Carrying } from "../items/Carrying";
+import { drawLightning } from "../player/flight/drawLightning";
 import { STARTING_KIT } from "../items/startingKit";
 import { blockGrass } from "./blockGrass";
 import { buildCreatures } from "./buildCreatures";
@@ -93,6 +94,7 @@ export async function buildWorld(
   const followers = [dayNight.light, sky, streaming, wind, grass, smokeWind, seasons];
   followers.push(village.nightLights);
   const weather = buildWeather(scene, land, houses, followers);
+  weather.lightning.letDraw((strike) => drawLightning(strike, player.controller));
   creatures.boars.useSnow((x, z) => weather.snow.standsAt(x, z));
   // Fields: the soil keeps the grass off, so it shares that grid; the crops live by the weather.
   const farm = buildFarm(scene, land, blockers, weather.weather);

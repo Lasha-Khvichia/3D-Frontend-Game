@@ -2,8 +2,8 @@ import { publishStats, readStats } from "../ui/bridge";
 
 /**
  * Seconds to fade to black, to stay black before and after the move, and to
- * come back. It stays black after it because another hour may cast its shadows
- * by the moon, and the graphics card stops for up to 1.7 s to build those.
+ * come back. It stays black after it because the world round the new place is
+ * built then, and the snow and the crops catch up with the new hour.
  */
 const FALL = 1.3;
 const BEFORE = 0.3;
@@ -17,8 +17,8 @@ const RISE = 1.6;
  * Counted in simulation seconds, so pausing in the middle of it holds it.
  * The move happens while the screen is black — a teleport and a jump of the
  * clock are not things to watch — and the overlay is told only at the two
- * edges, never every step. The seconds stop while the card does, so the light
- * comes back only when it has finished.
+ * edges, never every step. A long frame does not count as seconds here, so the
+ * light comes back only when the work is done.
  */
 export class Blackout {
   private phase: "awake" | "falling" | "moved" | "rising" = "awake";

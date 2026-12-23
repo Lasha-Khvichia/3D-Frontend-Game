@@ -60,9 +60,19 @@ export class MiniMapPicture {
     this.shown = shown;
   }
 
+  /**
+   * While on, every frame draws the whole world into the picture. The loading
+   * screen does it, so that the pipelines for this small target are built then
+   * and not when a house or a kind of tree first comes onto the map.
+   */
+  drawEverything(on: boolean): void {
+    this.filter.everywhere = on;
+  }
+
   private orderRedraw(): void {
     const now = performance.now();
-    if (!this.shown || !this.target || now - this.lastDrawn < REDRAW_MS) return;
+    const due = now - this.lastDrawn >= REDRAW_MS || this.filter.everywhere;
+    if (!this.shown || !this.target || !due) return;
     this.lastDrawn = now;
     this.filter.update();
     this.target.resetRefreshCounter();

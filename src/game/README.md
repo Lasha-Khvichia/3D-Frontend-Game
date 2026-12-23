@@ -21,7 +21,8 @@ other folder connects one system to another.
    chimney, the lanterns, the barrels, and the player's bed.
 3. The woods, stones, streaming by distance and the world's edge are made.
    The edge is given the grid's extent: it turns a swimmer back 100 m before
-   the ground ends, never at a distance from the coast.
+   the ground ends, never at a distance from the coast. A flier meets a wind
+   there that blows them back in.
    `blockGrass` gathers everything the grass must keep out of, in one go;
    `boulders.keepGrassOff` hands that grid to the stones, so stones a
    bigger world's tiles give later join it one by one. Then what the player
@@ -45,7 +46,8 @@ system is called in a fixed order:
 
 1. The clock, then everything that is a function of it: the weather, the
    forecast, wet ground, snow, the crops, the seasons, lightning.
-2. What the player does: the items in hand, working the ground (`workTheGround`,
+2. What the player does: the items in hand, the broom (`rideBroom`), working the
+   ground (`workTheGround`,
    and `shovelSnow` for the snow on it), fights, then
    the sea's waves, the player's own movement, what it does to the water, and
    the world's edge. The waves come before the player, who floats on them.
@@ -71,6 +73,13 @@ crop beside the barrel.
 left click is for the hands: the sword, the shovel (`shovelSnow`), and eating
 what is held (`eatHeld`).
 
+**The broom** (`rideBroom.ts`). `B` or a click takes off and gets off. It runs before
+the player's own step, which flies it, and gives the flight its wind. `broomWords`
+are the lines on the screen: the keys on the first flight, and warnings for
+lightning, for a wind stronger than the broom, and for the edge of the world.
+`aimShadows` keeps the sky light's shadows on the ground below a flier. How the
+broom moves is in `src/player/flight/README.md`.
+
 **Going to bed** (`goToBed.ts`).
 
 1. The line shows when the player looks at the bed from at most 2.4 m.
@@ -80,10 +89,8 @@ what is held (`eatHeld`).
 4. Nothing else is told. The weather, the snow and the crops are worked out
    from the clock, so they follow it.
 
-Seven is before sunrise in winter and early spring, so the sun's shadows give way to
-the moon's as you wake. The first time, that builds shaders: 1.7 s on WebGPU, 0.3 s on
-WebGL2. `Blackout` moves the clock 0.8 s before the light comes back, so it is over by
-then and nobody sees it. A sunset the player watches still costs the same.
+The clock moves while the screen is black, 0.8 s before the light comes back
+(`Blackout`). The one long frame it costs, 130 ms, is over by then.
 
 **Filling the bucket** (`fillBucket.ts`). At a river, or at any barrel by a
 house, because the nearest river is 500 m from the village. The sea and a
@@ -114,7 +121,8 @@ paint (`enterStage`). After the world is built, `openWhenReady`:
    no shader is built twice;
 3. waits for every material to compile, then draws the view four ways round
    with the sun's shafts on and off, one frame each. The bed is drawn too, though it
-   stands behind walls, or the first look at it would stutter;
+   stands behind walls, or the first look at it would stutter. The mini-map draws the
+   whole world in these frames, and the fire's shadow map draws a house;
 4. waits for the graphics card to finish (one pixel read back), then fades
    the screen.
 
@@ -130,7 +138,9 @@ it is here because `main.ts` passed 100 lines.
 hour; everything else in the save is put back afterwards by `attachSave`.
 
 **Fights** (`fight.ts`): a boar's charge takes health and throws the player
-through `knockBack`; at no health the player is carried home.
+through `knockBack`; at no health the player is carried home. Falls, crashes and
+lightning are taken off the health in the same place (`takeKnocks`, `knockHarm`), all
+through `hurtPlayer.ts`, which also ends a flight.
 
 ## Who reaches what
 

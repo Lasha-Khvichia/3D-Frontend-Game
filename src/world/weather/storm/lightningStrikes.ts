@@ -8,7 +8,7 @@ export const STRIKE_SLOT_HOURS = 1 / 50;
 export const BOLT_SHAPES = 4;
 /** Chance of a strike in a slot: a thunderstorm flashes every eight real seconds or so, a downpour now and then. */
 const CHANCE: Partial<Record<WeatherKind, number>> = { thunderstorm: 0.12, downpour: 0.008 };
-/** Metres. Nearer than this is a strike on the player, which this game does not do. */
+/** Metres. Nearer than this is a strike on the player, which only flying in a storm brings (`drawLightning`). */
 const NEAREST = 300;
 /** Metres: the storm is overhead, so every flash is followed by thunder heard within 12 s. */
 const FURTHEST = 4000;

@@ -16,7 +16,7 @@ import { LAMP_LIGHT_GLSL, LAMP_LIGHT_WGSL } from "./lampLightCode";
 /**
  * Lanterns and lit windows lighting anything drawn with a standard material.
  *
- * The scene is at its four lights, and a fifth would silently stop one of the
+ * A material takes four lights, and a fifth would silently stop one of the
  * others being used, so the lamps are not Babylon lights at all: their places
  * go to every shader as a short list, and this adds their light. Registered
  * before the world is built, like the cloud shadows, and in both shader

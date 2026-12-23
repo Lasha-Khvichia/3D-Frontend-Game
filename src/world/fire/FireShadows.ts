@@ -12,8 +12,8 @@ const DEPTH_BIAS = 0.002;
 const NORMAL_BIAS = 0.02;
 /** Inside: the map is redrawn every frame. */
 const EVERY_FRAME = 1;
-/** `drawn` before the first step: no house yet, and not "outside" either. */
-const NOT_YET = -2;
+/** `drawn` while the player is outside every house. */
+const OUTSIDE = -1;
 
 /**
  * Shadows thrown by the firelight, only while the player is inside the house
@@ -26,22 +26,25 @@ const NOT_YET = -2;
  * walls, roof, door, shutters, hearth — and the player, every frame. Outside
  * it is drawn once, empty, and left: no shadow anywhere, and no drawing.
  *
- * **The light's `shadowEnabled` is never switched.** Switching it changes
- * the shader of every material the light reaches, and the browser compiled
- * the new pipelines one at a time, 86 to 270 ms each: walking through a door
- * froze the game for two to three seconds. Left on, they are all compiled
- * while the game loads.
+ * **The light's `shadowEnabled` is never switched, and the map's `renderList`
+ * never changes.** Either one changes the shader of every material the light
+ * reaches, and the browser builds the new ones one at a time, 86 to 270 ms
+ * each. The list does it because Babylon takes the shadow out of the shader
+ * when the list is empty: emptied outside, it gave the ground and the stones
+ * two shaders each, and the first house stopped the picture for a second.
+ * What is drawn goes through `getCustomRenderList` instead.
  */
 export class FireShadows {
   private readonly shadows: ShadowGenerator;
   private readonly map: RenderTargetTexture;
-  /** The house whose map is drawn, -1 for the empty map outside. */
-  private drawn = NOT_YET;
+  private drawn = OUTSIDE;
+  /** What the map draws now: one house's casters, or nothing. */
+  private casting: AbstractMesh[] = [];
 
   /** `casters` holds each house's list, in the same order as the houses. */
   constructor(
     private readonly light: PointLight,
-    private readonly casters: readonly (readonly AbstractMesh[])[],
+    private readonly casters: readonly AbstractMesh[][],
   ) {
     light.shadowMinZ = NEAREST;
     light.shadowMaxZ = FURTHEST;
@@ -55,12 +58,9 @@ export class FireShadows {
     const map = this.shadows.getShadowMap();
     if (!map) throw new Error("The firelight's shadow generator made no map");
     this.map = map;
-    // Drawn once while the game loads, with the first house in it, so the
-    // pipelines that draw walls, roof, door, shutters, hearth and player into
-    // the map are compiled then too. No step runs until the player clicks, and
-    // the light is out of sight until the first one.
-    this.map.renderList = [...(casters[0] ?? [])];
-    this.map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+    map.renderList = [...new Set(casters.flat())];
+    map.getCustomRenderList = () => this.casting;
+    map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
   }
 
   /** Whether the map is redrawn this frame: only inside a house. */
@@ -70,13 +70,25 @@ export class FireShadows {
 
   /** `house` is the one the player stands in, or -1 outside every house. */
   update(house: number): void {
-    const inside = house >= 0 && this.light.intensity > 0 ? house : -1;
-    if (inside === this.drawn) return;
-    this.drawn = inside;
-    this.map.renderList = inside >= 0 ? [...(this.casters[inside] ?? [])] : [];
-    this.map.refreshRate = inside >= 0 ? EVERY_FRAME : RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
-    // Outside, one last draw of the empty list clears the house's shadows away.
-    this.map.resetRefreshCounter();
+    this.draw(house >= 0 && this.light.intensity > 0 ? house : OUTSIDE);
+  }
+
+  /**
+   * For the loading frames, wherever the player stands: draws the first house,
+   * so that the pipelines for walls, roof, door, shutters, hearth and player
+   * are built then and not at the first door. The next `update` ends it.
+   */
+  drawForLoading(): void {
+    this.draw(0);
+  }
+
+  private draw(house: number): void {
+    if (house === this.drawn) return;
+    this.drawn = house;
+    this.casting = this.casters[house] ?? [];
+    // Outside, this draws the empty list once, which clears the house's shadows away.
+    this.map.refreshRate =
+      house === OUTSIDE ? RenderTargetTexture.REFRESHRATE_RENDER_ONCE : EVERY_FRAME;
   }
 
   dispose(): void {

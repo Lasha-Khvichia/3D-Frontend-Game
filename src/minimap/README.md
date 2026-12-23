@@ -8,7 +8,10 @@ its picture, and the compass drawn over it. First person only.
 **Each simulation step** (`MiniMap.update`, from `stepWorld`).
 
 1. The slide between the two poses moves on (`advanceBlend`): over the
-   shoulder by default, straight overhead while `T` is held.
+   shoulder by default, straight overhead while `T` is held. Flying over 15 m it
+   goes overhead by itself, and comes back under 10 m: over the shoulder it showed
+   ground 370 m ahead, or only fog. Overhead it hangs over the ground, not over the
+   flier, so a storm's mist does not hide the ground.
 2. The camera is placed behind the player on their heading, pitched to look
    at them (`miniMapPoses.ts`). Its yaw is the player's yaw, so the map is
    always player-up.
@@ -23,6 +26,10 @@ its picture, and the compass drawn over it. First person only.
    `ViewBoxFilter.meshesInView` returns.
 3. After the scene draws: the last picture is laid into the corner in one
    draw.
+
+**While the game loads**, every frame draws the whole world into the picture
+(`drawEverything`). WebGPU builds each material's shaders again for this small target,
+and a house or a tree new to the map used to stop the game for that.
 
 **Window resized**: the target is remade at the corner's size in real pixels
 (`miniMapCorner`).

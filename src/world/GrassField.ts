@@ -85,7 +85,9 @@ export class GrassField {
     private readonly grass: GrassLayout,
     private readonly soil: GrassSoil,
   ) {
-    this.mesh = createGrassBlade(scene);
+    // Short of the edge by one slide, so the square's own edge is never seen.
+    const slide = grass.recentreStepCells * grass.cellSize;
+    this.mesh = createGrassBlade(scene, grass.reach - slide);
     this.slots = new GrassSlots(grass.patchCells, grass.recentreStepCells);
     this.matrices = new Float32Array(grass.bladeCount * FLOATS_PER_MATRIX);
     this.lean = new Float32Array(grass.bladeCount);

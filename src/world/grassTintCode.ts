@@ -11,6 +11,12 @@
  *   some, warmer and drier in others, so a field is not one flat green.
  *
  * Multiplied into the blade's colour, after the season has set it.
+ *
+ * The far edge of a patch is thinned out here too. From the ground a patch's
+ * square edge is hidden by the grass in front of it; from the air it is a dark
+ * square that follows the player about. So blades go one at a time, each at its
+ * own hashed distance from the player, and height counts as distance: rising
+ * takes the dense patch away first and the sparse one after it.
  */
 const TINT = {
   own: [0.72, 0.5],
@@ -19,6 +25,8 @@ const TINT = {
   dryStrength: 0.85,
   lush: [0.86, 1, 1.06],
   parched: [1.16, 1.06, 0.76],
+  /** Share of a patch's reach at which its blades start to thin out. */
+  thinsFrom: 0.7,
 } as const;
 
 const f = (value: number): string => value.toFixed(3);
@@ -40,7 +48,9 @@ float bladeDry = step(${f(TINT.dryShare)}, bladeHash(bladeRoot * 5.3 + 17.0));
 float bladePatch = sin(bladeRoot.x * 0.093 + sin(bladeRoot.y * 0.061) * 2.3) * sin(bladeRoot.y * 0.081 + sin(bladeRoot.x * 0.057) * 2.1);
 vBladeTint = vec3(${f(TINT.own[0])} + ${f(TINT.own[1])} * bladeOwn);
 vBladeTint *= mix(vec3(1.0), vec3(${v3(TINT.dry)}), bladeDry * ${f(TINT.dryStrength)});
-vBladeTint *= mix(vec3(${v3(TINT.lush)}), vec3(${v3(TINT.parched)}), bladePatch * 0.5 + 0.5);`,
+vBladeTint *= mix(vec3(${v3(TINT.lush)}), vec3(${v3(TINT.parched)}), bladePatch * 0.5 + 0.5);
+float bladeFar = distance(finalWorld[3].xyz, bladeEye.xyz) / bladeEye.w;
+if (bladeHash(bladeRoot * 7.9 + 41.0) < smoothstep(${f(TINT.thinsFrom)}, 1.0, bladeFar)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`,
   },
   fragment: {
     CUSTOM_FRAGMENT_DEFINITIONS: `varying vec3 vBladeTint;`,
@@ -66,7 +76,9 @@ let bladePatch = sin(bladeRoot.x * 0.093 + sin(bladeRoot.y * 0.061) * 2.3) * sin
 var bladeTint = vec3f(${f(TINT.own[0])} + ${f(TINT.own[1])} * bladeOwn);
 bladeTint *= mix(vec3f(1.0), vec3f(${v3(TINT.dry)}), vec3f(bladeDry * ${f(TINT.dryStrength)}));
 bladeTint *= mix(vec3f(${v3(TINT.lush)}), vec3f(${v3(TINT.parched)}), vec3f(bladePatch * 0.5 + 0.5));
-vertexOutputs.vBladeTint = bladeTint;`,
+vertexOutputs.vBladeTint = bladeTint;
+let bladeFar = distance(finalWorld[3].xyz, uniforms.bladeEye.xyz) / uniforms.bladeEye.w;
+if (bladeHash(bladeRoot * 7.9 + 41.0) < smoothstep(${f(TINT.thinsFrom)}, 1.0, bladeFar)) { vertexOutputs.position = vec4f(0.0, 0.0, 2.0, 1.0); }`,
   },
   fragment: {
     CUSTOM_FRAGMENT_DEFINITIONS: `varying vBladeTint: vec3f;`,

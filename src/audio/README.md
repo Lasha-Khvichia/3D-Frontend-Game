@@ -1,7 +1,7 @@
 # src/audio
 
 Every sound in the game: rain, wind, leaves, the sea, thunder, birds, crickets,
-house creaks, fire, footsteps, water, doors, tools, boars and the menu's click,
+house creaks, fire, footsteps, water, doors, tools, boars, the broom and the menu's click,
 and all of them as heard from under water. Each plays its recording if there is a file
 for it (`recorded/README.md`, which lists them all). If not, it is made in code
 with Web Audio, from noise or tones shaped by filters.
@@ -18,8 +18,8 @@ weather, the clock, the trees, the hearths and the player's place.
 2. Otherwise the master gain moves to the volume setting.
 3. `UnderwaterHearing` is told whether the player's eyes are under water.
 4. `AmbientSounds` updates rain, wind, leaves, the sea, birds, crickets, creaks,
-   the nearest fire and deep snow being pushed through, each into its group's
-   channel.
+   the nearest fire, deep snow being pushed through and the air rushing past a
+   flier (`RushSound`), each into its group's channel.
 
 **Events.** A lightning strike plays thunder when its sound would arrive, and
 the weather bus dips to half under it. Footsteps come from `StrideTracker` in
@@ -32,7 +32,7 @@ water and swimming strokes come from `PlayerInWater`, also in the step
 1. A door, a fire, a boar, the hoe or falling snow tells its listener, wired in
    `src/game/hearDeeds.ts`. The sword, the shovel, the farm work, eating and
    going to bed call `SoundScape.deed` where they happen (`fight`, `shovelSnow`,
-   `workTheField`, `fillBucket`, `eatHeld`, `goToBed`).
+   `workTheField`, `fillBucket`, `eatHeld`, `goToBed`, `rideBroom`).
 2. `SoundScape.deed(what, strength, place)` works out how far off it is and on
    which side. With no place it is in the player's own hands.
 3. `DeedSound` plays its recording, or makes it from its line in
@@ -61,7 +61,7 @@ its channel escapes its slider.
 
 | Group     | Slider          | What is in it                                          |
 | --------- | --------------- | ------------------------------------------------------ |
-| weather   | Weather         | rain, hail, wind, leaves, thunder                      |
+| weather   | Weather         | rain, hail, wind, leaves, thunder, the air in flight   |
 | footsteps | Footsteps       | steps, jumps, landings, pushing through deep snow      |
 | water     | Sea and water   | beach waves, splashes, strokes, the murmur under water |
 | animals   | Animals         | birds, crickets, boars                                 |
@@ -96,32 +96,34 @@ A new sound connects to its group's channel, which leads to `fromAbove` or
 The mix is set by measured loudness (LUFS), never by gain or peak: a steady
 hiss is far louder than a click of the same peak. At full volume:
 
-| Sound                      | LUFS          |
-| -------------------------- | ------------- |
-| Walking step               | about −35     |
-| Swimming stroke            | about −37     |
-| Splash, small to large     | −32 to −23    |
-| Birds, crickets            | −36, −32      |
-| Drizzle, rain, downpour    | −37, −29, −25 |
-| Hail                       | −21           |
-| Sea, calm to a storm       | −32 to −21    |
-| Deep snow pushed aside     | −37 to −31    |
-| Door, its slam, shutter    | −33, −29, −33 |
-| Bar, bolt                  | −31, −35      |
-| Fire put out, fire lit     | −32, −33      |
-| Sword's swing, a cut       | −34, −29      |
-| Hoe                        | −31           |
-| Shovel: scoop, throw, heap | −33, −38, −32 |
-| Sow, reap, pull            | −38, −32, −33 |
-| Pour, fill the bucket      | −34, −32      |
-| Eat, go to bed             | −36, −38      |
-| Boar: grunt, squeal        | −28, −24      |
-| Menu click                 | −38           |
-| Thunder at its loudest     | −14           |
-| Gale                       | −20           |
-| Fire, right beside it      | −32           |
-| Downpour under a roof      | −37           |
-| Murmur under water         | −35           |
+| Sound                       | LUFS          |
+| --------------------------- | ------------- |
+| Walking step                | about −35     |
+| Swimming stroke             | about −37     |
+| Splash, small to large      | −32 to −23    |
+| Birds, crickets             | −36, −32      |
+| Drizzle, rain, downpour     | −37, −29, −25 |
+| Hail                        | −21           |
+| Sea, calm to a storm        | −32 to −21    |
+| Deep snow pushed aside      | −37 to −31    |
+| Door, its slam, shutter     | −33, −29, −33 |
+| Bar, bolt                   | −31, −35      |
+| Fire put out, fire lit      | −32, −33      |
+| Sword's swing, a cut        | −34, −29      |
+| Hoe                         | −31           |
+| Shovel: scoop, throw, heap  | −33, −38, −32 |
+| Sow, reap, pull             | −38, −32, −33 |
+| Pour, fill the bucket       | −34, −32      |
+| Eat, go to bed              | −36, −38      |
+| Boar: grunt, squeal         | −28, −24      |
+| Menu click                  | −38           |
+| Air in flight, 13 to 26 m/s | −34 to −23    |
+| Take off, a hard knock      | −33, −27      |
+| Thunder at its loudest      | −14           |
+| Gale                        | −20           |
+| Fire, right beside it       | −32           |
+| Downpour under a roof       | −37           |
+| Murmur under water          | −35           |
 
 The farm work, eating and the bed have made sounds only, on average within 1 dB
 of these numbers. Before that they were up to 10 dB too loud: `made` in

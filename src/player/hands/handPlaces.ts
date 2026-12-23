@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Inventory } from "../../items/Inventory";
+import type { Stack } from "../../items/slots";
 
 /**
  * Where a thing rests in front of the camera, how it is turned, and how big it
@@ -51,14 +52,16 @@ const sway = new Vector3();
  * right hand, a lantern is carried in the left, and nothing looked in both
  * places.
  */
-export function restPlaces(inventory: Inventory): {
+export function restPlaces(
+  main: Stack,
+  { offHand, belt }: Pick<Inventory, "offHand" | "belt">,
+): {
   hoe: HandPlace | null;
   lantern: HandPlace | null;
   onBelt: boolean;
 } {
-  const main = inventory.mainHand;
-  const inHand = inventory.offHand?.id === "lantern" || main?.id === "lantern";
-  const onBelt = inventory.belt?.id === "lantern";
+  const inHand = offHand?.id === "lantern" || main?.id === "lantern";
+  const onBelt = belt?.id === "lantern";
   return {
     hoe: main?.id === "hoe" ? HOE_HAND : null,
     lantern: inHand ? LANTERN_HAND : onBelt ? LANTERN_BELT : null,

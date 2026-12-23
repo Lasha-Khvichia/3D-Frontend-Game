@@ -15,6 +15,15 @@ menu and read only by the game.
    with detail levels is added to that list in `src/game/bindSettings.ts`.
 4. Nothing in the game writes back.
 
+**What the player's settings do on the broom.** The binder gives them all to
+`PlayerController`, which also flies.
+
+- **Field of view** goes through `setFieldOfView`, never to the camera itself:
+  speed widens the view, and the controller has to know what to come back to.
+- **Travel speed** multiplies the flight too, but never past 40 m/s.
+- **Head bob** also scales how much the view leans into a turn and widens. At 0
+  the view stays level and does not widen.
+
 **Presets.** Low, Medium and High each write a fixed set of graphics values
 (`QUALITY_PRESETS` in `gameSettings.ts`). Changing one of those values by hand
 makes the preset "custom".

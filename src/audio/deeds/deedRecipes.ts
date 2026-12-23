@@ -23,6 +23,8 @@ export type Deed =
   | "pull"
   | "eat"
   | "sleep"
+  | "mount"
+  | "thump"
   | "grunt"
   | "squeal"
   | "click";
@@ -277,6 +279,31 @@ export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
       hit("bandpass", 700, 0.6, 0.42, 0.12, 0.34, 0.5, 420),
       hit("lowpass", 240, 0.8, 0.3, 0.03, 0.2, 0.7),
     ],
+  },
+  mount: {
+    loud: -33,
+    made: 0.33,
+    recorded: 0.17,
+    reach: 14,
+    hits: [
+      // Air gathered under the twigs, then let go upwards.
+      hit("bandpass", 380, 0.8, 0, 0.22, 0.3, 1, 1300),
+      hit("bandpass", 1500, 0.7, 0.16, 0.12, 0.34, 0.35, 2800),
+    ],
+    grains: { count: 26, over: 0.45, hit: hit("bandpass", 3100, 2.2, 0.05, 0.001, 0.018, 0.35) },
+  },
+  thump: {
+    loud: -27,
+    made: 0.65,
+    recorded: 0.5,
+    reach: 24,
+    hits: [
+      // A body against something hard, and the broom's twigs rattling after it.
+      hit("lowpass", 330, 0.9, 0, 0.003, 0.2, 1),
+      hit("bandpass", 760, 0.9, 0.004, 0.002, 0.07, 0.5),
+    ],
+    tones: [{ delay: 0, from: 105, to: 46, decay: 0.16, gain: 0.8 }],
+    grains: { count: 14, over: 0.3, hit: hit("bandpass", 2300, 2, 0.03, 0.001, 0.02, 0.4) },
   },
   grunt: {
     loud: -28,

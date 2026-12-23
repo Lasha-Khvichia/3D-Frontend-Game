@@ -1,6 +1,7 @@
-import type { Camera } from "@babylonjs/core/Cameras/camera";
+import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import type { BroomLean } from "../player/flight/BroomLean";
 import { HeldItems } from "../player/hands/HeldItems";
 import type { ShovelMoment, ShovelWork } from "../player/hands/ShovelWork";
 import { slotAsked, type ItemKeys } from "../player/itemKeys";
@@ -28,7 +29,7 @@ export class Carrying {
   /** Whether the left button was pressed in this step. */
   clicked = false;
 
-  constructor(scene: Scene, camera: Camera, godRays: SunGodRays) {
+  constructor(scene: Scene, camera: TargetCamera, godRays: SunGodRays) {
     this.held = new HeldItems(scene, camera, godRays);
     this.stop = subscribeToCommands((command) => {
       if (command.type === "choose-slot") this.inventory.choose(command.slot);
@@ -47,6 +48,11 @@ export class Carrying {
   /** What the main hand holds, by name, or undefined. */
   get inHand(): string | undefined {
     return this.inventory.mainHand?.id;
+  }
+
+  /** Whether there is one of these anywhere on the player. */
+  has(id: string): boolean {
+    return this.inventory.countOf(id) > 0;
   }
 
   /** Puts a harvest away. False, and nothing changes, if the bag has no room for all of it. */
@@ -109,8 +115,8 @@ export class Carrying {
     return this.held.flame;
   }
 
-  /** True on the one step a swung sword bites. */
-  update(seconds: number, keys: ItemKeys, walkShare: number): boolean {
+  /** True on the one step a swung sword bites. On the broom both hands are on it. */
+  update(seconds: number, keys: ItemKeys, walkShare: number, flying: boolean): boolean {
     const next = slotAsked(this.inventory.chosenSlot, keys);
     if (next !== this.inventory.chosenSlot) {
       this.inventory.choose(next);
@@ -118,12 +124,12 @@ export class Carrying {
     }
     if (keys.lantern && toggleLantern(this.inventory)) this.publish();
     this.clicked = keys.attack;
-    return this.held.update(seconds, this.inventory, walkShare, keys.attack);
+    return this.held.update(seconds, this.inventory, walkShare, keys.attack, flying);
   }
 
-  /** Once per drawn frame: what hangs from the waist stays level as you look about. */
-  present(): void {
-    this.held.present();
+  /** Once per drawn frame: the waist stays level as you look about, and the broom lies as it flies. */
+  present(progress: number, lean: BroomLean): void {
+    this.held.present(progress, lean);
   }
 
   /** Every slot, which one is chosen, and what the kit has given so far, for the save. */

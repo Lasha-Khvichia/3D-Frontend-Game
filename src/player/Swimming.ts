@@ -82,6 +82,11 @@ export class Swimming {
     return this.swimming;
   }
 
+  /** Out of the water another way than swimming: on the broom. */
+  leave(): void {
+    this.swimming = false;
+  }
+
   /** One step of swimming. Every move goes through the collision solver, as walking does. */
   stroke(seconds: number, ground: Ground, bean: AbstractMesh, look: Look, keys: SwimKeys): void {
     if (!keys.isDiving) this.diveReady = true;

@@ -16,13 +16,22 @@ import { settleOnGround, slideDownhill } from "./terrainFooting";
 import type { Ground } from "../world/terrain/Ground";
 import { HeadBob } from "./HeadBob";
 import { SmoothedEye } from "./SmoothedEye";
-import { feetPlacedAt, Swimming } from "./Swimming";
+import { feetPlacedAt, Swimming, type Look } from "./Swimming";
+import { BroomFlight } from "./flight/BroomFlight";
+import type { Knocks } from "./knockHarm";
 import { WITHOUT_OWN_BODY } from "./ownBodyLayer";
 
 const WALK_SPEED = 4.5;
 /** Holding Shift. About 1.8x walking, roughly a real sprint. */
 const RUN_SPEED = 8;
 const GRAVITY = -22;
+/** Metres a second a fall gets to and no more: the air holds a body up by then. */
+const FASTEST_FALL = 45;
+/** How much wider the view gets at full rush, on the broom. */
+const RUSH_WIDENS = 0.14;
+/** Seconds the broom will not fly after lightning: a fall of about 20 m. */
+const DEAD_AFTER_LIGHTNING = 1.2;
+const UNTOUCHED: Readonly<Knocks> = { fall: 0, crash: 0, bolt: false };
 /** Radians of turn per pixel of mouse movement. */
 const LOOK_SENSITIVITY = 0.0022;
 /** Furthest the view tilts up or down. The fly camera keeps the same. */
@@ -89,8 +98,15 @@ export class PlayerController {
   private readonly flatMove = { x: 0, z: 0 };
   /** Takes over from the legs in water too deep to wade. */
   private readonly swim = new Swimming();
-  /** The speed carried into the water, all three ways. */
+  /** Takes over from the legs on the broom. */
+  readonly flight = new BroomFlight();
+  /** The speed carried into the water or onto the broom, all three ways. */
   private readonly carried = new Vector3();
+  /** The hardest the body met anything since last asked. */
+  private readonly knocks: Knocks = { fall: 0, crash: 0, bolt: false };
+  private fieldOfView = 0.8;
+  private widened = 0;
+  private motion = 1;
   private readonly look = { yaw: 0, pitch: 0, speedScale: 1 };
   /** This frame's mouse turn, in radians. */
   private readonly turn = { x: 0, y: 0 };
@@ -136,6 +152,8 @@ export class PlayerController {
   /** Puts the player somewhere else entirely, standing still and facing `yaw`. */
   teleportTo(x: number, z: number, yaw: number): void {
     this.climb = null;
+    this.flight.end();
+    Object.assign(this.knocks, UNTOUCHED);
     this.velocity.set(0, 0, 0);
     this.verticalSpeed = 0;
     this.yaw = yaw;
@@ -152,8 +170,16 @@ export class PlayerController {
     this.invertLook = invert;
   }
 
+  /** How much the view moves of itself: the bob of walking, and the lean and rush of flying. */
   setHeadBobStrength(strength: number): void {
+    this.motion = strength;
     this.headBob.setStrength(strength);
+  }
+
+  /** The view's height in radians, before speed widens it. */
+  setFieldOfView(radians: number): void {
+    this.fieldOfView = radians;
+    this.camera.fov = radians;
   }
 
   /**
@@ -166,6 +192,7 @@ export class PlayerController {
    */
   knockBack(awayX: number, awayZ: number, speed: number, lift: number): void {
     const length = Math.hypot(awayX, awayZ) || 1;
+    this.flight.end();
     this.velocity.x = (awayX / length) * speed;
     this.velocity.z = (awayZ / length) * speed;
     this.verticalSpeed = lift;
@@ -184,6 +211,38 @@ export class PlayerController {
     return this.swim.isSwimming;
   }
 
+  get isFlying(): boolean {
+    return this.flight.isFlying;
+  }
+
+  /** Metres a second of air past the ears, flying or falling. */
+  get airSpeed(): number {
+    if (this.isFlying) return this.flight.velocity.length();
+    if (this.grounded || this.climb || this.isSwimming) return 0;
+    return Math.max(0, -this.verticalSpeed);
+  }
+
+  /** Onto the broom, from the ground or out of a fall; or off it, wherever that is. */
+  toggleBroom(): void {
+    if (this.isFlying) return this.flight.end();
+    if (this.climb) return;
+    this.carried.set(this.velocity.x, this.verticalSpeed, this.velocity.z);
+    this.flight.begin(this.carried, this.readLook(), this.input);
+    if (this.isFlying) this.swim.leave();
+  }
+
+  /** Lightning: the broom drops out of the air, and will not fly for a while. */
+  strikeDown(): void {
+    this.flight.kill(DEAD_AFTER_LIGHTNING);
+    this.knocks.bolt = true;
+  }
+
+  /** The hardest knocks since the last call, written into `out`. */
+  takeKnocks(out: Knocks): void {
+    Object.assign(out, this.knocks);
+    Object.assign(this.knocks, UNTOUCHED);
+  }
+
   /**
    * Once per drawn frame, after the steps: turns the view by the mouse and
    * places the camera `progress` of the way between the last two steps.
@@ -195,6 +254,7 @@ export class PlayerController {
   present(progress: number): void {
     this.applyLook();
     this.eye.place(this.camera, progress, this.yaw, this.pitch);
+    this.camera.fov = this.fieldOfView * (1 + RUSH_WIDENS * this.widened);
   }
 
   update(fixedDeltaSeconds: number): void {
@@ -203,6 +263,15 @@ export class PlayerController {
       this.syncCamera();
       return;
     }
+
+    const rush = this.flight.rush * this.motion;
+    this.widened += (rush - this.widened) * (1 - Math.exp(-2 * fixedDeltaSeconds));
+    if (this.isFlying) {
+      this.applyFlight(fixedDeltaSeconds);
+      this.syncCamera();
+      return;
+    }
+    this.flight.rest(fixedDeltaSeconds);
 
     this.carried.set(this.velocity.x, this.verticalSpeed, this.velocity.z);
     if (this.swim.takeOver(this.ground, this.bean, this.carried, this.input)) {
@@ -239,10 +308,7 @@ export class PlayerController {
    * floating off a ledge, carries on from it.
    */
   private applyStroke(seconds: number): void {
-    this.look.yaw = this.yaw;
-    this.look.pitch = this.pitch;
-    this.look.speedScale = this.moveSpeedScale;
-    this.swim.stroke(seconds, this.ground, this.bean, this.look, this.input);
+    this.swim.stroke(seconds, this.ground, this.bean, this.readLook(), this.input);
     const { velocity } = this.swim;
     this.velocity.set(velocity.x, 0, velocity.z);
     this.verticalSpeed = velocity.y;
@@ -250,6 +316,31 @@ export class PlayerController {
     this.groundedTimer = 0;
     this.grounded = false;
     this.headBob.advance(seconds, 0, false);
+  }
+
+  /**
+   * On the broom. Its speed is handed back to the legs each step, so stepping
+   * off, being knocked off, or dropping into water carries on from it.
+   */
+  private applyFlight(seconds: number): void {
+    const { flight } = this;
+    const end = flight.fly(seconds, this.ground, this.bean, this.readLook(), this.input);
+    this.knocks.crash = Math.max(this.knocks.crash, flight.hit);
+    this.velocity.set(flight.velocity.x, 0, flight.velocity.z);
+    this.verticalSpeed = flight.velocity.y;
+    if (end !== "aloft") flight.end();
+    // Space rises here. Stepping off with it down must not jump.
+    this.jumpBufferTimer = 0;
+    this.groundedTimer = 0;
+    this.grounded = false;
+    this.headBob.advance(seconds, 0, false);
+  }
+
+  private readLook(): Look {
+    this.look.yaw = this.yaw;
+    this.look.pitch = this.pitch;
+    this.look.speedScale = this.moveSpeedScale;
+    return this.look;
   }
 
   /**
@@ -333,7 +424,8 @@ export class PlayerController {
       steerInAir(this.velocity, moveX, moveZ, seconds);
     }
 
-    this.verticalSpeed += GRAVITY * seconds;
+    this.verticalSpeed = Math.max(-FASTEST_FALL, this.verticalSpeed + GRAVITY * seconds);
+    const falling = -this.verticalSpeed;
 
     this.flatMove.x = this.velocity.x * seconds;
     this.flatMove.z = this.velocity.z * seconds;
@@ -382,6 +474,7 @@ export class PlayerController {
       floorStoppedTheFall = true;
       this.verticalSpeed = 0;
     }
+    if (floorStoppedTheFall) this.knocks.fall = Math.max(this.knocks.fall, falling);
     if (underfoot === "steep") slideDownhill(this.ground, this.bean, this.velocity, seconds);
 
     // Something stopping the fall is not the same as somewhere to stand. A
@@ -424,7 +517,8 @@ export class PlayerController {
     const bob = this.headBob;
     this.eyeCentre.copyFrom(this.bean.position);
     this.eyeCentre.y += EYE_OFFSET + bob.verticalOffset;
-    this.eye.record(this.eyeCentre, bob.lateralOffset, bob.roll);
+    const roll = bob.roll + this.flight.lean.roll * this.motion;
+    this.eye.record(this.eyeCentre, bob.lateralOffset, roll);
     this.eye.place(this.camera, 1, this.yaw, this.pitch);
   }
 }

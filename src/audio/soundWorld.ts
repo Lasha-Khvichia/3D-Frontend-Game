@@ -20,6 +20,8 @@ export type SoundWorld = {
   sea(): HeardSea;
   /** Metres of deep snow the player is pushing through: 0 standing still. */
   ploughing(): number;
+  /** Metres a second of air past the ears: on the broom, or falling. */
+  airSpeed(): number;
   /** Under a roof: rain on the tiles, and everything outside muffled. */
   indoors(): boolean;
   /** Within a house's walls, where its timbers are heard. */

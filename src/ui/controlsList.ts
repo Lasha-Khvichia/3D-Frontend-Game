@@ -22,6 +22,10 @@ export const CONTROLS: readonly { readonly keys: string; readonly does: string }
     keys: "E",
     does: "Work what is in front of you: shutters, a hearth fire, your bed. In the field, with the right thing in hand: break the ground, sow, water, reap. Fill the bucket at a river or a barrel",
   },
+  {
+    keys: "B",
+    does: "Take off on your broom, and get off it. W flies where you look, Space up, Shift down, A and D sideways, S brakes. Press it in a fall to catch yourself",
+  },
   { keys: "F", does: "Bar a door from inside, bolt a window" },
   {
     keys: "C",

@@ -4,13 +4,13 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { ShadowQuality } from "../settings/gameSettings";
 import { CelestialBodies, type BodyShares } from "./CelestialBodies";
 import type { CelestialGlow } from "./CelestialGlow";
-import { SkyLights } from "./SkyLights";
+import { SkyLight } from "./SkyLight";
 import { SkyPlaces } from "./SkyPlaces";
 import type { TimeOfDayLighting } from "./timeOfDayPalette";
 
 /**
- * The sun and the moon: where they stand (`SkyPlaces`), their lights and
- * shadows (`SkyLights`), and their discs (`CelestialBodies`).
+ * The sun and the moon: where they stand (`SkyPlaces`), the light they share
+ * and its shadows (`SkyLight`), and their discs (`CelestialBodies`).
  *
  * Both orbit continuously and are never hidden. Below the horizon they keep
  * travelling under the platform, so the cycle reads as one unbroken orbit.
@@ -19,14 +19,14 @@ import type { TimeOfDayLighting } from "./timeOfDayPalette";
  * it slips later every night and drifts through the whole cycle in 29.5 days.
  */
 export class SunAndMoon extends SkyPlaces {
-  private readonly lights: SkyLights;
+  private readonly light: SkyLight;
   private readonly bodies: CelestialBodies;
   /** Where the player is. The sky is drawn around them, not around the origin. */
   private focus: Vector3 | null = null;
 
   constructor(scene: Scene) {
     super();
-    this.lights = new SkyLights(scene);
+    this.light = new SkyLight(scene);
     this.bodies = new CelestialBodies(scene);
   }
 
@@ -51,32 +51,36 @@ export class SunAndMoon extends SkyPlaces {
   }
 
   setShadowQuality(quality: ShadowQuality): void {
-    this.lights.shadows.setQuality(quality);
+    this.light.shadows.setQuality(quality);
   }
 
   /**
-   * Keeps the shadows, and the sky itself, centred on this point. Real bodies
+   * Keeps the sky centred on this point, held and never copied. Real bodies
    * are far enough away that walking changes nothing, so the sky is carried
    * along: hung from the origin, a kilometre's walk swung the sun across it.
    */
-  setShadowFocus(point: Vector3): void {
+  setCentre(point: Vector3): void {
     this.focus = point;
-    this.lights.shadows.setFocus(point);
+  }
+
+  /** Keeps the shadows round this point, held and never copied. */
+  setShadowFocus(point: Vector3): void {
+    this.light.shadows.setFocus(point);
   }
 
   /** Anything added here casts a shadow from the sun, and from the moon. */
   addShadowCaster(mesh: AbstractMesh): void {
-    this.lights.shadows.addCaster(mesh);
+    this.light.shadows.addCaster(mesh);
   }
 
   removeShadowCaster(mesh: AbstractMesh): void {
-    this.lights.shadows.removeCaster(mesh);
+    this.light.shadows.removeCaster(mesh);
   }
 
   /** Lights the world from where `place` put them, in this step's colours; `moonlight` is the share the weather leaves. */
   shine(lighting: TimeOfDayLighting, moonlight: number): void {
     const moon = this.moonUp * moonlight;
-    this.lights.shine(lighting, this.towardSun, this.towardMoon, this.sunUp, moon);
+    this.light.shine(lighting, this.towardSun, this.towardMoon, this.sunUp, moon);
     this.bodies.place(this.towardSun, this.towardMoon, this.focus);
   }
 }

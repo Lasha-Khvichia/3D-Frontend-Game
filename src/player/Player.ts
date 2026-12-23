@@ -13,6 +13,8 @@ export type Player = {
    * key cannot fire a step late.
    */
   takeOpeningKeys(): { readonly open: boolean; readonly lock: boolean };
+  /** The key for the broom, true once per press. */
+  takeBroomKey(): boolean;
   /** The number keys and the lantern key, each true once per press. */
   takeItemKeys(): ItemKeys;
   /** 1 while the player is asking to move, 0 while they stand still. */

@@ -20,6 +20,8 @@ const OVERHEAD_MAP_KEY = "KeyT";
 /** Opens shutters and breaks ground; bars a door from inside, bolts a window. */
 const OPEN_KEY = "KeyE";
 const LOCK_KEY = "KeyF";
+/** Onto the broom, and off it. */
+const BROOM_KEY = "KeyB";
 
 /**
  * Puts a player in the scene: the bean, its camera, the controls, and the key
@@ -69,6 +71,7 @@ export function attachPlayer(
       open: switcher.isFirstPerson && input.consumePress(OPEN_KEY),
       lock: switcher.isFirstPerson && input.consumePress(LOCK_KEY),
     }),
+    takeBroomKey: () => switcher.isFirstPerson && input.consumePress(BROOM_KEY),
     takeItemKeys: () =>
       switcher.isFirstPerson ? takeItemKeys(input, wheel, clicks) : NO_ITEM_KEYS,
     walkShare: () => (input.forward !== 0 || input.strafe !== 0 ? 1 : 0),

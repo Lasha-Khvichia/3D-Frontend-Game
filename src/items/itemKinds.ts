@@ -46,6 +46,14 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     mark: "SHV",
     tint: "#4a5a66",
   },
+  broom: {
+    id: "broom",
+    name: "Broom, to fly on",
+    maxStack: 1,
+    hand: "main",
+    mark: "BRM",
+    tint: "#5b3f66",
+  },
   lantern: {
     id: "lantern",
     name: "Lantern",

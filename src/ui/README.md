@@ -61,8 +61,8 @@ the Crescent region (the Wheatlands, the Saltmarsh, the Long Spit) and sea
 (the Sound). A new kind needs a rule there, or it is written plain.
 
 **The controls list** (`controlsList.ts`) is written by hand and shown in the
-menu. It names what each key does on land and in deep water. Add a key there
-when you add one to the game.
+menu. It names what each key does on land, in deep water and on the broom (`B`).
+Add a key there when you add one to the game.
 
 **The line at the bottom of the screen** (`InteractionPrompt.tsx`) says what a key
 would do just now, such as "E put out the fire". The game chooses the words
@@ -71,8 +71,13 @@ change. `E` has several jobs: the fire looked at, the bed, shutters, a bucket at
 water, then the field. In the field the line also says how far a crop has grown and
 whether it needs water.
 
+In the air the same line belongs to the broom (`broomWords` in
+`src/game/rideBroom.ts`), before anything `E` could do: its keys on the first flight,
+"B: catch yourself on the broom" in a fall, and warnings about lightning, a wind too
+strong to fly against, and the edge of the world.
+
 **The dark screen** (`BlackoutScreen.tsx`) follows the `blackout` stat: `dark`, and the
-`words` on it. It shows when a boar knocks the player down and when they sleep. The
+`words` on it. It shows when the player is knocked out (a boar, a fall, a crash, lightning) and when they sleep. The
 fade itself is in the stylesheet.
 
 ## Who reaches what

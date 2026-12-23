@@ -10,6 +10,12 @@ import type { SunAndMoon } from "../world/SunAndMoon";
 
 export { MINI_MAP_SIZE_CSS } from "./miniMapCorner";
 
+/** Metres of air under a flier at which the map goes overhead by itself, and at which it comes back. */
+const OVERHEAD_ABOVE = 15;
+const OVERHEAD_UNTIL = 10;
+/** Metres the camera may be under the player: its box reaches 100 m behind it, so it still draws them. */
+const LOWEST = -90;
+
 /**
  * A second camera that follows the player, its picture laid into the bottom
  * left corner 20 times a second (`MiniMapPicture`), with a small 2D canvas on
@@ -18,7 +24,9 @@ export { MINI_MAP_SIZE_CSS } from "./miniMapCorner";
  *
  * It has two poses. By default it sits over your shoulder looking at your back,
  * which reads as a 3D map. Holding the key slides it overhead into a flat map,
- * higher and wider. Releasing slides it back.
+ * higher and wider. Releasing slides it back. High in the air it goes overhead
+ * without the key: over the shoulder it would show the country far ahead, and
+ * from high enough nothing at all.
  *
  * Either way the camera's yaw is your yaw, so the map is always player-up.
  */
@@ -28,6 +36,7 @@ export class MiniMap {
   private readonly picture: MiniMapPicture;
   private readonly pose = createPose();
   private blend = 0;
+  private high = false;
   private readonly decor: MiniMapDecor = {
     playerYaw: 0,
     sunBearing: 0,
@@ -49,6 +58,11 @@ export class MiniMap {
     this.picture.setShown(shown);
   }
 
+  /** For the loading frames: see `MiniMapPicture.drawEverything`. */
+  drawEverything(on: boolean): void {
+    this.picture.drawEverything(on);
+  }
+
   dispose(): void {}
 
   /** 0 over the shoulder, 1 straight overhead. */
@@ -56,9 +70,17 @@ export class MiniMap {
     return this.blend;
   }
 
-  update(seconds: number, player: TransformNode, wantsOverhead: boolean, sky: SunAndMoon): void {
-    this.advanceBlend(seconds, wantsOverhead);
-    const pitch = this.placeCamera(player);
+  /** `aloft` is the metres of air under a player who is flying, 0 for one who is not. */
+  update(
+    seconds: number,
+    player: TransformNode,
+    wantsOverhead: boolean,
+    sky: SunAndMoon,
+    aloft: number,
+  ): void {
+    this.high = aloft > (this.high ? OVERHEAD_UNTIL : OVERHEAD_ABOVE);
+    this.advanceBlend(seconds, wantsOverhead || this.high);
+    const pitch = this.placeCamera(player, aloft);
     this.updateDecor(player.rotation.y, pitch, sky);
   }
 
@@ -74,15 +96,19 @@ export class MiniMap {
    * The camera sits behind the player along their heading. Setting its yaw to
    * theirs keeps it behind them and, once overhead, makes the map player-up:
    * a camera pitched straight down has its local up lying along its heading.
+   *
+   * Overhead it keeps its height over the ground, not over a flier. The picture
+   * is the same from any height, but the haze is not: from 200 m up a storm
+   * left the map black.
    */
-  private placeCamera(player: TransformNode): number {
+  private placeCamera(player: TransformNode, aloft: number): number {
     const pitch = blendPose(this.blend, this.pose);
     const yaw = player.rotation.y;
     const back = this.pose.distanceBack;
 
     this.camera.position.set(
       player.position.x - Math.sin(yaw) * back,
-      player.position.y + this.pose.height,
+      player.position.y + Math.max(LOWEST, this.pose.height - aloft * this.blend),
       player.position.z - Math.cos(yaw) * back,
     );
     this.camera.rotation.set(pitch, yaw, 0);

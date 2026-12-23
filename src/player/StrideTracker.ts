@@ -9,6 +9,7 @@ export type Walker = {
   readonly isGrounded: boolean;
   readonly isClimbing: boolean;
   readonly isSwimming: boolean;
+  readonly isFlying: boolean;
 };
 
 /** Metres per step at a standstill, and how much longer a step gets per metre a second. */
@@ -30,7 +31,7 @@ const JUMPING = 3;
  * Turns the player's movement into footsteps, a jump's push-off and a
  * landing, from where they are each step and whether they stand on anything.
  * Faster means longer strides as well as quicker ones; nothing is heard in the
- * air, while climbing or while swimming.
+ * air, while climbing, while swimming or on the broom.
  */
 export class StrideTracker {
   private x: number;
@@ -60,16 +61,16 @@ export class StrideTracker {
       this.walked = 0;
       return;
     }
-    const { isGrounded, isClimbing, isSwimming } = this.walker;
-    const handsOrStrokes = isClimbing || isSwimming;
+    const { isGrounded, isClimbing, isSwimming, isFlying } = this.walker;
+    const offTheLegs = isClimbing || isSwimming || isFlying;
     const rising = rose / seconds > JUMPING;
-    if (rising && !this.jumped && !handsOrStrokes) this.heard({ kind: "jump", strength: 0.5 });
+    if (rising && !this.jumped && !offTheLegs) this.heard({ kind: "jump", strength: 0.5 });
     this.jumped = rising || (this.jumped && !isGrounded);
-    if (!isGrounded || handsOrStrokes) {
+    if (!isGrounded || offTheLegs) {
       this.wasGrounded = false;
-      // A climb or a swim is not a fall: only the air after it lands, so
-      // wading out of a river is not heard as a jump off a roof.
-      this.airborne = handsOrStrokes ? 0 : this.airborne + seconds;
+      // A climb, a swim or a flight is not a fall: only the air after it lands,
+      // so wading out of a river is not heard as a jump off a roof.
+      this.airborne = offTheLegs ? 0 : this.airborne + seconds;
       return;
     }
     if (!this.wasGrounded) {

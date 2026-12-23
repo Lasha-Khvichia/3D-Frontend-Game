@@ -53,13 +53,16 @@ export async function openWhenReady(
  * each way, behind the loading screen, builds them instead.
  */
 async function drawEveryWay(world: World, scene: Scene): Promise<void> {
-  const { godRays, bed } = world;
+  const { godRays, bed, miniMap, fires, fireShadows } = world;
   const camera = world.player.controller.camera;
   const facing = camera.rotation.y;
   const shafts = godRays.isEnabled ? [true, false] : [false];
   const { compiled, drawn } = VIEW_SHARES;
   // Behind walls, so never in view here; drawn all the same, or the first look at it stutters.
   bed.mesh.alwaysSelectAsActiveMesh = true;
+  // The two other pictures drawn from the world, each with pipelines of its own.
+  miniMap.drawEverything(true);
+  fireShadows.drawForLoading();
   for (let quarter = 0; quarter < 4; quarter += 1) {
     camera.rotation.y = facing + (quarter * Math.PI) / 2;
     for (const on of shafts) {
@@ -69,6 +72,8 @@ async function drawEveryWay(world: World, scene: Scene): Promise<void> {
     showProgress(compiled + ((drawn - compiled) * (quarter + 1)) / 4);
   }
   bed.mesh.alwaysSelectAsActiveMesh = false;
+  miniMap.drawEverything(false);
+  fireShadows.update(fires.houseInside);
   camera.rotation.y = facing;
   godRays.update(world.dayNight.sunAndMoon.sunDirection);
 }

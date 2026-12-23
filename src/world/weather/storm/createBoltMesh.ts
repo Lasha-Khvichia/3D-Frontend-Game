@@ -43,6 +43,9 @@ export function createBoltMesh(scene: Scene, shape: number, material: Material):
     trunk.push([x, BOLT_HEIGHT * (1 - i / SEGMENTS)]);
     x += (random() - 0.5) * 2 * KINK;
   }
+  // The foot stands where the strike is: 200 m aside, one on a flier was not seen.
+  const footX = trunk[SEGMENTS]![0];
+  for (const point of trunk) point[0] -= footX;
   addRibbon(trunk, WIDTH);
   // A fork, thinner, leaving the trunk a third of the way down and dying out.
   const from = Math.floor(SEGMENTS / 3 + random() * 3);

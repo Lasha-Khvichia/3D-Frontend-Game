@@ -1,5 +1,6 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import { PLAYER_HEIGHT } from "../../player/createPlayerBean";
 import { createSeededRandom, seedFromText } from "../houses/seededRandom";
 import type { Ground } from "../terrain/Ground";
 import { Boar } from "./Boar";
@@ -16,8 +17,9 @@ const AWAKE_WITHIN = 220;
 const SWORD_REACH = 3.1;
 const SWORD_ARC = 0.95;
 const SWORD_DAMAGE = 25;
-/** Metres at which a charge connects. */
+/** Metres at which a charge connects, and how far over a boar's back it still does. */
 const GORE_REACH = 1.3;
+const GORE_HEIGHT = 1.4;
 /** Seconds a dead boar lies before it is gone. */
 export const LIES_FOR = 25;
 
@@ -103,7 +105,9 @@ export class Boars {
       const grunt = gruntOf(boar, before, away, seconds);
       if (grunt > 0) this.cry("grunt", grunt, boar);
       if (boar.alive) walkBoar(boar, this.ground, this.snowOver, seconds);
-      if (boar.mood === "charge" && Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH) {
+      const near = Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH;
+      const overhead = player.y - PLAYER_HEIGHT / 2 - boar.y > GORE_HEIGHT;
+      if (boar.mood === "charge" && near && !overhead) {
         this.gores.push({ fromX: boar.x, fromZ: boar.z });
         boar.setMood("recover", 1.1);
       }

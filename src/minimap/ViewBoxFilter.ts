@@ -20,6 +20,8 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 export class ViewBoxFilter {
   private readonly planes = [0, 1, 2, 3, 4, 5].map(() => new Plane(0, 0, 0, 0));
   private readonly inView: AbstractMesh[] = [];
+  /** Lets through what is outside the box too, for the loading frames. */
+  everywhere = false;
 
   constructor(private readonly camera: Camera) {}
 
@@ -45,7 +47,7 @@ export class ViewBoxFilter {
       mesh.isEnabled() &&
       mesh.isVisible &&
       (mesh.layerMask & this.camera.layerMask) !== 0 &&
-      mesh.isInFrustum(this.planes)
+      (this.everywhere || mesh.isInFrustum(this.planes))
     );
   }
 }

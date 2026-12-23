@@ -11,6 +11,7 @@ and never touches the render loop.
 | `W` `A` `S` `D` or arrows | Walk                                      |
 | Mouse                     | Turn the body, tilt the view              |
 | `C`                       | Fly the camera round the world, and back  |
+| `B`                       | Take off on your broom, and get off it    |
 | `M`                       | Open or close the world map               |
 | `E`                       | Work what is in front of you              |
 | Left click                | Use, throw or eat what is in your hand    |
@@ -725,6 +726,9 @@ cost: **a bolt can show in front of a mountain further off than 1,150 m.**
 **Thunder follows at 343 m a second** — a strike 1.7 km away is heard 5 s
 later — and is told to `SoundScape` the moment the flash starts.
 
+**It strikes a flier.** From 45 m up on the broom a strike may be moved to the rider
+(see "Flying on the broom").
+
 **Pausing mid-flash puts it out.** No step runs while paused, so nothing would
 end the flash; a check before each drawn frame does.
 
@@ -1142,18 +1146,18 @@ time in the stats panel is the number to watch.
 
 Three numbers decide how dark night is. All are named constants:
 
-| Constant         | File              | Meaning                          |
-| ---------------- | ----------------- | -------------------------------- |
-| `STARLIGHT`      | `ambientLight.ts` | Floor on a moonless night        |
-| `MOONLIT_SKY`    | `ambientLight.ts` | Extra sky glow from a high moon  |
-| `MOON_LIGHT_MAX` | `SkyLights.ts`    | The moon's own directional light |
+| Constant         | File              | Meaning                               |
+| ---------------- | ----------------- | ------------------------------------- |
+| `STARLIGHT`      | `ambientLight.ts` | Floor on a moonless night             |
+| `MOONLIT_SKY`    | `ambientLight.ts` | Extra sky glow from a high moon       |
+| `MOON_LIGHT_MAX` | `SkyLight.ts`     | The sky's light while the moon has it |
 
 **A closed sky takes the moon's light off the land** (`moonlightLeft` in
 `sky/skyThrough.ts`): both its directional light and its share of the sky's glow
 fall to 12% by 92% cover, and in fog. Before, a rainy night was as moonlit as a
 clear one. Broken cloud takes nothing here, because its shadows already dim the
-ground they fall on. It never reaches zero: at zero the moon's shadows would
-switch off, and every material would be rebuilt while playing.
+ground they fall on. It never reaches zero, so a little moonlight always gets
+through.
 
 The ground's `diffuseColor` matters as much as any of them. A near-black ground
 reads as unlit no matter how strong the light is.
@@ -1289,6 +1293,11 @@ one leaf material, so the whole wood turns in four writes a step
 spring lightens what is left, then the flowers go over both. Oak turns russet,
 birch gold, willow pale yellow. **A pine is green in every month**, and keeps
 every needle.
+
+**A material must have its own copy of a colour that is written to.** The leaf material
+was handed the kind's own summer colour (`diffuseColor = colour`), and the season is
+written into it every step. So the first step changed what "summer green" meant, and after one
+second of play every oak stood in autumn brown, in May. `clone()` it.
 
 **A bare tree costs nothing.** Leaves are scattered through the canopy buffer,
 so drawing fewer of them thins the whole canopy evenly, and drawing fewer is a
@@ -1922,7 +1931,9 @@ It stays until the first minutes of play need nothing more
 1. the world is built, naming each part as it goes (`loadingStages.ts`);
 2. the ground's textures, the barrels and the clouds have arrived;
 3. the loop starts, every material compiles, and the view is drawn four ways
-   round with the sun's shafts on and off;
+   round with the sun's shafts on and off. In the same frames the mini-map draws
+   the whole world and the fire's shadow map draws a house: both are small pictures
+   with shaders of their own, which the first house used to stop for;
 4. the graphics card has finished building its shaders (one pixel read back:
    a drawn frame does not wait for them).
 
@@ -2033,9 +2044,8 @@ full size after 10 changes in 5 minutes, and a fast one never changes.
 | Pass                | Draw calls | Runs                                          |
 | ------------------- | ---------- | --------------------------------------------- |
 | Main view           | about 390  | every frame                                   |
-| Sun shadow map      | 132        | while the sun is up                           |
-| Moon shadow map     | about 138  | while the moon is up and the sun is not       |
-| Far shadow cascades | about 500  | Far only, while the sun is up                 |
+| Sky shadow map      | about 135  | while the sun or the moon lights the land     |
+| Far shadow cascades | about 500  | Far only, in place of the one above           |
 | Fire shadow map     | about 114  | only inside the house whose fire is lit       |
 | Mountain shade      | none       | a worker, about every 2 s while the sun moves |
 | Halo (glow layer)   | about 150  | view only, sun or moon up and near the screen |
@@ -2125,6 +2135,8 @@ in the air over every trough.
 | Up to 1.1 m                   | you wade, down to 40% of walking speed     |
 | Over 1.2 m                    | you swim (see "Swimming" below)            |
 | 100 m short of the grid's end | you are put back on the beach, facing land |
+
+A flier is turned back by a wind before that (see "Flying on the broom").
 
 **Wade 25 m, then swim.** The shelf runs 25 m out from every beach, never
 deeper than 1.05 m. Over the next 50 m the seabed drops to 21.5 m under the
@@ -2449,11 +2461,14 @@ is a telegraph pole across the view. `handPlaces.ts` holds the cheat.
 They are also kept off the god rays' occlusion pass. A hoe a handspan from the
 lens would otherwise blot out the sun.
 
-**A carried lantern is not a fifth light.** The scene is at its budget of four,
+**A carried lantern is not a light of the scene.** A material takes four at most,
 so it goes into `lampField` like every lantern in the village — one more lamp
 the standard shader adds, moving with the player, hanging free with no wall to
 stop it, and never giving way when the nearest thirty-two are chosen. It burns
 with the same flicker and goes out at dawn with the rest.
+
+**The broom takes both hands.** In flight nothing else is held or used, and the lantern
+hangs from the broom's nose.
 
 **Seeds and food stack; tools do not.** A bucket of water is a stack too, one for each
 square it can still water. The starting kit is given once: what was given is in the
@@ -2867,9 +2882,10 @@ would blow past the four a standard material will consider at once, and the
 player can only ever be in one room, so nine of them would light nothing anybody
 could see.
 
-That takes the scene to **4 lights: ambient, sun, moon, firelight.** Exactly the
-limit. A fifth would silently stop one of them being used. Lanterns and lit
-windows are added by a shader instead (see Night lighting).
+That takes the scene to **3 lights: ambient, the sky's, firelight.** The sky's is the
+sun by day and the moon by night (see Shadows). A material takes four, so one place
+is free; a fifth light would silently stop one of the others being used. Lanterns and
+lit windows are added by a shader instead (see Night lighting).
 
 ### Standing in the fire
 
@@ -3050,6 +3066,15 @@ Two traps here:
 
 Blades receive shadows but never cast them. 9,000 blades in the shadow map
 would cost a second render of the whole field and blur the player's own shadow.
+
+### Seen from the air
+
+From the broom each patch was a square of darker green with sharp edges, following
+the flier over the land. Now blades drop out over the last 30% of a patch's reach,
+each by a hash of its own root, and the reach is measured from the eye in all three
+directions (`grassEye`, `grassTintCode.ts`). So a patch ends in a ragged round edge
+on foot, and is gone when the flier is further up than it reaches: about 20 m for
+the near one and 54 m for the far one. No blade is moved or sent again for it.
 
 ### Where grass meets things
 
@@ -3343,6 +3368,86 @@ a slope, and dropping them again slid them back down it: the first version
 did that, and walking up a roof was 11% slower. Measured on a 37-degree slope,
 walking up, standing and walking down now match the old code to 2 cm.
 
+**A long fall hurts**, on foot as well as off the broom (`knockHarm.ts`). It counts
+the speed at the ground:
+
+| Fall onto land | Health lost of 100 |
+| -------------- | ------------------ |
+| up to 11 m     | 0                  |
+| 14 m           | 14                 |
+| 20 m           | 38                 |
+| 30 m           | 71                 |
+| from 41 m      | all                |
+
+A fall into deep water costs nothing, from 60 m either.
+
+## Flying on the broom
+
+`B` takes off, and `B` gets off again. The broom is in the starting kit, first in the
+bag; an older save gets it once. It works from anywhere on you. A click with it in
+hand does the same.
+
+| Keys    | What the broom does                                        |
+| ------- | ---------------------------------------------------------- |
+| W       | flies where you look: 13 m/s level, faster down, slower up |
+| S       | brakes, then backs slowly                                  |
+| A and D | drift sideways, 6 m/s                                      |
+| Space   | up, 6 m/s                                                  |
+| Shift   | down, 6 m/s; onto the ground or a roof it lands            |
+| B       | gets off, at any height                                    |
+
+**It is a horse's gallop on purpose**, nearly three times a walk. Straight down it reaches 24 m/s, and keeps
+some of that after. The travel speed setting multiplies it, never past 40 m/s.
+
+**`B` in a fall catches you.** That is how you come down a mountain, and how you
+live through lightning.
+
+**The wind carries it** (`blowOn.ts`), the more the higher you fly: a third of the wind
+at the ground, all of it at 120 m. Measured into the wind of a thunderstorm, with
+W held:
+
+| Height | Way made good     |
+| ------ | ----------------- |
+| 4 m    | 8.1 m/s           |
+| 40 m   | 7.0 m/s           |
+| 130 m  | 3.7 m/s backwards |
+
+Gusts there heave it by up to 2.5 m/s and roll it. In calm weather it holds still.
+
+**Lightning takes what is high.** Over 45 m in a thunderstorm a strike may find the rider,
+and half of all strikes do from 220 m. It costs 35 health and the broom is dead for 1.2 s,
+a fall of 15 m. `B` then catches it, and the broom is level again 24 m under the strike.
+Nobody under 45 m is struck, so there is always room for that.
+
+**Running into things hurts** over 11 m/s. A wall at a gallop only stops you. Straight
+down into the ground at 24 m/s costs 31 health.
+
+**The edge of the world blows back.** A swimmer who gets there is put on the nearest beach.
+A flier got there in minutes and jumped 470 m with no warning. Now a wind grows over
+the last 80 m, to 60 m/s: a gallop stops about 43 m short of the line.
+
+**What had to change under a flier.** Four systems took the player's place for the
+ground's:
+
+- the shadows, 48 m round the player, left the ground below with none (`aimShadows`);
+- the grass was a sharp green square (see "Seen from the air");
+- the wet ground asked how wet it is at the flier's height, not the ground's;
+- the mini-map looked from behind, past the ground (see "Mini-map").
+
+**What it costs.** Frame times with the real broom, one browser at a time, 1600 by 900, an
+RTX 4050 laptop at 165 Hz. The middle frame is 6.1 ms everywhere, the screen's own
+rate, but for the climb on WebGL2 (8 ms). No frame in flight was over 34 ms.
+
+| Slowest 1% of frames | 13 m/s | Dive, 18 m/s | 40 m/s  |
+| -------------------- | ------ | ------------ | ------- |
+| Island, WebGPU       | 9.3 ms | 8.3 ms       | 10.9 ms |
+| Island, WebGL2       | 8.3 ms | 8.0 ms       | 9.9 ms  |
+| Crescent, WebGPU     | 7.4 ms | 7.6 ms       | 8.9 ms  |
+| Crescent, WebGL2     | 7.5 ms | 7.4 ms       | 9.1 ms  |
+
+At 60 m/s, tried before the broom was built, the Crescent on WebGPU had frames of 74 ms: the ground ahead
+was not ready. That is what the 40 m/s is for.
+
 ## Parkour
 
 Line up with a wall and press **Space**. If there is a ledge in front of you,
@@ -3464,11 +3569,29 @@ Five kinds, each paid for only where it shows:
 | Mountains         | the island itself, onto everything                        | the whole island, from a map          |
 | Firelight         | the house the player is in, and the player                | only while standing inside that house |
 
-The sun's shadow map is switched **off while the sun is below the horizon**,
-and the moon's takes over until dawn. A map is a whole extra render of every
-caster, so only one is ever drawn, and none at all when neither body is up.
-Every map is redrawn every frame while it is on — never every second frame,
-which was tried and turned down.
+**The sun and the moon share one light and one shadow map** (`SkyLight`,
+`SkyShadows`). It is the sun's until the last of the daylight is gone, 3 degrees under
+the horizon. There its strength is 0, and there it becomes the moon's, so nobody sees
+it turn. The moonlight then grows until the sun is 9 degrees under. A map is a whole
+extra render of every caster, so none is drawn on a night with no moon. It is redrawn
+every frame while it lights anything — never every second frame, which was tried and
+turned down.
+
+They used to have a light and a map each, and took turns by switching
+`shadowEnabled`. Every switch gave every material a new shader. Measured at 1600 by
+900, each the first time in a session:
+
+| First time     | WebGPU, two lights | WebGPU, one light   | WebGL2, two lights | WebGL2, one light   |
+| -------------- | ------------------ | ------------------- | ------------------ | ------------------- |
+| Nightfall      | 3,260 and 969 ms   | none over 34 ms     | 235 ms             | none over 34 ms     |
+| Sunrise        | 1,186 ms           | none over 34 ms     | 40 ms              | none over 34 ms     |
+| Waking at 7:00 | 1,700 ms           | 130 ms, in the dark | 300 ms             | 123 ms, in the dark |
+
+Those were measured by moving the clock. In a sunset left to run at its own speed on
+WebGPU, the slowest frame went from 1,856 to 36 ms.
+
+The time of an ordinary frame did not change: 4.3 and 4.4 ms in the street at noon,
+4.8 and 4.6 ms at night.
 
 **The moon's shadows are black**, where the sun's let 58% of the light
 through. The sun's are filled in by a bright sky; the moon's by the night
@@ -3488,7 +3611,7 @@ Far is Babylon's `CascadedShadowGenerator` (`shadows/farSunShadows.ts`): three
 not swim as the view turns. Trees cast within 150 m on Far
 (`Woodland.setShadowRange`). The box the casters must fit in is ours, 190 m
 round the player; left to Babylon it grows to hold every house on the island,
-and the depth precision near the eye goes with it. `SunShadows` keeps the
+and the depth precision near the eye goes with it. `SkyShadows` keeps the
 casters and hands them to the new generator when the level changes.
 
 | Draw calls, sun up | High | Far   |
@@ -3533,11 +3656,19 @@ Inside the hall that is 114 more draw calls (6 × 19); outside every house it
 is none. From outside, the walls hide the room anyway.
 
 **The light's `shadowEnabled` stays on for the whole game; only the map's
-drawing stops and starts.** Outside, the map's list is emptied and it is drawn
-once (`REFRESHRATE_RENDER_ONCE`), which clears it: no shadow lands anywhere,
+drawing stops and starts.** Outside, it draws an empty list once
+(`REFRESHRATE_RENDER_ONCE`), which clears it: no shadow lands anywhere,
 and nothing is drawn after that. Inside, it is redrawn every frame. While the
-game loads it is drawn once with the first house, so the pipelines that draw
+game loads it draws the first house (`drawForLoading`), so the pipelines that draw
 casters into it are built then too.
+
+**The map's `renderList` holds every house and never changes; what is drawn goes
+through `getCustomRenderList`.** Babylon takes a light's shadow out of the shaders
+when that list is empty (`PrepareDefinesForLight`), which is the same as switching
+`shadowEnabled`, with no word about it. The list used to be emptied outside, so
+whatever was built out there, the ground's patches and the stones, needed a second
+shader inside. The first house stopped the picture for 909 ms on WebGPU; now walking
+in at a door has no frame over 34 ms.
 
 Switching `shadowEnabled` instead gave every material the firelight reaches a
 new shader the moment the player stepped through a door. The browser builds
@@ -3550,13 +3681,9 @@ WebGPU, with the browser's shader disk cache off:
 | Shadow switched on at the door  | 1,779 ms    | 3,538 ms    | 24            |
 | Shadow on from the start        | 46 ms       | 46 ms       | 2             |
 
-The cost moved to loading, behind the "click to play" screen: 57 pipelines
-instead of 55. Outside, the extra shadow lookup on every lit pixel measured
-nothing: the frame time did not change when the shadow was switched on and off.
-
-The sun and the moon still switch theirs at sunrise and sunset
-(`SunShadows.update`), so the first of each in a session is likely to stall
-the same way.
+The cost moved to loading, behind the loading screen. Outside, the extra shadow
+lookup on every lit pixel measured nothing: the frame time did not change when the
+shadow was switched on and off.
 
 Inside a house, its own fire is the one lit, even with a neighbour's nearer
 through the gable wall.
@@ -3645,6 +3772,10 @@ It has **two poses**:
 | -------- | --------------------------------------- | ------------------------------ |
 | Default  | 14 m behind you, 9 m up, pitched 33 deg | Your back and the ground ahead |
 | Hold `T` | 90 m straight overhead                  | 90 m of ground, flat           |
+
+**On the broom it goes overhead by itself** over 15 m up, and back under 10 m. From behind,
+it showed ground 370 m ahead of a high flier, or only fog. It hangs over the ground and
+not over the flier, so a storm's mist does not cover the map.
 
 Releasing `T` slides it back. The slide takes 0.35 s, eased at both ends, and
 runs on the fixed step so it takes the same time at any frame rate.
@@ -3750,6 +3881,7 @@ src/world/barrels/   the barrels by the houses
 src/world/bed/       the player's bed
 src/world/farm/      broken ground, and crops/: what is sown in it and how it grows
 src/player/    the bean, its camera, controls, collisions, footing on the ground
+src/player/flight/  the broom: how it flies, the wind and lightning on it, its two models
 src/minimap/   the top-down camera and its overlay decorations
 src/systems/   gameplay systems (empty)
 src/ui/        React overlay + the bridge

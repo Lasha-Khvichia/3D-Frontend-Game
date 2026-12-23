@@ -21,6 +21,7 @@ export const LOOPING = [
   "surf",
   "breakers",
   "plough",
+  "rush",
 ] as const;
 export type Looping = (typeof LOOPING)[number];
 
@@ -72,6 +73,8 @@ const RULES: Partial<Record<string, CutRule>> = {
   pull: { longest: 0.9, apart: 0.7, quiet: 0.2 },
   eat: { longest: 1.2, apart: 0.8, quiet: 0.25 },
   sleep: { longest: 1.8, apart: 1.2, quiet: 0.3 },
+  mount: { longest: 1.1, apart: 0.6, quiet: 0.15 },
+  thump: { longest: 0.9, apart: 0.7, quiet: 0.2 },
   grunt: { longest: 1.4, apart: 0.6, quiet: 0.3 },
   squeal: { longest: 1.8, apart: 0.8, quiet: 0.3 },
   click: { longest: 0.2, apart: 0.25, quiet: 0.1 },
