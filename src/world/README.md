@@ -76,7 +76,7 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
 4. `M` only says where the player stands, at once. If the picture is not
    finished, the rest is hurried in 10 ms slices.
 
-**How a model made in Blender gets into the world** (`models/`, `barrels/`).
+**How a model made in Blender gets into the world** (`models/`, `barrels/`, `bed/`, `farm/crops/`).
 
 1. A script in `tools/blender/` wrote one GLB with every detail level, and its
    textures, into `public/models/`.
@@ -87,10 +87,18 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    axes. `ModelInstances` makes one thin-instance mesh per level.
 4. Every step, each copy gets the level its distance needs. The Model detail
    setting moves those distances nearer.
+5. `modelTexture` loads its picture the way round Blender's models need it.
+
+**The player's bed** (`bed/`). One bed, in `cottageEast`: the small cottage on the
+south side of the village street, fourth from the west. `bedPlaceIn` puts it in the corner beside the hearth.
+Its block is as high as the walls: from the top of a bed the player could climb onto
+the top of the wall. Going to bed is in `src/game/goToBed.ts`.
+
+**The fields** have their own guide: `farm/README.md`.
 
 **What arrives after the world is built** says so with a promise the
 loading screen waits for (`src/game/openWhenReady.ts`): `GroundDetail.ready`,
-`Barrels.ready`, `Sky.cloudsReady`. Anything new that loads later needs one
+`Barrels.ready`, `Bed.ready`, `CropPlants.ready`, `Sky.cloudsReady`. Anything new that loads later needs one
 there, or the first frame is drawn without it and the graphics card builds
 its shaders twice. The clouds are traced once on arrival though the game is
 paused, or they stay missing behind the menu. `SunGodRays.attach` lets the

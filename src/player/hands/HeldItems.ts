@@ -10,16 +10,20 @@ import { createHoe } from "./createHoe";
 import { createLantern, type HeldLantern } from "./createLantern";
 import { createShovel, LOAD_PLACE } from "./createShovel";
 import { createSword } from "./createSword";
+import { FarmThings } from "./FarmThings";
 import { restPlaces, show, swayAt } from "./handPlaces";
 import { shovelPose } from "./shovelPoses";
 import { ShovelWork, type ShovelMoment } from "./ShovelWork";
 import { SwordSwing } from "./SwordSwing";
 import { SWORD_REST, swordPose } from "./swordPoses";
+import { ToolDip } from "./ToolDip";
 import { Waist } from "./Waist";
 import { EYES_ONLY_LAYER } from "../eyesOnlyLayer";
 
 /** After the world and after the aiming mark, so nothing is ever drawn over your hands. */
 const IN_HAND = 2;
+
+const dipped = new Vector3();
 
 /**
  * What the player is carrying, drawn in front of the camera.
@@ -40,7 +44,9 @@ export class HeldItems {
   private readonly load: Mesh;
   private readonly lantern: HeldLantern;
   private readonly waist: Waist;
+  private readonly farmThings: FarmThings;
   private readonly swing = new SwordSwing();
+  readonly dip = new ToolDip();
   readonly shovelWork = new ShovelWork();
   /** What the shovel did in the last step. */
   shovelMoment: ShovelMoment = null;
@@ -64,10 +70,11 @@ export class HeldItems {
     this.load.rotation.x = Math.PI / 2;
     this.lantern = createLantern(scene);
     this.waist = new Waist(scene, camera as Camera & { rotation: { x: number; z: number } });
-    const inHand = [this.hoe, this.sword, this.shovel, this.lantern.root];
+    this.farmThings = new FarmThings(scene);
+    const inHand = [this.hoe, this.sword, this.shovel, this.lantern.root, ...this.farmThings.held];
     for (const held of inHand) held.parent = camera;
     const lantern = this.lantern.root.getChildMeshes();
-    const tools = [this.hoe, this.sword, this.shovel, this.load];
+    const tools = [this.hoe, this.sword, this.shovel, this.load, ...this.farmThings.meshes];
     for (const node of [...tools, ...lantern, ...this.waist.belt]) {
       node.isPickable = false;
       node.checkCollisions = false;
@@ -110,7 +117,10 @@ export class HeldItems {
     const sway = swayAt(this.seconds, walkShare);
     const swingAt = this.swing.progress;
 
-    show(this.hoe, places.hoe, sway);
+    this.dip.update(seconds);
+    const working = dipped.copyFrom(sway).addInPlace(this.dip.offset);
+    show(this.hoe, places.hoe, working, this.dip.tip);
+    this.farmThings.place(inventory.mainHand, working, this.dip.tip);
     show(
       this.sword,
       holdingSword ? (swingAt === null ? SWORD_REST : swordPose(swingAt)) : null,

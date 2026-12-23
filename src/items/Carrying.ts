@@ -23,6 +23,10 @@ export class Carrying {
   readonly inventory = new Inventory();
   private readonly held: HeldItems;
   private readonly stop: () => void;
+  /** Everything from the starting kit that was ever handed over. */
+  private given = new Set<string>();
+  /** Whether the left button was pressed in this step. */
+  clicked = false;
 
   constructor(scene: Scene, camera: Camera, godRays: SunGodRays) {
     this.held = new HeldItems(scene, camera, godRays);
@@ -34,15 +38,40 @@ export class Carrying {
     });
   }
 
-  /** Gives the kit, skipping what is already carried (`topUpKit`), and tells the overlay. */
+  /** Gives what is new in the kit (`topUpKit`), and tells the overlay. */
   topUp(kit: Kit): void {
-    topUpKit(this.inventory, kit);
+    topUpKit(this.inventory, kit, this.given);
     this.publish();
   }
 
-  /** Nobody breaks ground with their hands. */
-  get holdingHoe(): boolean {
-    return this.inventory.mainHand?.id === "hoe";
+  /** What the main hand holds, by name, or undefined. */
+  get inHand(): string | undefined {
+    return this.inventory.mainHand?.id;
+  }
+
+  /** Puts a harvest away. False, and nothing changes, if the bag has no room for all of it. */
+  stow(things: readonly { readonly id: string; readonly count: number }[]): boolean {
+    const fits = this.inventory.addAll(things);
+    if (fits) this.publish();
+    return fits;
+  }
+
+  /** Uses up some of what is in hand. With `turnsInto`, the last of it leaves that behind. */
+  useUp(count = 1, turnsInto?: string): void {
+    const last = (this.inventory.mainHand?.count ?? 0) <= count;
+    if (last && turnsInto) this.inventory.turnHeldInto(turnsInto);
+    else this.inventory.useUp(count);
+    this.publish();
+  }
+
+  turnHeldInto(id: string, count: number): void {
+    this.inventory.turnHeldInto(id, count);
+    this.publish();
+  }
+
+  /** The hand dips to the work and comes back: sowing, pouring, cutting, hoeing. */
+  dip(): void {
+    this.held.dip.start();
   }
 
   get holdingShovel(): boolean {
@@ -88,6 +117,7 @@ export class Carrying {
       this.publish();
     }
     if (keys.lantern && toggleLantern(this.inventory)) this.publish();
+    this.clicked = keys.attack;
     return this.held.update(seconds, this.inventory, walkShare, keys.attack);
   }
 
@@ -96,13 +126,15 @@ export class Carrying {
     this.held.present();
   }
 
-  /** Every slot and which one is chosen, for the save. */
-  get saved(): { slots: readonly Stack[]; chosen: number } {
-    return { slots: this.inventory.toArray(), chosen: this.inventory.chosenSlot };
+  /** Every slot, which one is chosen, and what the kit has given so far, for the save. */
+  get saved(): { slots: readonly Stack[]; chosen: number; given: readonly string[] } {
+    const { chosenSlot } = this.inventory;
+    return { slots: this.inventory.toArray(), chosen: chosenSlot, given: [...this.given] };
   }
 
-  restore(slots: readonly Stack[], chosen: number): void {
+  restore(slots: readonly Stack[], chosen: number, given: readonly string[]): void {
     this.inventory.restore(slots, chosen);
+    this.given = new Set(given);
     this.publish();
   }
 

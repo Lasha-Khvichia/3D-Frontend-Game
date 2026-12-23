@@ -12,6 +12,8 @@ and never touches the render loop.
 | Mouse                     | Turn the body, tilt the view              |
 | `C`                       | Fly the camera round the world, and back  |
 | `M`                       | Open or close the world map               |
+| `E`                       | Work what is in front of you              |
+| Left click                | Use, throw or eat what is in your hand    |
 | `Esc`                     | Release the mouse, or close the world map |
 
 ## Pause and settings
@@ -756,6 +758,7 @@ are short bursts of noise and knocks laid together, one recipe per ground.
 | Deep snow       | how much of it the body is pushing aside                                                       |
 | Doors, shutters | opening, falling shut, a bar and a bolt sliding home                                           |
 | Tools, sword    | the hoe breaking ground, a swing and a cut, a shovel's scoop, its throw, and the snow landing  |
+| Farm work, bed  | sowing, watering, filling the bucket, reaping, pulling, eating, getting into bed               |
 | Boars           | a grunt as one notices you or comes for you, soft ones while it roots, a squeal when cut       |
 | Menu            | every button and slider pressed                                                                |
 
@@ -1858,6 +1861,14 @@ With `thinInstanceCount = 0`, Babylon treats the mesh as a normal mesh and
 draws it once, at the origin. A level nobody is near is therefore disabled,
 not emptied (`ModelInstances.redraw`).
 
+**With a colour for each instance it is worse.** The loading screen makes every
+mesh ready, switched off or not. A mesh with `instanceColor` and a count of 0 then
+asks for a shader that reads the colour but has no instances, and that shader does
+not compile. It put an error in the console at every start, and the first evening's
+window glow and the first broken square each built their real shader while playing.
+Those meshes keep a count of 1 while they are switched off (`WindowGlow`,
+`Wildflowers`, `CropBatch`, `TilledGround`).
+
 ### Barrels
 
 - **Where** (`barrelPlaces.ts`): by every house, seeded from its name, so the
@@ -2444,8 +2455,9 @@ the standard shader adds, moving with the player, hanging free with no wall to
 stop it, and never giving way when the nearest thirty-two are chosen. It burns
 with the same flicker and goes out at dawn with the rest.
 
-**Nobody breaks ground with their hands.** The hoe has to be in the main hand
-or `E` says so.
+**Seeds and food stack; tools do not.** A bucket of water is a stack too, one for each
+square it can still water. The starting kit is given once: what was given is in the
+save, so seed that was sown or eaten does not come back.
 
 ## Breaking ground
 
@@ -2508,7 +2520,32 @@ Grass is kept off a broken square by a blocker like any other, but adding one
 must not rewrite all 200,000 blades: `GrassBlockerGrid.add` sorts the new
 blocker in and `Meadow.refreshArea` rewrites only the blades standing over it.
 
-**Nothing grows yet.** Seeds, growth off the clock and harvesting come next.
+**A field is kept, its plants are not.** The save holds what was sown, where, when,
+and when it was watered. How far it has grown is replayed from the weather since. The
+guide is `src/world/farm/README.md`: the three crops, how they grow, and what `E`
+does with each thing in hand.
+
+**The seasons are real and the speed is not.** Real barley takes four months, which
+is about forty hours of play. Here grain takes 10 to 12 days and turnips about 6,
+in good weather. Simulated over four years of this game's weather, turnips and rye
+sown in the driest spells die without water, and one or two waterings save them.
+
+**One draw call for each stage and detail level**, however large the field:
+
+| Model of one square | Near  | Middle | Far |
+| ------------------- | ----- | ------ | --- |
+| grain in ear        | 1,416 | 216    | 60  |
+| green grain         | 900   | 180    | 60  |
+| ripe turnips        | 684   | 264    |     |
+
+Near ends at 7 m for grain and 9 m for turnips. The middle level ends at 26 m for
+grain. Nothing is drawn past 140 m, where the soil ends too.
+
+### Going to bed
+
+`E` at the bed in the small cottage on the south side of the street sleeps until
+the next 07:00. Only the clock is moved. The weather, the snow and the crops are all
+functions of it, so nothing else has to be told that a night has passed.
 
 ### The village street is cobbled
 
@@ -3684,6 +3721,8 @@ scripts in `tools/blender/` from Poly Haven scans:
 | ------------------------ | ------------------------------------------------------------------ |
 | `public/textures/ground` | `sparse_grass`, `rocky_trail_02`, `sand_01`, `rock_face_03`        |
 | `public/models/barrel*`  | `oak_veneer_01`, the oak of the staves and heads; the rest is code |
+| `public/models/crops*`   | nothing downloaded: shapes and colours are code                    |
+| `public/models/bed*`     | nothing downloaded: shapes and colours are code                    |
 
 Two sources were tried and dropped, worth knowing before reaching for either
 again. **Poly Haven has no buildings**, and its trees are film assets:
@@ -3708,6 +3747,8 @@ src/world/sky/       the sky, the clouds, their weather and their shadows
 src/world/rocks/     loose stones
 src/world/models/    models made in Blender: the GLB reader, levels, thin instances
 src/world/barrels/   the barrels by the houses
+src/world/bed/       the player's bed
+src/world/farm/      broken ground, and crops/: what is sown in it and how it grows
 src/player/    the bean, its camera, controls, collisions, footing on the ground
 src/minimap/   the top-down camera and its overlay decorations
 src/systems/   gameplay systems (empty)

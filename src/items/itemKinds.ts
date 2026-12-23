@@ -5,8 +5,10 @@ export type ItemKind = {
   readonly id: string;
   /** What the player is told it is. */
   readonly name: string;
-  /** How many fit in one slot. A tool is one; seeds will stack. */
+  /** How many fit in one slot. A tool is one; seeds and what grows from them stack. */
   readonly maxStack: number;
+  /** Health it gives back when eaten. Absent for what nobody would eat. */
+  readonly food?: number;
   /** The hand it is drawn in. A hoe is swung, a lantern is carried. */
   readonly hand: Hand;
   /** Two or three letters for its slot until there are pictures. */
@@ -14,6 +16,9 @@ export type ItemKind = {
   /** The slot's tint on parchment, so a full bar can be read at a glance. */
   readonly tint: string;
 };
+
+/** Squares one bucket waters. */
+export const BUCKET_HOLDS = 12;
 
 /** Everything that can be carried. One entry per kind, never per thing held. */
 export const ITEM_KINDS: Record<string, ItemKind> = {
@@ -48,6 +53,66 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     hand: "off",
     mark: "LMP",
     tint: "#94681f",
+  },
+  sickle: {
+    id: "sickle",
+    name: "Sickle",
+    maxStack: 1,
+    hand: "main",
+    mark: "SKL",
+    tint: "#5c5f3a",
+  },
+  bucket: {
+    id: "bucket",
+    name: "Empty bucket",
+    maxStack: 1,
+    hand: "main",
+    mark: "BKT",
+    tint: "#6b4a2a",
+  },
+  // The count is the squares there is water left for.
+  "water-bucket": {
+    id: "water-bucket",
+    name: "Bucket of water",
+    maxStack: BUCKET_HOLDS,
+    hand: "main",
+    mark: "WTR",
+    tint: "#2f5f7a",
+  },
+  barley: {
+    id: "barley",
+    name: "Barley, to sow or to eat",
+    maxStack: 99,
+    food: 6,
+    hand: "main",
+    mark: "BLY",
+    tint: "#a37a24",
+  },
+  rye: {
+    id: "rye",
+    name: "Rye, to sow or to eat",
+    maxStack: 99,
+    food: 6,
+    hand: "main",
+    mark: "RYE",
+    tint: "#7d6a3c",
+  },
+  turnip: {
+    id: "turnip",
+    name: "Turnip",
+    maxStack: 99,
+    food: 25,
+    hand: "main",
+    mark: "TNP",
+    tint: "#7c3558",
+  },
+  "turnip-seed": {
+    id: "turnip-seed",
+    name: "Turnip seed",
+    maxStack: 99,
+    hand: "main",
+    mark: "TSD",
+    tint: "#4d6b3a",
   },
 };
 

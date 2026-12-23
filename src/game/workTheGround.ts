@@ -1,30 +1,42 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { World } from "./buildWorld";
+import { eatHeld } from "./eatHeld";
+import { fillBucket } from "./fillBucket";
+import { goToBed } from "./goToBed";
 import { shovelSnow } from "./shovelSnow";
 import { tendFire } from "./tendFire";
+import { workTheField } from "./workTheField";
 
 /** The camera's own forward, asked for once rather than built every step. */
 const FORWARD = Vector3.Forward();
+const NO_KEYS = { open: false, lock: false };
 
 /**
- * What the player's hands are doing to the world: a fire or a shutter within
- * reach, the ground they are aiming at, or the snow on it.
+ * What the player's hands are doing to the world: a fire, a bed or a shutter
+ * within reach, the square of field they are aiming at, or the snow on it.
  *
  * A shutter is offered the key first, so standing at a window opens it rather
  * than ploughing the doorstep. Runs before the player's own update, which
  * clears any key press nothing took.
  */
 export function workTheGround(world: World, seconds: number): string {
-  const { player, eye } = world;
-  const keys = player.takeOpeningKeys();
+  const { player, eye, blackout } = world;
+  const taken = player.takeOpeningKeys();
+  // Asleep or knocked out, a key does nothing.
+  const keys = blackout.out ? NO_KEYS : taken;
   const facing = player.controller.camera.getDirection(FORWARD);
-  const atTheFire = tendFire(world, facing, keys.open);
-  // One press does one thing: the fire looked at has it, not the shutters beside it.
-  const left = { open: keys.open && !atTheFire, lock: keys.lock };
+  // One press does one thing: the fire or the bed looked at has it, not the shutters beside it.
+  const indoors = tendFire(world, facing, keys.open) || goToBed(world, facing, keys.open);
+  const left = { open: keys.open && !indoors, lock: keys.lock };
   const atAnOpening = world.openings.update(seconds, eye, left);
-  if (atTheFire || atAnOpening) return atTheFire || atAnOpening;
+  if (indoors || atAnOpening || blackout.out) {
+    world.farming.mark(null, false);
+    return blackout.out ? "" : indoors || atAnOpening;
+  }
   const shovelling = shovelSnow(world);
-  const snowAt = (x: number, z: number): number => world.snow.standsAt(x, z);
-  const { holdingHoe } = world.carrying;
-  return world.farming.update(eye, facing, keys.open, snowAt, holdingHoe) || shovelling;
+  const eating = eatHeld(world);
+  const filling = fillBucket(world, facing, keys.open);
+  // At the water's edge the press fills the bucket; it does not water the bank too.
+  const atTheField = workTheField(world, facing, keys.open && !filling);
+  return filling || atTheField || shovelling || eating;
 }

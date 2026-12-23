@@ -58,7 +58,8 @@ export class WindowGlow {
       count += 1;
     });
     this.mesh.setEnabled(count > 0);
-    this.mesh.thinInstanceCount = count;
+    // Never 0: its shader is built at loading, not on the first evening (`Wildflowers`).
+    this.mesh.thinInstanceCount = Math.max(1, count);
     this.mesh.thinInstanceBufferUpdated("matrix");
     this.mesh.thinInstanceBufferUpdated("color");
   }

@@ -17,7 +17,7 @@ export function bindSettings(world: World, resolution: AutoResolution): Settings
     sound: world.sound,
     woodland: world.woodland,
     groundDetail: world.terrain.groundDetail,
-    barrels: world.barrels,
+    models: [world.barrels, world.cropPlants],
     followClock: () => showWorldNow(world),
   });
 }

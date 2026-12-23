@@ -16,6 +16,13 @@ export type Deed =
   | "scoop"
   | "toss"
   | "heap"
+  | "sow"
+  | "pour"
+  | "fill"
+  | "reap"
+  | "pull"
+  | "eat"
+  | "sleep"
   | "grunt"
   | "squeal"
   | "click";
@@ -194,6 +201,82 @@ export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
     reach: 26,
     hits: [hit("lowpass", 560, 0.7, 0, 0.012, 0.17, 1)],
     grains: { count: 18, over: 0.3, hit: hit("bandpass", 2100, 1.2, 0, 0.002, 0.03, 0.35) },
+  },
+  sow: {
+    loud: -38,
+    made: 0.73,
+    reach: 10,
+    // A handful let go over loose earth: many light grains, no two together.
+    grains: { count: 24, over: 0.42, hit: hit("bandpass", 3400, 1.8, 0, 0.001, 0.016, 0.6) },
+    hits: [hit("bandpass", 1500, 0.7, 0, 0.06, 0.16, 0.12)],
+  },
+  pour: {
+    loud: -34,
+    made: 0.49,
+    reach: 14,
+    hits: [
+      // Water leaving the lip, then soaking into earth: bright, then dull.
+      hit("bandpass", 1500, 0.8, 0, 0.09, 0.5, 0.6, 700),
+      hit("lowpass", 520, 0.7, 0.08, 0.12, 0.6, 0.5),
+    ],
+    grains: { count: 26, over: 0.75, hit: hit("bandpass", 1150, 5, 0, 0.002, 0.028, 0.7) },
+  },
+  fill: {
+    loud: -32,
+    made: 1.1,
+    reach: 16,
+    hits: [
+      // The bucket goes under with a gulp, and the note climbs as it fills.
+      hit("lowpass", 480, 0.9, 0, 0.01, 0.2, 0.9),
+      hit("bandpass", 420, 1.6, 0.12, 0.1, 0.75, 0.8, 1050),
+    ],
+    grains: { count: 20, over: 0.9, hit: hit("bandpass", 900, 6, 0.1, 0.002, 0.035, 0.7) },
+  },
+  reap: {
+    loud: -32,
+    made: 0.49,
+    reach: 18,
+    hits: [
+      // The hook drawn through dry stems, and the cut straw falling over.
+      hit("bandpass", 1900, 0.9, 0, 0.05, 0.1, 0.9, 4200),
+      hit("bandpass", 1300, 0.7, 0.16, 0.05, 0.22, 0.3, 800),
+    ],
+    grains: { count: 22, over: 0.4, hit: hit("bandpass", 2900, 2, 0.05, 0.001, 0.02, 0.55) },
+  },
+  pull: {
+    loud: -33,
+    made: 0.7,
+    reach: 14,
+    hits: [
+      // Leaves gathered in the fist, then the root coming out of the soil.
+      hit("bandpass", 2300, 0.8, 0, 0.05, 0.09, 0.35),
+      hit("lowpass", 640, 0.9, 0.17, 0.004, 0.1, 1),
+    ],
+    tones: [{ delay: 0.17, from: 95, to: 170, decay: 0.07, gain: 0.5 }],
+    grains: { count: 12, over: 0.3, hit: hit("bandpass", 1900, 1.6, 0.18, 0.002, 0.03, 0.5) },
+  },
+  eat: {
+    loud: -36,
+    made: 0.89,
+    reach: 6,
+    // Three bites, each duller than the last.
+    hits: [
+      hit("bandpass", 1700, 1.2, 0, 0.002, 0.05, 1),
+      hit("bandpass", 1350, 1.2, 0.27, 0.004, 0.055, 0.7),
+      hit("bandpass", 1050, 1.1, 0.53, 0.005, 0.06, 0.5),
+    ],
+    grains: { count: 14, over: 0.6, hit: hit("bandpass", 2400, 2, 0, 0.001, 0.014, 0.4) },
+  },
+  sleep: {
+    loud: -38,
+    made: 0.31,
+    reach: 8,
+    hits: [
+      // Wool drawn up, and the ropes under the mattress taking the weight.
+      hit("bandpass", 900, 0.6, 0, 0.16, 0.32, 0.7, 520),
+      hit("bandpass", 700, 0.6, 0.42, 0.12, 0.34, 0.5, 420),
+      hit("lowpass", 240, 0.8, 0.3, 0.03, 0.2, 0.7),
+    ],
   },
   grunt: {
     loud: -28,

@@ -1,5 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { Barrels } from "../world/barrels/Barrels";
+import { Bed } from "../world/bed/Bed";
+import { HOME } from "../world/bed/bedPlace";
 import { FireShadows } from "../world/fire/FireShadows";
 import { VillageFires } from "../world/fire/VillageFires";
 import { buildSettlements } from "../world/houses/buildSettlements";
@@ -30,6 +32,10 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
   for (const mesh of openings.shadowCasters) sunAndMoon.addShadowCaster(mesh);
   for (const mesh of openings.occlusionSkips) godRays.excludeFromOcclusion(mesh);
 
+  // The player's bed, in the cottage that is theirs.
+  const bed = new Bed(scene, houses);
+  godRays.excludeFromOcclusion(bed.mesh);
+
   // Fireplaces, chimneys, and the one firelight the whole village shares.
   const fires = new VillageFires(scene, houses);
   for (const mesh of fires.shadowCasters) sunAndMoon.addShadowCaster(mesh);
@@ -44,6 +50,7 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
         ...openings.doors.filter((door) => own(door.opening)).map((door) => door.panel),
         ...openings.windows.filter((window) => own(window.opening)).flatMap((w) => w.panels),
         ...(fires.hearths[index] ? [fires.hearths[index].stonework] : []),
+        ...(house.blueprint.name === HOME ? [bed.mesh] : []),
         player.controller.bean,
       ];
     }),
@@ -70,5 +77,5 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
     godRays.excludeFromOcclusion(mesh);
   });
 
-  return { houses, openings, fires, fireShadows, lanterns, nightLights, cobbles, barrels };
+  return { houses, openings, bed, fires, fireShadows, lanterns, nightLights, cobbles, barrels };
 }

@@ -34,8 +34,8 @@ export type GameStats = {
   loading: { readonly stage: string; readonly share: number; readonly done: boolean };
   /** The player's health, 0 to 100, in whole points. */
   health: number;
-  /** True while the player is knocked out and the screen goes black. */
-  blackout: boolean;
+  /** Whether the screen is black, knocked out or asleep, and the words on it. */
+  blackout: { readonly dark: boolean; readonly words: string };
   /** Why the browser refused the mouse, or "" when it has not. */
   pointerLockRefused: string;
   /** What the player can do with whatever they are standing next to. */
@@ -91,7 +91,7 @@ export const EMPTY_STATS: GameStats = {
   startFailure: "",
   loading: { stage: "Loading", share: 0, done: false },
   health: 100,
-  blackout: false,
+  blackout: { dark: false, words: "" },
   pointerLockRefused: "",
   interactionPrompt: "",
   notice: "",

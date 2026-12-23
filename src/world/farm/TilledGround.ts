@@ -43,13 +43,9 @@ export class TilledGround {
     this.mesh.isPickable = false;
     this.mesh.checkCollisions = false;
     this.mesh.receiveShadows = true;
-    this.mesh.thinInstanceSetBuffer("matrix", this.matrices.subarray(0, 0), 16, true);
-    this.mesh.thinInstanceSetBuffer("color", this.colours.subarray(0, 0), 4, true);
-  }
-
-  /** How many squares are drawn. */
-  get count(): number {
-    return this.mesh.thinInstanceCount;
+    this.mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
+    this.mesh.thinInstanceSetBuffer("color", this.colours, 4, false);
+    this.show(0);
   }
 
   /** Lays the squares again now, however little the player has moved. */
@@ -65,14 +61,29 @@ export class TilledGround {
       this.matrices,
       this.colours,
     );
-    this.mesh.thinInstanceSetBuffer("matrix", this.matrices.subarray(0, count * 16), 16, true);
-    this.mesh.thinInstanceSetBuffer("color", this.colours.subarray(0, count * 4), 4, true);
-    this.mesh.thinInstanceRefreshBoundingInfo(false);
+    this.show(count);
   }
 
   update(eye: Vector3): void {
     if (Math.hypot(eye.x - this.laidX, eye.z - this.laidZ) < RELAY_AFTER) return;
     this.relay(eye);
+  }
+
+  /**
+   * Sends the laid squares to the graphics card. With none broken one of no
+   * size is still drawn: a mesh with no instances is drawn once, plainly, by
+   * a shader that does not compile, and the shaders the soil does need were
+   * built at the first swing of the hoe, which froze the game for a second.
+   */
+  private show(count: number): void {
+    const { mesh, matrices, colours } = this;
+    if (count === 0) matrices.fill(0, 0, 15).fill(1, 15, 16);
+    const drawn = Math.max(1, count);
+    mesh.alwaysSelectAsActiveMesh = count === 0;
+    mesh.thinInstanceCount = drawn;
+    mesh.thinInstancePartialBufferUpdate("matrix", matrices.subarray(0, drawn * 16), 0);
+    mesh.thinInstancePartialBufferUpdate("color", colours.subarray(0, drawn * 4), 0);
+    if (count > 0) mesh.thinInstanceRefreshBoundingInfo(false);
   }
 }
 

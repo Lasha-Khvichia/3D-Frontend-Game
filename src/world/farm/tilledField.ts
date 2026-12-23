@@ -2,7 +2,7 @@
 export const SOIL_CELL = 1;
 
 /** Cells are keyed by packing both indices into one number, as the grass blockers are. */
-function keyOf(cellX: number, cellZ: number): number {
+export function keyOf(cellX: number, cellZ: number): number {
   return (cellX + 32768) * 65536 + (cellZ + 32768);
 }
 

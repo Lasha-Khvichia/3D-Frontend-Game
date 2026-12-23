@@ -7,9 +7,9 @@ const WAIT_CAP_MS = 20_000;
 
 /**
  * Holds the loading screen until the first minutes of play need nothing more:
- * the ground's textures, the barrels, the clouds and the sea bed have
- * arrived, every material is compiled, and the view has been drawn every way play can first
- * draw it. Then the screen goes and the pause menu is there.
+ * the ground's textures, the models, the clouds and the sea bed have arrived,
+ * every material is compiled, and the view has been drawn every way play can
+ * first draw it. Then the screen goes and the pause menu is there.
  *
  * Before, all of it happened after the menu was already up: the page froze
  * for two seconds while the graphics card built its shaders, a Resume clicked
@@ -25,9 +25,10 @@ export async function openWhenReady(
   startDrawing: () => void,
 ): Promise<void> {
   await enterStage("arrivals");
-  const { terrain, barrels, sky, waves } = world;
-  const arrivals = [terrain.groundDetail.ready, barrels.ready, sky.cloudsReady, waves.ready];
-  const what = "the ground's textures, the barrels, the clouds and the sea bed";
+  const { terrain, barrels, bed, cropPlants, sky, waves } = world;
+  const models = [barrels.ready, bed.ready, cropPlants.ready];
+  const arrivals = [terrain.groundDetail.ready, ...models, sky.cloudsReady, waves.ready];
+  const what = "the ground's textures, the models, the clouds and the sea bed";
   await capped(what, Promise.all(arrivals));
   // Only now the first frame. Drawn before they arrived, the ground was drawn
   // plain and then again with its textures, and the graphics card built the
@@ -52,11 +53,13 @@ export async function openWhenReady(
  * each way, behind the loading screen, builds them instead.
  */
 async function drawEveryWay(world: World, scene: Scene): Promise<void> {
-  const { godRays } = world;
+  const { godRays, bed } = world;
   const camera = world.player.controller.camera;
   const facing = camera.rotation.y;
   const shafts = godRays.isEnabled ? [true, false] : [false];
   const { compiled, drawn } = VIEW_SHARES;
+  // Behind walls, so never in view here; drawn all the same, or the first look at it stutters.
+  bed.mesh.alwaysSelectAsActiveMesh = true;
   for (let quarter = 0; quarter < 4; quarter += 1) {
     camera.rotation.y = facing + (quarter * Math.PI) / 2;
     for (const on of shafts) {
@@ -65,6 +68,7 @@ async function drawEveryWay(world: World, scene: Scene): Promise<void> {
     }
     showProgress(compiled + ((drawn - compiled) * (quarter + 1)) / 4);
   }
+  bed.mesh.alwaysSelectAsActiveMesh = false;
   camera.rotation.y = facing;
   godRays.update(world.dayNight.sunAndMoon.sunDirection);
 }

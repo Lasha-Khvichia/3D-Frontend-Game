@@ -22,6 +22,63 @@ def clean_scene():
     return scene
 
 
+class Builder:
+    """Faces with a normal and a UV per corner, gathered into one mesh.
+
+    Faces that meet share their points. Left apart, every corner would be
+    shipped once for each face round it, and the file was nearly twice the size.
+    """
+
+    def __init__(self):
+        self.points, self.faces, self.normals, self.uvs = {}, [], [], []
+
+    def face(self, corners):
+        indices = []
+        for point, normal, uv in corners:
+            key = tuple(round(value, 6) for value in point)
+            indices.append(self.points.setdefault(key, len(self.points)))
+            self.normals.append(normal)
+            self.uvs.append(uv)
+        self.faces.append(tuple(indices))
+
+    def build(self, name):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(list(self.points), [], self.faces)
+        layer = mesh.uv_layers.new(name="uv")
+        layer.data.foreach_set("uv", np.array(self.uvs, dtype=np.float32).ravel())
+        mesh.shade_smooth()
+        mesh.normals_split_custom_set([tuple(normal) for normal in self.normals])
+        item = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(item)
+        return item
+
+
+def material_tools(name):
+    material = bpy.data.materials.new(name)
+    tree = material.node_tree
+    tree.nodes.clear()
+
+    def node(kind, inputs=None, **settings):
+        made = tree.nodes.new(kind)
+        for key, value in settings.items():
+            setattr(made, key, value)
+        for key, value in (inputs or {}).items():
+            if isinstance(value, bpy.types.NodeSocket):
+                tree.links.new(value, made.inputs[key])
+            else:
+                made.inputs[key].default_value = value
+        return made
+
+    return material, node
+
+
+def finish(node, colour, height, strength):
+    """Colour and bumps into a plain diffuse surface, which is all a bake needs."""
+    bump = node("ShaderNodeBump", {"Height": height, "Strength": strength, "Distance": 0.002})
+    surface = node("ShaderNodeBsdfDiffuse", {"Color": colour, "Normal": bump.outputs["Normal"]})
+    node("ShaderNodeOutputMaterial", {"Surface": surface.outputs[0]})
+
+
 def bake(detailed, shell, size, kind, samples, reach):
     """Bakes the detailed objects onto the shell. Returns top-row-first linear RGB.
 

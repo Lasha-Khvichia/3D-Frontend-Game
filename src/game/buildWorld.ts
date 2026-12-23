@@ -14,9 +14,9 @@ import { WorldEdge } from "../world/WorldEdge";
 import { WorldStreaming } from "../world/WorldStreaming";
 import { Carrying } from "../items/Carrying";
 import { STARTING_KIT } from "../items/startingKit";
-import { Farming } from "../world/farm/Farming";
 import { blockGrass } from "./blockGrass";
 import { buildCreatures } from "./buildCreatures";
+import { buildFarm } from "./buildFarm";
 import { buildIndoorSnow } from "./buildIndoorSnow";
 import { buildHeightGrid } from "../world/terrain/buildHeightGrid";
 import { chosenWorld } from "./chosenWorld";
@@ -80,9 +80,6 @@ export async function buildWorld(
   boulders.keepGrassOff(blockers, grass);
 
   await enterStage("life");
-  // Breaking ground: it adds a blocker per square, so it shares that grid.
-  const farming = new Farming(scene, terrain, grass, blockers);
-
   const carrying = new Carrying(scene, player.controller.camera, godRays);
   carrying.topUp(STARTING_KIT);
   const creatures = buildCreatures(scene, terrain, dayNight.sunAndMoon);
@@ -97,13 +94,15 @@ export async function buildWorld(
   followers.push(village.nightLights);
   const weather = buildWeather(scene, land, houses, followers);
   creatures.boars.useSnow((x, z) => weather.snow.standsAt(x, z));
+  // Fields: the soil keeps the grass off, so it shares that grid; the crops live by the weather.
+  const farm = buildFarm(scene, land, blockers, weather.weather);
   // Snow off the boots and in at the doors, melting by the fires.
   const indoors = buildIndoorSnow(scene, land, village, weather);
   // Rain, wind, leaves, thunder, birds, crickets, creaks and footsteps, all made in code.
   const { hearths } = fires;
   const sound = buildSound(scene, land, houses, woodland.trees, hearths, weather, water);
   const { boars } = creatures;
-  hearDeeds(sound.sound, { openings, fires, boars, farming, snow: weather.snow });
+  hearDeeds(sound.sound, { openings, fires, boars, farming: farm.farming, snow: weather.snow });
   return {
     ...land,
     ...water,
@@ -114,7 +113,7 @@ export async function buildWorld(
     woodland,
     seasons,
     boulders,
-    farming,
+    ...farm,
     carrying,
     ...creatures,
     streaming,

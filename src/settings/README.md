@@ -11,6 +11,8 @@ menu and read only by the game.
 2. The store saves to `localStorage` and tells its listeners.
 3. `SettingsBinder` pushes every value into the running game: camera, sound,
    render distance, resolution, shadows, clouds, ground detail, model detail.
+   Model detail goes to everything in `models`: the barrels and the crops. A new model
+   with detail levels is added to that list in `src/game/bindSettings.ts`.
 4. Nothing in the game writes back.
 
 **Presets.** Low, Medium and High each write a fixed set of graphics values

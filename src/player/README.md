@@ -89,6 +89,22 @@ The shovel has a round of its own (`ShovelWork`): dig, hold, throw. `shovelPoses
 places it at each moment, and the snow lies on its blade for as long as it is held.
 `SwordSwing` says when a swing begins, for its sound, and when it bites.
 `PlayerController.setBurden` slows the walk while the hands are full or working.
+The sickle, the bucket, the seed pouch and the turnip are made in code
+(`createSickle`, `createBucket`, `createSeedPouch`, `createTurnip`) and shown by
+`FarmThings`. `ToolDip` tips whatever is held down and back when it is used on the
+field. The water in the bucket is scaled the same on every side: scaled unevenly it
+needs a shader of its own, and the first bucket in hand cost a frame of 100 ms.
+
+**What the player looks at** (`aim/`). `lookAtGround` finds a point on the ground.
+`squarelyAt` says how directly the player faces a thing: fires and barrels use it.
+`lookReachesBox` says whether the look meets a box: the bed uses it.
+
+**Health** (`Health.ts`) comes back by itself after five seconds unhurt. Food gives
+some back at once (`heal`). A night in bed gives all of it (`refill`).
+
+**The dark screen** (`Blackout.ts`) is one fade for two things: knocked down by a
+boar, and asleep. `start` takes the words to show and what to do in the dark. It is
+done 0.8 s before the light comes back, which hides the shaders another hour builds.
 
 ## Who reaches what
 
@@ -97,7 +113,7 @@ places it at each moment, and the snow lies on its blade for as long as it is he
   deep water W, Shift and Space swim; with `C` they fly the camera.
 - **Other systems** read the player: its eye, its feet, its strides. Only
   three things move it from outside: a boar's blow (`knockBack`), being
-  carried home, and the save or the world's edge (`teleportTo`).
+  carried home or getting out of bed, and the save or the world's edge (`teleportTo`).
 
 ## Start reading
 

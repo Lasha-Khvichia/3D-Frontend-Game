@@ -13,6 +13,13 @@ hours the menu held a weather for (the snow is replayed from them), and what
 was dug, ploughed or heaped. Plain footprints are not kept,
 nor is snow lying on a floor indoors.
 
+**A crop is saved as what the player did to it**: its square, its kind, the hour
+it was sown and the hours it was watered. How far it has grown is not in the
+save. It is replayed from the weather on loading (`src/world/farm/README.md`).
+
+`farm` and `carrying` are at version 2. Their upgrades from version 1 add no
+crops and nothing given, so an older save is handed the new things in the kit.
+
 A save file (`saveFile.ts`) is a **header** and **sections**:
 
 - the header: the layout number (`format`), when it was written, seconds
@@ -29,15 +36,15 @@ down the boars that are there and keeps the rest of the deaths until their
 dens arrive; `Boars.deaths` writes those kept deaths back too, so a save made
 in the first seconds loses none.
 
-| Section    | File                          | Data                                    |
-| ---------- | ----------------------------- | --------------------------------------- |
-| `player`   | `sections/playerSection.ts`   | where the player stands and faces       |
-| `farm`     | `sections/farmSection.ts`     | every broken square, one number each    |
-| `carrying` | `sections/carryingSection.ts` | every slot carried, and the one in hand |
-| `boars`    | `sections/boarSection.ts`     | boars dead, by id, with the hour        |
-| `weather`  | `sections/weatherSection.ts`  | every weather the menu held, and when   |
-| `snow`     | `sections/snowSection.ts`     | snow dug, ploughed or heaped, by block  |
-| `fires`    | `sections/fireSection.ts`     | houses whose fire was put out, by name  |
+| Section    | File                          | Data                                   |
+| ---------- | ----------------------------- | -------------------------------------- |
+| `player`   | `sections/playerSection.ts`   | where the player stands and faces      |
+| `farm`     | `sections/farmSection.ts`     | broken squares; what was sown, watered |
+| `carrying` | `sections/carryingSection.ts` | slots, the one in hand, the kit given  |
+| `boars`    | `sections/boarSection.ts`     | boars dead, by id, with the hour       |
+| `weather`  | `sections/weatherSection.ts`  | every weather the menu held, and when  |
+| `snow`     | `sections/snowSection.ts`     | snow dug, ploughed or heaped, by block |
+| `fires`    | `sections/fireSection.ts`     | houses whose fire was put out, by name |
 
 ## Adding something new to the save
 

@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "savedAt": 1797957613566,
+  "playSeconds": 1,
+  "totalHours": 1426.0296666666727,
+  "place": "Near the village",
+  "sections": {
+    "player": { "version": 1, "data": { "x": -90, "z": -70, "yaw": 0 } },
+    "farm": {
+      "version": 1,
+      "data": { "tilled": [2141618107, 2141618106, 2141683641, 2141618104, 2141552568, 2141487033] }
+    },
+    "carrying": {
+      "version": 1,
+      "data": {
+        "slots": [
+          { "id": "hoe", "count": 1 },
+          null,
+          { "id": "shovel", "count": 1 },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          { "id": "sword", "count": 1 },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          { "id": "lantern", "count": 1 }
+        ],
+        "chosen": 2
+      }
+    },
+    "boars": { "version": 1, "data": { "deaths": {} } },
+    "weather": { "version": 2, "data": { "spells": [] } },
+    "snow": {
+      "version": 1,
+      "data": { "filled": 0.00007495877161340583, "settled": 0.00013623962953193845, "blocks": [] }
+    },
+    "fires": { "version": 1, "data": { "out": [] } }
+  }
+}

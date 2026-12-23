@@ -8,21 +8,43 @@ import type { Ground } from "../terrain/Ground";
 import { BURIED_UNDER, canTillAt, whyNotTillable } from "./canTillAt";
 import { TilledGround } from "./TilledGround";
 import { TillTarget } from "./TillTarget";
-import { cellAt, middleOf, SOIL_CELL, till } from "./tilledField";
+import {
+  cellAt,
+  cellXOf,
+  cellZOf,
+  isTilled,
+  keyOf,
+  middleOf,
+  SOIL_CELL,
+  till,
+  tilledKeys,
+} from "./tilledField";
 
 /** Metres along the ground the hoe reaches: one stride in front of you. */
 export const HOE_REACH = 1.5;
 /** Half a square: the ground one swing covers. */
 const HALF = SOIL_CELL / 2;
 
+/** The square of ground the player is aiming at. */
+export type AimedSquare = {
+  readonly cellX: number;
+  readonly cellZ: number;
+  /** Packed, as the broken squares and the crops are. */
+  readonly key: number;
+  /** Its middle. */
+  readonly x: number;
+  readonly z: number;
+  readonly snow: number;
+  readonly tilled: boolean;
+};
+
 /**
- * Breaking ground: the square you are aiming at, and the soil on every square
- * already broken.
+ * The squares of a field: the one you are aiming at, and the soil on every
+ * one already broken.
  *
- * You break the ground you are looking at, not the ground you stand on, and
- * the square is marked before you swing so there is never a guess about which
- * one it will be. `E` does it, the same key that works a shutter — the
- * shutters are offered it first, so standing at a window still opens it.
+ * You work the ground you are looking at, not the ground you stand on, and
+ * the square is marked first so there is never a guess about which one it
+ * will be. What is done to it is decided in `src/game/workTheField.ts`.
  */
 export class Farming {
   readonly soil: TilledGround;
@@ -45,42 +67,52 @@ export class Farming {
     this.broken = listener;
   }
 
-  /** Lays the soil as it stands, before the first step runs. */
+  /**
+   * Lays the soil as it stands, before the first step runs. Squares that came
+   * back from a save keep the grass off again, or it grows up through them.
+   */
   prime(eye: Vector3): void {
+    for (const key of tilledKeys()) this.clearGrass(cellXOf(key), cellZOf(key));
     this.soil.relay(eye);
   }
 
-  /** Returns the line to show the player, or an empty string for nothing to say. */
-  update(
-    eye: Vector3,
-    facing: Vector3,
-    pressed: boolean,
-    snowAt: (x: number, z: number) => number,
-    holdingHoe: boolean,
-  ): string {
-    this.soil.update(eye);
-    const aim = holdingHoe ? lookAtGround(eye, facing, this.ground, HOE_REACH, this.aimed) : null;
-    if (!aim) {
-      this.target.clear();
-      return "";
-    }
-
+  /** The square in front of the player, or null when they look at the sky. */
+  aim(eye: Vector3, facing: Vector3, snowAt: (x: number, z: number) => number): AimedSquare | null {
+    const aim = lookAtGround(eye, facing, this.ground, HOE_REACH, this.aimed);
+    if (!aim) return null;
     const cellX = cellAt(aim.x);
     const cellZ = cellAt(aim.z);
     const x = middleOf(cellX);
     const z = middleOf(cellZ);
-    const snowDepth = snowAt(x, z);
-    const canBreak = canTillAt(this.ground, x, z, snowDepth);
+    const [key, tilled] = [keyOf(cellX, cellZ), isTilled(x, z)];
+    return { cellX, cellZ, key, x, z, snow: snowAt(x, z), tilled };
+  }
+
+  /** Marks the aimed square, bright where the hand can work it; null marks nothing. */
+  mark(square: AimedSquare | null, canWork: boolean): void {
     // Under snow there is no ground to mark.
-    if (snowDepth > BURIED_UNDER) this.target.clear();
-    else this.target.show(this.ground, cellX, cellZ, canBreak);
-    if (!canBreak) return whyNotTillable(this.ground, x, z, snowDepth);
-    if (pressed) this.breakGround(cellX, cellZ, eye);
+    if (!square || square.snow > BURIED_UNDER) this.target.clear();
+    else this.target.show(this.ground, square.cellX, square.cellZ, canWork);
+  }
+
+  /** The hoe on a square: breaks it when pressed. Returns the line to show, or an empty string. */
+  hoe(square: AimedSquare, pressed: boolean, eye: Vector3): string {
+    const { x, z, snow } = square;
+    const canBreak = canTillAt(this.ground, x, z, snow);
+    this.mark(square, canBreak);
+    if (!canBreak) return whyNotTillable(this.ground, x, z, snow);
+    if (pressed) this.breakGround(square, eye);
     return pressed ? "" : "E  break the ground";
   }
 
-  private breakGround(cellX: number, cellZ: number, eye: Vector3): void {
+  private breakGround({ cellX, cellZ }: AimedSquare, eye: Vector3): void {
     if (!till(cellX, cellZ)) return;
+    this.clearGrass(cellX, cellZ);
+    this.soil.relay(eye);
+    this.broken(this.aimed);
+  }
+
+  private clearGrass(cellX: number, cellZ: number): void {
     const x = middleOf(cellX);
     const z = middleOf(cellZ);
     this.blockers.add(
@@ -88,7 +120,5 @@ export class Farming {
     );
     // Only the blades over this square, never all two hundred thousand.
     this.grass.refreshArea(x - 1, z - 1, x + 1, z + 1);
-    this.soil.relay(eye);
-    this.broken(this.aimed);
   }
 }

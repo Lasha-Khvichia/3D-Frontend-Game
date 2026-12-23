@@ -66,8 +66,14 @@ when you add one to the game.
 
 **The line at the bottom of the screen** (`InteractionPrompt.tsx`) says what a key
 would do just now, such as "E put out the fire". The game chooses the words
-(`workTheGround`, `tendFire`) and sends them with `publishPrompt`, only when they
-change. `E` has several jobs: the fire looked at, then shutters, then the ground.
+(`workTheGround` and what it asks) and sends them with `publishPrompt`, only when they
+change. `E` has several jobs: the fire looked at, the bed, shutters, a bucket at
+water, then the field. In the field the line also says how far a crop has grown and
+whether it needs water.
+
+**The dark screen** (`BlackoutScreen.tsx`) follows the `blackout` stat: `dark`, and the
+`words` on it. It shows when a boar knocks the player down and when they sleep. The
+fade itself is in the stylesheet.
 
 ## Who reaches what
 

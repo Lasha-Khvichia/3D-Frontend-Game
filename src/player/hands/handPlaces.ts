@@ -79,11 +79,11 @@ export function swayAt(seconds: number, walkShare: number): Vector3 {
   return sway;
 }
 
-/** Shows a held thing in its place this step, or hides it when it has none. */
-export function show(node: TransformNode, place: HandPlace | null, sway: Vector3): void {
+/** Shows a held thing in its place this step, tipped forward by `tip`, or hides it when it has none. */
+export function show(node: TransformNode, place: HandPlace | null, sway: Vector3, tip = 0): void {
   node.setEnabled(place !== null);
   if (!place) return;
   node.position.copyFrom(place.at).addInPlace(sway);
-  node.rotation.copyFrom(place.turn);
+  node.rotation.copyFrom(place.turn).addInPlaceFromFloats(tip, 0, 0);
   node.scaling.setAll(place.scale);
 }

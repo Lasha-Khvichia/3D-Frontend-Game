@@ -12,15 +12,29 @@ belt.
    when it bites. It
    tells React only when something moved.
 3. `startingKit.ts` lists what a new game starts with: hoe, sword, snow shovel,
-   lantern. `topUpKit.ts` gives an older save anything added since.
+   lantern, sickle, a full bucket, and 12 seeds of each crop. `topUpKit.ts` gives
+   an older save anything added since.
+4. **Each thing is given once.** `given` remembers it, and the save keeps it, so
+   seed that was sown or eaten does not come back on the next load.
+
+**Things that stack.** Seeds, grain and turnips stack to 99. Moving one pile onto another
+of the same kind joins them. A bucket of water is a stack of 12: one for each
+square it can still water. The last one turns it into an empty bucket
+(`Carrying.useUp`).
+
+**A harvest goes in whole or not at all** (`Inventory.addAll`, through
+`Carrying.stow`). With no room in the bag the crop stays in the ground.
+
+**Food** is an item with `food` in `itemKinds.ts`: the health it gives back.
+Barley and rye 6, a turnip 25. `src/game/eatHeld.ts` eats it on a left click.
 
 **A new item** is an entry in `itemKinds.ts`, a mesh and its place in
-`src/player/hands/`, and what using it does (`src/game/`): the hoe is in
-`workTheGround`, the sword in `fight`, the shovel in `shovelSnow`.
+`src/player/hands/`, and what using it does (`src/game/`): the hoe, seeds, water
+and sickle are in `workTheField`, the sword in `fight`, the shovel in `shovelSnow`.
 
 ## Who reaches what
 
-The player: number keys, the wheel, `L`, `Tab`, and dragging in the bag. The
+The player: number keys, the wheel, `L`, `Tab`, a left click, and dragging in the bag. The
 bar and the bag send commands over `src/ui/bridge.ts`. The save reads and
 restores the slots (`src/save/sections/carryingSection.ts`).
 

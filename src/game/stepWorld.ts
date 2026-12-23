@@ -4,6 +4,7 @@ import { cloudShadowField } from "../world/sky/cloudShadowField";
 import { wetField } from "../world/weather/wet/wetField";
 import type { World } from "./buildWorld";
 import { fight } from "./fight";
+import { workTheField } from "./workTheField";
 import { workTheGround } from "./workTheGround";
 
 const FORWARD = Vector3.Forward();
@@ -22,6 +23,7 @@ export function stepWorld(world: World, seconds: number): void {
   world.forecast.update(hours);
   world.wet.update(hours, seconds);
   world.snow.update(hours);
+  world.crops.update(hours);
   const sunUp = dayNight.sunAndMoon.sunHeight;
   world.seasons.update(seconds, hours, eye, world.snow.depthUnderFoot, sunUp);
   grass.setSnowDepth(world.snow.depthUnderFoot);
@@ -56,6 +58,8 @@ export function stepWorld(world: World, seconds: number): void {
   world.wind.update(seconds);
   world.woodland.update(eye);
   world.barrels.update(eye);
+  world.farming.soil.update(eye);
+  world.cropPlants.update(seconds, eye);
   grass.update(seconds, eye);
 }
 
@@ -90,9 +94,7 @@ export function showOpeningWorld(world: World): void {
   world.woodland.update(world.eye);
   world.fires.update(0, world.eye);
   world.fireShadows.update(world.fires.houseInside);
-  const facing = controller.camera.getDirection(FORWARD);
-  const snowAt = (x: number, z: number): number => world.snow.standsAt(x, z);
-  world.farming.update(world.eye, facing, false, snowAt, world.carrying.holdingHoe);
+  workTheField(world, controller.camera.getDirection(FORWARD), false);
 }
 
 /**
@@ -106,6 +108,8 @@ export function showWorldNow(world: World): void {
   world.forecast.update(hours);
   world.wet.update(hours, 0);
   world.snow.update(hours);
+  world.crops.update(hours);
+  world.cropPlants.update(0, eye);
   world.seasons.update(0, hours, eye, world.snow.depthUnderFoot, dayNight.sunAndMoon.sunHeight);
   world.grass.setSnowDepth(world.snow.depthUnderFoot);
   world.waves.update(0, hours, world.weather, eye);

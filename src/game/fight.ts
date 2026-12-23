@@ -31,7 +31,7 @@ export function fight(world: World, seconds: number, struck: boolean): void {
   for (const gore of boars.update(seconds, body, hours)) {
     if (blackout.out) break;
     player.controller.knockBack(body.x - gore.fromX, body.z - gore.fromZ, THROWN, LIFTED);
-    if (health.hurt(GORE)) blackout.start();
+    if (health.hurt(GORE)) blackout.start("Everything goes dark…", () => wakeInTheVillage(world));
   }
   health.update(seconds);
   const whole = Math.ceil(health.current);
@@ -39,7 +39,7 @@ export function fight(world: World, seconds: number, struck: boolean): void {
     shownHealth = whole;
     publishStats({ health: whole });
   }
-  blackout.update(seconds, () => wakeInTheVillage(world));
+  blackout.update(seconds);
 }
 
 /** In the dark: back to the village street, the clock on to the morning, healed. */

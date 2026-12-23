@@ -55,7 +55,9 @@ export class Wildflowers {
       open <= 0.01 ? 0 : fillFlowers(eye, open, soil, this.grassLeftAt, matrices, colours);
     this.shown = grown;
     this.mesh.setEnabled(grown > 0);
-    this.mesh.thinInstanceCount = grown;
+    // Never 0, even switched off: the loading screen makes every mesh ready,
+    // and one with no instances asks for a shader that does not compile.
+    this.mesh.thinInstanceCount = Math.max(1, grown);
     this.mesh.thinInstanceBufferUpdated("matrix");
     this.mesh.thinInstanceBufferUpdated("color");
   }

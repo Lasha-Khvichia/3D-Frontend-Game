@@ -30,8 +30,9 @@ water and swimming strokes come from `PlayerInWater`, also in the step
 **What is done once** (`deeds/`):
 
 1. A door, a fire, a boar, the hoe or falling snow tells its listener, wired in
-   `src/game/hearDeeds.ts`. The sword and the shovel call `SoundScape.deed`
-   where they are used (`fight`, `shovelSnow`).
+   `src/game/hearDeeds.ts`. The sword, the shovel, the farm work, eating and
+   going to bed call `SoundScape.deed` where they happen (`fight`, `shovelSnow`,
+   `workTheField`, `fillBucket`, `eatHeld`, `goToBed`).
 2. `SoundScape.deed(what, strength, place)` works out how far off it is and on
    which side. With no place it is in the player's own hands.
 3. `DeedSound` plays its recording, or makes it from its line in
@@ -64,8 +65,8 @@ its channel escapes its slider.
 | footsteps | Footsteps       | steps, jumps, landings, pushing through deep snow      |
 | water     | Sea and water   | beach waves, splashes, strokes, the murmur under water |
 | animals   | Animals         | birds, crickets, boars                                 |
-| houses    | Doors and fire  | doors, shutters, bars, bolts, creaks, hearths, steam   |
-| tools     | Tools and sword | sword, cuts, hoe, shovel and its snow                  |
+| houses    | Doors and fire  | doors, shutters, bolts, creaks, hearths, steam, bed    |
+| tools     | Tools and sword | sword, cuts, hoe, shovel, all farm work, eating        |
 | (none)    | Menu clicks     | the menu's click, which has an audio clock of its own  |
 
 A group can have several ways in: the sea goes through the weather bus, a splash
@@ -111,6 +112,9 @@ hiss is far louder than a click of the same peak. At full volume:
 | Sword's swing, a cut       | −34, −29      |
 | Hoe                        | −31           |
 | Shovel: scoop, throw, heap | −33, −38, −32 |
+| Sow, reap, pull            | −38, −32, −33 |
+| Pour, fill the bucket      | −34, −32      |
+| Eat, go to bed             | −36, −38      |
 | Boar: grunt, squeal        | −28, −24      |
 | Menu click                 | −38           |
 | Thunder at its loudest     | −14           |
@@ -118,6 +122,10 @@ hiss is far louder than a click of the same peak. At full volume:
 | Fire, right beside it      | −32           |
 | Downpour under a roof      | −37           |
 | Murmur under water         | −35           |
+
+The farm work, eating and the bed have made sounds only, on average within 1 dB
+of these numbers. Before that they were up to 10 dB too loud: `made` in
+`deedRecipes.ts` is what brings a sound to its `loud`, and 1 is only a guess.
 
 A recording must land on the same numbers as the made sound it replaces.
 Measure a new sound the same way before it ships: render it alone in an

@@ -72,6 +72,16 @@ export class Barrels {
     this.model?.update(this.eye);
   }
 
+  /** The nearest barrel no further than this from a point, or null. */
+  inReach(at: Readonly<{ x: number; z: number }>, reach: number): BarrelPlace | null {
+    let [nearest, away]: [BarrelPlace | null, number] = [null, reach];
+    for (const place of this.places) {
+      const distance = Math.hypot(place.x - at.x, place.z - at.z);
+      if (distance < away) [nearest, away] = [place, distance];
+    }
+    return nearest;
+  }
+
   /** Shows at once: the menu that changes it is open, so no step is running. */
   setQuality(quality: ModelQuality): void {
     this.quality = quality;

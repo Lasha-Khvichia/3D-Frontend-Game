@@ -18,19 +18,21 @@ other folder connects one system to another.
    `buildWater` then adds the sea's waves and the water the player stirs, and
    gives the waves to the ground the player walks on.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
-   chimney, the lanterns, and the barrels.
+   chimney, the lanterns, the barrels, and the player's bed.
 3. The woods, stones, streaming by distance and the world's edge are made.
    The edge is given the grid's extent: it turns a swimmer back 100 m before
    the ground ends, never at a distance from the coast.
    `blockGrass` gathers everything the grass must keep out of, in one go;
    `boulders.keepGrassOff` hands that grid to the stones, so stones a
-   bigger world's tiles give later join it one by one. Then the farm, what
-   the player carries, the boars, and the seasons. On a bigger world the
+   bigger world's tiles give later join it one by one. Then what the player
+   carries, the boars, and the seasons. On a bigger world the
    boars of the dens past today's island are added once its coarse ground
    has grown (`buildCreatures`, `wildDens`); nothing waits for them.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
    Its snow is handed to the boars, who stand on it, and to the player's ground.
+   `buildFarm` comes after it, because crops grow by the weather: the soil,
+   the crops in it, and the plants that are drawn.
    `buildIndoorSnow` then joins it to the houses: boots bring it in, and it
    blows in at an open door.
 5. `buildSound` wires every sound to what it hears, splashes and the sea included
@@ -42,18 +44,50 @@ other folder connects one system to another.
 system is called in a fixed order:
 
 1. The clock, then everything that is a function of it: the weather, the
-   forecast, wet ground, snow, the seasons, lightning.
+   forecast, wet ground, snow, the crops, the seasons, lightning.
 2. What the player does: the items in hand, working the ground (`workTheGround`,
    and `shovelSnow` for the snow on it), fights, then
    the sea's waves, the player's own movement, what it does to the water, and
    the world's edge. The waves come before the player, who floats on them.
 3. What follows the player: streaming by distance, the sky, the mini-map, the
-   god rays, fires, the snow on the floors, lamps, wind, trees, barrels, and
-   last the grass.
+   god rays, fires, the snow on the floors, lamps, wind, trees, barrels, the
+   fields, and last the grass.
 
 **The `E` key** (`workTheGround`) asks one thing after another, and the first
-that can use it takes it: the fire the player is looking at (`tendFire`), then
-a window's shutters, then the shovel, then the ground.
+that can use it takes it:
+
+1. the fire the player is looking at (`tendFire`);
+2. the bed they are looking at (`goToBed`);
+3. a window's shutters;
+4. a river or a barrel, with a bucket in hand (`fillBucket`);
+5. the square of field they are aiming at (`workTheField`).
+
+**One press does one thing.** Each of the first four answers its line on the press
+too, not an empty string: that is how the next one knows the press is taken. When
+the bucket answered nothing, one press filled it at a barrel and then watered the
+crop beside the barrel.
+
+`E` does nothing while the screen is dark (`Blackout`): asleep, or knocked out. The
+left click is for the hands: the sword, the shovel (`shovelSnow`), and eating
+what is held (`eatHeld`).
+
+**Going to bed** (`goToBed.ts`).
+
+1. The line shows when the player looks at the bed from at most 2.4 m.
+2. `E` darkens the screen, at any hour of the day.
+3. In the dark the clock moves on to the next 07:00. The player is healed and
+   stands beside the bed.
+4. Nothing else is told. The weather, the snow and the crops are worked out
+   from the clock, so they follow it.
+
+Seven is before sunrise in winter and early spring, so the sun's shadows give way to
+the moon's as you wake. The first time, that builds shaders: 1.7 s on WebGPU, 0.3 s on
+WebGL2. `Blackout` moves the clock 0.8 s before the light comes back, so it is over by
+then and nobody sees it. A sunset the player watches still costs the same.
+
+**Filling the bucket** (`fillBucket.ts`). At a river, or at any barrel by a
+house, because the nearest river is 500 m from the village. The sea and a
+frozen river are refused, and the line says why.
 
 A new system is a line in its builder and a line here.
 
@@ -74,12 +108,13 @@ the page.
 between its parts it names the stage on the loading screen and lets the page
 paint (`enterStage`). After the world is built, `openWhenReady`:
 
-1. waits for the ground's textures, the barrels, the clouds and the sea bed
+1. waits for the ground's textures, the models (barrels, bed, crops), the clouds and the sea bed
    (at most 20 s; whatever has not come is named in the console);
 2. starts the loop, so the first frame is drawn with all of them in it and
    no shader is built twice;
 3. waits for every material to compile, then draws the view four ways round
-   with the sun's shafts on and off, one frame each;
+   with the sun's shafts on and off, one frame each. The bed is drawn too, though it
+   stands behind walls, or the first look at it would stutter;
 4. waits for the graphics card to finish (one pixel read back), then fades
    the screen.
 

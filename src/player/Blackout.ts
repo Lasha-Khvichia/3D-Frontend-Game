@@ -1,45 +1,61 @@
-import { publishStats } from "../ui/bridge";
+import { publishStats, readStats } from "../ui/bridge";
 
-/** Seconds to fade to black, to stay black while you are carried home, and to come back. */
+/**
+ * Seconds to fade to black, to stay black before and after the move, and to
+ * come back. It stays black after it because another hour may cast its shadows
+ * by the moon, and the graphics card stops for up to 1.7 s to build those.
+ */
 const FALL = 1.3;
-const HOLD = 1.1;
+const BEFORE = 0.3;
+const AFTER = 0.8;
 const RISE = 1.6;
 
 /**
- * Going down, and coming to in the village the next morning.
+ * The screen going black and coming back somewhere else, on another morning:
+ * knocked down by a boar, or asleep in bed.
  *
  * Counted in simulation seconds, so pausing in the middle of it holds it.
- * The move home happens while the screen is black — a teleport and a jump of
- * the clock are not things to watch — and the overlay is told only at the two
- * edges, never every step.
+ * The move happens while the screen is black — a teleport and a jump of the
+ * clock are not things to watch — and the overlay is told only at the two
+ * edges, never every step. The seconds stop while the card does, so the light
+ * comes back only when it has finished.
  */
 export class Blackout {
-  private phase: "awake" | "falling" | "rising" = "awake";
+  private phase: "awake" | "falling" | "moved" | "rising" = "awake";
   private time = 0;
+  private inTheDark: () => void = () => {};
 
-  /** True from the blow that put you down until you can see again. */
+  /** True from the moment you go under until you can see again. */
   get out(): boolean {
     return this.phase !== "awake";
   }
 
-  start(): void {
+  /** `words` stand on the dark screen; `inTheDark` is called once, when nothing can be seen. */
+  start(words: string, inTheDark: () => void): void {
     if (this.phase !== "awake") return;
     this.phase = "falling";
     this.time = 0;
-    publishStats({ blackout: true });
+    this.inTheDark = inTheDark;
+    publishStats({ blackout: { dark: true, words } });
   }
 
-  /** `wake` is called once, in the dark, to carry you home and move the clock on. */
-  update(seconds: number, wake: () => void): void {
+  update(seconds: number): void {
     if (this.phase === "awake") return;
     this.time += seconds;
-    if (this.phase === "falling" && this.time >= FALL + HOLD) {
-      wake();
-      this.phase = "rising";
-      this.time = 0;
-      publishStats({ blackout: false });
+    if (this.phase === "falling" && this.time >= FALL + BEFORE) {
+      this.inTheDark();
+      this.enter("moved");
+    } else if (this.phase === "moved" && this.time >= AFTER) {
+      this.enter("rising");
+      // The words stay as they fade out with the dark.
+      publishStats({ blackout: { ...readStats().blackout, dark: false } });
     } else if (this.phase === "rising" && this.time >= RISE) {
       this.phase = "awake";
     }
+  }
+
+  private enter(phase: "moved" | "rising"): void {
+    this.phase = phase;
+    this.time = 0;
   }
 }

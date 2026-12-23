@@ -1,4 +1,5 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { squarelyAt } from "../player/aim/squarelyAt";
 import type { World } from "./buildWorld";
 
 /** How squarely the player must face a fire to tend it: 1 straight at it, 0 side on. */
@@ -14,10 +15,7 @@ const FACING_IT = 0.55;
 export function tendFire({ fires, eye }: World, facing: Vector3, pressed: boolean): string {
   const hearth = fires.inReach(eye);
   if (!hearth) return "";
-  const [x, z] = [hearth.firePoint.x - eye.x, hearth.firePoint.z - eye.z];
-  const squarely =
-    (facing.x * x + facing.z * z) / (Math.hypot(facing.x, facing.z) * Math.hypot(x, z));
-  if (!(squarely > FACING_IT)) return "";
+  if (squarelyAt(eye, facing, hearth.firePoint) < FACING_IT) return "";
   if (pressed) fires.tend(hearth);
   return hearth.isLit ? "E  put out the fire" : "E  light the fire";
 }

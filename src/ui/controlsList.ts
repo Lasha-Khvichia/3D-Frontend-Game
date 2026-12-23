@@ -10,14 +10,17 @@ export const CONTROLS: readonly { readonly keys: string; readonly does: string }
   { keys: "Shift", does: "Run. In deep water, dive" },
   { keys: "Space", does: "Jump. In deep water, rise to the surface" },
   { keys: "Mouse", does: "Look around" },
-  { keys: "Left click", does: "Swing the sword, when it is in your hand" },
+  {
+    keys: "Left click",
+    does: "Swing the sword, dig and throw with the shovel, or eat the food in your hand",
+  },
   { keys: "1 – 8", does: "Choose a slot on the bar" },
   { keys: "Wheel", does: "Step along the bar, either way" },
   { keys: "Tab", does: "Open the bag, and close it" },
   { keys: "L", does: "Move the lantern between your hand and your belt" },
   {
     keys: "E",
-    does: "Open and close shutters. Put a hearth fire out, or light it. Break the ground you aim at",
+    does: "Work what is in front of you: shutters, a hearth fire, your bed. In the field, with the right thing in hand: break the ground, sow, water, reap. Fill the bucket at a river or a barrel",
   },
   { keys: "F", does: "Bar a door from inside, bolt a window" },
   {

@@ -59,10 +59,49 @@ It runs in about 15 seconds, on the CPU.
 The level names must match `BARREL_LEVELS` in
 `src/world/barrels/barrelShape.ts`.
 
+## build_crops.py
+
+Makes the crops: `public/models/crops.glb` and `crops-colour.webp`. It needs no
+download.
+
+```
+D:/Blender/blender.exe --background --factory-startup \
+    --python tools/blender/build_crops.py
+```
+
+**What it does, step by step.**
+
+1. Paints one 256 px picture with a strip for each part: blade, stem, ear, awn,
+   row, leaf, root, seed. Grain is painted without its colour; the game
+   multiplies the green or the gold in.
+2. Builds one square metre of each crop at each stage, from ribbons. Nothing is
+   see-through, so a field needs no sorting.
+3. Exports every stage and detail level as one GLB. A mesh is called
+   `<model>-<level>`, such as `barley-ripe-mid`.
+
+The names must match `CROP_MODELS` in `src/world/farm/crops/cropModels.ts`, and the rows
+must stand in the four furrows of `createSoilTile.ts`.
+
+## build_bed.py
+
+Makes the player's bed: `public/models/bed.glb` and `bed-colour.webp`. It needs no
+download, and takes about 20 seconds.
+
+```
+D:/Blender/blender.exe --background --factory-startup \
+    --python tools/blender/build_bed.py
+```
+
+It builds an oak frame, a mattress, a pillow and a blanket twice: fine for the
+bake, and simple for the game. It bakes colour and corner shade onto the simple
+one. There is one detail level, called `near`. Its outside size must match
+`src/world/bed/bedPlace.ts`.
+
 ## bake_model.py
 
-What every model script shares: a clean scene, the bake, the WebP writer with
-its check, and the GLB export with meshopt and no materials. A new model is a
+What every model script shares: a clean scene, a mesh builder (`Builder`), material
+tools, the bake, the WebP writer with its check, and the GLB export with meshopt
+and no materials. A new model is a
 new `build_<thing>.py` that imports it.
 
 ## Who reaches what

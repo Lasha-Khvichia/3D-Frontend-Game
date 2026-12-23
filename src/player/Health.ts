@@ -8,7 +8,8 @@ const HEAL_PER_SECOND = 4;
  *
  * It comes back by itself once you have been left alone for a few seconds,
  * so a fight is a matter of not being caught twice in a row rather than of
- * finding food. At nothing you black out (`Blackout`) and wake in the
+ * finding food; eating (`src/game/eatHeld.ts`) is for when there is no time
+ * to wait. At nothing you black out (`Blackout`) and wake in the
  * village, keeping everything.
  */
 export class Health {
@@ -25,6 +26,11 @@ export class Health {
     this.value = Math.max(0, this.value - amount);
     this.unhurt = 0;
     return this.value === 0;
+  }
+
+  /** Food: some of it back at once, without waiting to be left alone. */
+  heal(amount: number): void {
+    if (this.value > 0) this.value = Math.min(FULL_HEALTH, this.value + amount);
   }
 
   update(seconds: number): void {

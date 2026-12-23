@@ -8,8 +8,8 @@ A 3D fantasy game in the spirit of Stardew Valley: farming, building, seasons,
 villagers and a day/night cycle, played in first person in a browser rather than
 top-down in 2D.
 
-None of that gameplay exists yet. What is built so far is the world it will run
-on — ground, grass, sky, sun and moon, a player who walks and jumps, and the loop
+The first of that gameplay is the fields: three crops to sow, water, reap and eat,
+and a bed to sleep in. The rest of what is built is the world it runs on — ground, grass, sky, sun and moon, a player who walks and jumps, and the loop
 and settings around them. Treat new work as foundations for a long,
 systems-heavy game, not as one-off scenes.
 
@@ -205,6 +205,9 @@ happened. Read it once, after the change.
 **A thin-instance mesh with a count of 0 is drawn once anyway**, as a plain
 mesh at the origin: `hasThinInstances` turns false. Disable a mesh whose
 instances are all gone; never just set the count to 0 (`ModelInstances.redraw`).
+**With an `instanceColor` buffer keep the count at 1 even while disabled**: loading
+makes every mesh ready, and at 0 it asks for a shader that does not compile, then
+builds the real one while playing (`WindowGlow`, `Wildflowers`, `CropBatch`).
 
 **Babylon winds its front faces the opposite way to the usual right-handed
 rule.** Measured against `CreateBox`: on all twelve of its triangles the cross
@@ -239,6 +242,11 @@ A standard material multiplies `diffuseColor` in afterwards, so only a
 material whose colour is in its vertices (the ground) follows `baseColor`.
 Snow went white on the ground and stayed brown on every roof. Change
 `diffuseColor` as well.
+
+**Never scale a mesh unevenly for the first time while playing.** Babylon gives an
+unevenly scaled mesh a shader of its own, so one loaded at scale 1 and then stretched
+freezes the first frame it is seen (the bucket's water: 100 ms). Scale it evenly, or
+stretch it when it is made.
 
 **`RegisterMaterialPlugin` only reaches materials created after it.** The cloud
 shadows, mountain shade, lamp light and ground mist are registered at the top
@@ -621,6 +629,15 @@ the air physics carry the speed — never set the player's position for a shove.
 The save keeps boar deaths only; `topUpKit` gives an older save anything added
 to the starting kit since.
 
+**The clock never wraps, and nothing must be told that it moved.** Sleeping
+(`goToBed`, `DayNightCycle.wakeAt`) only moves the clock; the weather, the snow and
+the crops catch up on the next step. Anything new that passes with time must be
+worked out the same way, or a night slept leaves it behind. The bed (`src/world/bed/`)
+is in `cottageEast`; its block is as high as the walls, because from anything lower
+the climb reaches the wall's top. The bed's mesh exists before its model arrives and is
+forced into the loading frames (`drawEveryWay`): anything else first seen indoors
+needs the same.
+
 **What the player carries is one flat array** (`src/items/`): the bar, the bag,
 the off hand and the belt are ranges of it, so one rule moves anything
 anywhere. `Carrying` owns both the slots and what is drawn in the hands, and
@@ -649,6 +666,16 @@ square is 1 m, so there is nothing to paint on, and no patch has to be rebuilt
 while the game runs. Adding a grass blocker while playing goes through
 `GrassBlockerGrid.add` and `Meadow.refreshArea`, never `setBlockers`, which
 rewrites all 200,000 blades.
+
+**Crops are saved as deeds, not as growth** (`src/world/farm/`, guide in its
+README): square, kind, hour sown, hours watered. `CropField` replays the weather
+from the sowing, so walking, sleeping, the menu's clock and a load must all give the
+same field: never store growth, and never let `passHour` read anything but its
+arguments. Crop numbers are in `cropKinds.ts`; after changing one, simulate several
+years of weather before trusting it. `workTheField` decides what `E` does by what is in
+hand. **`topUpKit` gives each thing once** (`given`, in the save): seed that is used up
+must not come back. A model's stages and levels are named in both `build_crops.py` and
+`cropModels.ts`.
 
 **Models made in Blender reach the game as one GLB per object**
 (`src/world/models/`): every detail level in one file, meshopt-compressed,
@@ -944,6 +971,8 @@ src/world/water/    the sea's waves, the player's rings and splashes, and the wa
 src/world/rocks/    loose stones
 src/world/models/   models made in Blender: the GLB reader, detail levels, thin instances
 src/world/barrels/  the barrels by the houses: where they stand, their blocks, their material
+src/world/bed/      the player's bed: its place in the cottage, its block, its model
+src/world/farm/     broken ground; crops/ is what is sown, how it grows and how it is drawn
 src/world/roads/    the roads between settlements, and the village's cobbles
 src/world/seasons/  the growing year: leaf colour, bare winter, falling leaves, flowers, frost
 src/world/light/    mountains shading the valleys: the worker's sweep, its texture and plugin
