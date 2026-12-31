@@ -153,6 +153,8 @@ export function showWorldNow(world: World): void {
   tellWinter(world, 0);
   lightTheNight(world, 0);
   liveTheirDay(world, 0);
+  // Where they are: no frame of play has put them there yet, and a new game opens where they were made.
+  world.villagers.present(1);
   dayNight.refresh();
   world.sky.repaint();
 }

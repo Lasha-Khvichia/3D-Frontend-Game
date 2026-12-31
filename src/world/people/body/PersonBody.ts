@@ -26,6 +26,7 @@ export const OUTFITS = {
   night: ["skin", "feet", "linen", "hose", "hair", "beard", "brows"],
 } as const satisfies Record<string, readonly Layer[]>;
 export type Outfit = keyof typeof OUTFITS;
+export type Wardrobe = Readonly<Record<Outfit, readonly Layer[]>>;
 
 const ONE = Vector3.One();
 /** The box he is always inside, whatever he does: his bones carry him far out of his first stance. */
@@ -56,6 +57,7 @@ export class PersonBody {
     scene: Scene,
     name: string,
     readonly materials: BodyMaterials,
+    private readonly wears: Wardrobe = OUTFITS,
   ) {
     this.root = new Mesh(name, scene);
     this.skeleton = new Skeleton(`${name}-bones`, `${name}-bones`, scene);
@@ -96,7 +98,7 @@ export class PersonBody {
 
   /** His shape, once it is here: every outfit is sewn together now. */
   arrive(body: Body): void {
-    for (const [outfit, layers] of Object.entries(OUTFITS) as [Outfit, readonly Layer[]][]) {
+    for (const [outfit, layers] of Object.entries(this.wears) as [Outfit, readonly Layer[]][]) {
       for (const level of LEVELS) {
         const [cloth, hair] = this.drawn[outfit][level];
         const worn = layers.filter((layer) => !HAIR.includes(layer));
@@ -122,6 +124,13 @@ export class PersonBody {
     this.everything = on;
     for (const mesh of this.meshes) mesh.alwaysSelectAsActiveMesh = on;
     this.apply();
+  }
+
+  /** For a body that comes and goes with a player: the villagers never do. */
+  dispose(): void {
+    this.root.dispose();
+    this.skeleton.dispose();
+    for (const material of Object.values(this.materials)) material.dispose(false, true);
   }
 
   private apply(): void {

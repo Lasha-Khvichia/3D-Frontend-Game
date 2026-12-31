@@ -105,6 +105,13 @@ export class Farming {
     return pressed ? "" : "E  break the ground";
   }
 
+  /** Squares somebody else broke, in a game joined to this one. */
+  breakSquares(keys: readonly number[], eye: Vector3): void {
+    const broken = keys.filter((key) => till(cellXOf(key), cellZOf(key)));
+    for (const key of broken) this.clearGrass(cellXOf(key), cellZOf(key));
+    if (broken.length > 0) this.soil.relay(eye);
+  }
+
   private breakGround({ cellX, cellZ }: AimedSquare, eye: Vector3): void {
     if (!till(cellX, cellZ)) return;
     this.clearGrass(cellX, cellZ);

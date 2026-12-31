@@ -11,6 +11,9 @@ export type DayNightCycleOptions = {
   realSecondsPerGameDay?: number;
 };
 
+/** A clock somebody else keeps: given ours and the seconds since, what ours should say. */
+export type LeadingClock = { next(own: number, seconds: number): number };
+
 /**
  * Drives the sun and moon, the sky's colours and the light from the in-game
  * clock and calendar.
@@ -26,6 +29,8 @@ export class DayNightCycle {
   private readonly clock: TimeOfDay;
   private readonly report = new CalendarReport();
   private clockFrozen = false;
+  /** The friend's clock while we visit them, or null while ours is our own. */
+  private leader: LeadingClock | null = null;
 
   constructor(scene: Scene, options: DayNightCycleOptions = {}) {
     this.sunAndMoon = new SunAndMoon(scene);
@@ -59,8 +64,21 @@ export class DayNightCycle {
     this.apply();
   }
 
+  /** True in a friend's world: the menu and the bed then leave the clock alone. */
+  get isLed(): boolean {
+    return this.leader !== null;
+  }
+
+  /** Keeps to somebody else's clock from now on, starting at once. */
+  follow(leader: LeadingClock): void {
+    this.leader = leader;
+    this.advance(0);
+  }
+
   advance(fixedDeltaSeconds: number): void {
-    if (!this.clockFrozen) this.clock.advance(fixedDeltaSeconds);
+    const { clock, leader } = this;
+    if (leader) clock.setTotal(leader.next(clock.totalHours, fixedDeltaSeconds));
+    else if (!this.clockFrozen) clock.advance(fixedDeltaSeconds);
     this.apply();
   }
 

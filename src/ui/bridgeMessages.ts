@@ -4,6 +4,7 @@ import type { Forecast } from "../world/weather/forecast";
 import type { Stack } from "../items/slots";
 import type { WeatherKind } from "../world/weather/weatherKinds";
 import type { SlotSummary } from "../save/slotSummary";
+import { ALONE, type OnlineStatus } from "../online/onlineStatus";
 
 /** Everything the game publishes to React. Game -> React, one way. */
 export type GameStats = {
@@ -73,6 +74,8 @@ export type GameStats = {
   saveRefused: string;
   /** What happened to the last file imported. */
   saveMessage: string;
+  /** Playing with a friend: how far it has come. */
+  online: OnlineStatus;
 };
 
 /** Everything React asks the game to do. React -> game, one way. */
@@ -89,7 +92,11 @@ export type OverlayCommand =
   | { readonly type: "play-save"; readonly slot: number }
   | { readonly type: "delete-save"; readonly slot: number }
   | { readonly type: "export-save"; readonly slot: number }
-  | { readonly type: "import-save"; readonly slot: number; readonly text: string };
+  | { readonly type: "import-save"; readonly slot: number; readonly text: string }
+  | { readonly type: "online-invite" }
+  | { readonly type: "online-answer"; readonly code: string }
+  | { readonly type: "online-accept"; readonly code: string }
+  | { readonly type: "online-end" };
 
 export const EMPTY_STATS: GameStats = {
   backend: "unknown",
@@ -130,4 +137,5 @@ export const EMPTY_STATS: GameStats = {
   activeSave: 1,
   saveRefused: "",
   saveMessage: "",
+  online: ALONE,
 };

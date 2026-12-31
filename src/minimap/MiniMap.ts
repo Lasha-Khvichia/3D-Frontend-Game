@@ -5,6 +5,7 @@ import { createMiniMapCamera } from "./createMiniMapCamera";
 import { FlatMap } from "./FlatMap";
 import { MiniMapPicture } from "./MiniMapPicture";
 import { blendPose, createPose, POSE_TRANSITION_SECONDS } from "./miniMapPoses";
+import { friendPlace } from "../online/friendPlace";
 import { drawMiniMapDecor, type MiniMapDecor } from "./drawMiniMapDecor";
 import { readMiniMapCanvas } from "../ui/bridge";
 import type { SunAndMoon } from "../world/SunAndMoon";
@@ -55,6 +56,7 @@ export class MiniMap {
     moonUp: false,
     overheadBlend: 0,
     groundSquash: 1,
+    friendBearing: null,
   };
 
   constructor(scene: Scene) {
@@ -119,6 +121,9 @@ export class MiniMap {
     const pitch = this.placeCamera(player, aloft);
     this.flatMap.follow(player.position.x, player.position.z, player.rotation.y, this.blend);
     this.updateDecor(player.rotation.y, pitch, sky);
+    const { x, z } = player.position;
+    const friend = friendPlace;
+    this.decor.friendBearing = friend.isHere ? Math.atan2(friend.x - x, friend.z - z) : null;
   }
 
   /** Runs on the fixed step, so the slide takes the same time at any frame rate. */

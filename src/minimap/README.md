@@ -51,6 +51,10 @@ playing would build its shaders then, and stop the game.
 **Window resized**: the target is remade at the corner's size in real pixels
 (`miniMapCorner`).
 
+**With a friend** (`src/online/friendPlace.ts`). The 3D map has a blue dart on a ring, pointing
+the way to them. The 2D map has a blue arrow where they are, or on its rim when they are
+further off, and is painted again when they move.
+
 ## Rules that fail silently
 
 - **Hand the target its meshes through `getCustomRenderList`, never

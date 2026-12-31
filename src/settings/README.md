@@ -68,6 +68,10 @@ never gets a new value at High.
 in IndexedDB. The settings are how you like to play and belong to the browser;
 a save is how far you have got and belongs to a slot.
 
+**In a friend's world** the binder drops the menu's date, time and weather commands
+(`DayNightCycle.isLed`): the clock and the sky are the friend's. `playerName` is the name they
+see over your head.
+
 ## Who reaches what
 
 Only the player, through the pause menu's sections. The game reads the store

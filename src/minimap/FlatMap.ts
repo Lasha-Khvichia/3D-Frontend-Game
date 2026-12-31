@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { friendPlace } from "../online/friendPlace";
 import { readMiniMapCanvas, readWorldMap } from "../ui/bridge";
 import type { WorldMapPicture } from "../world/map/paintWorldMap";
 import { drawMapPiece } from "./drawMapPiece";
@@ -51,12 +52,18 @@ export class FlatMap {
     const { x, z, yaw } = this.you;
     const map = readWorldMap();
     const place = [x / LEAST_MOVE, z / LEAST_MOVE, yaw / LEAST_TURN, this.wide / LEAST_TURN];
+    if (friendPlace.isHere) {
+      const { x: friendX, z: friendZ, yaw: friendYaw } = friendPlace;
+      place.push(friendX / LEAST_MOVE, friendZ / LEAST_MOVE, friendYaw / LEAST_TURN);
+    }
     const wanted = [canvas, map, ...place.map(Math.round)];
-    if (wanted.every((part, index) => part === this.painted[index])) return;
+    const { painted } = this;
+    const isSame = wanted.length === painted.length;
+    if (isSame && wanted.every((part, index) => part === painted[index])) return;
 
     this.painted = wanted;
     this.lastPainted = now;
-    drawMapPiece(canvas, map, this.you, this.reachOn(map));
+    drawMapPiece(canvas, map, this.you, this.reachOn(map), friendPlace);
   }
 
   private reachOn(map: WorldMapPicture | null): number {

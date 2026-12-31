@@ -135,6 +135,14 @@ A new system is a line in its builder and a line here.
 things in hand, thrown snow and the sea are placed between the last two steps, at the same
 moment. It is for the picture only: nothing the game decides belongs there.
 
+**With a friend** (`src/online/`). `main.ts` steps `OnlinePlay` after the save and presents it
+after the world. It is not part of `World`: it reads the world, and the world does not know it.
+
+**The first step is taken behind the loading screen** (`openWhenReady`), once everything has been
+drawn. Until a step has run, every tool lies at the eye and no snow stands on the ground, and the
+menu of a new game showed both. The tools must not be hidden before that: drawing them builds
+their shaders.
+
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step
 has run. This brings everything up to the opening moment, then draws it:
 anything the first step would change on screen (the mini-map's place, the

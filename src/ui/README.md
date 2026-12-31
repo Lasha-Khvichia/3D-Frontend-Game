@@ -109,6 +109,12 @@ prompt for as long as it takes to read, and `runSpeech` counts it down with the 
 in the step, so a message waits while the game is paused. Do not call `publishNotice`
 from anywhere else, or two messages take each other off the screen.
 
+**Online** (`OnlineSettings.tsx`): playing with a friend. `StartOnline` has your name and the
+two ways to begin, `CodeToGive` and `CodeToPaste` are the two codes, `EndOnline` gives up or
+ends the visit. It reads the `online` stat and sends the four `online-…` commands. Copying needs
+a secure page (https or localhost); elsewhere the button selects the code and says Ctrl+C.
+`FriendOnMap` draws the friend on the big map. The rest is in `src/online/README.md`.
+
 ## Who reaches what
 
 The player, whenever the game is paused (the mouse is free). Commands such as

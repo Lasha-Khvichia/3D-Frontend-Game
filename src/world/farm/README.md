@@ -69,6 +69,10 @@ no size is drawn, so its shader is built while the game loads.
 
 The models come from `tools/blender/build_crops.py`.
 
+**With a friend** (`src/online/SharedDeeds.ts`). `Farming.breakSquares` breaks the squares the
+friend broke. `CropField.setDown` puts one square as it stands in their game, and grows it from
+its sowing to now, as a loaded save is.
+
 ## Who reaches what
 
 The player, with the right thing in hand (see the table). The save reads and

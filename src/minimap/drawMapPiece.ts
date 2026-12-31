@@ -1,3 +1,4 @@
+import type { FriendPlace } from "../online/friendPlace";
 import type { WorldMapPicture } from "../world/map/paintWorldMap";
 
 /** The sheet's own colour, for what lies past its edge and until the map is painted. */
@@ -5,6 +6,10 @@ const PAPER = "rgb(222 205 166)";
 const INK = "rgb(66 44 26)";
 /** The arrow on the big map (`.world-map__you`). */
 const RED = "rgb(170 36 28)";
+/** The friend you play with; the same on the big map. */
+const BLUE = "rgb(32 84 150)";
+/** Share of the way to the edge at which a friend who is off the map is shown. */
+const RIM = 0.88;
 
 /**
  * Fills the mini-map's canvas with the piece of the world map round the player, `reach`
@@ -15,6 +20,7 @@ export function drawMapPiece(
   map: WorldMapPicture | null,
   you: { readonly x: number; readonly z: number; readonly yaw: number },
   reach: number,
+  friend: FriendPlace,
 ): void {
   const context = canvas.getContext("2d");
   if (!context) return;
@@ -29,7 +35,13 @@ export function drawMapPiece(
     write(context, label.text, across, down - size * 0.1, size * 0.06, INK);
   }
   write(context, "N", size / 2, size * 0.075, size * 0.09, RED);
-  drawArrow(context, you.yaw);
+  if (friend.isHere) {
+    const [east, north] = [(friend.x - you.x) / reach, (friend.z - you.z) / reach];
+    // Too far for this map: on its rim, in the right direction.
+    const held = Math.min(1, RIM / Math.max(Math.abs(east), Math.abs(north), RIM));
+    drawArrow(context, friend.yaw, BLUE, east * held, north * held);
+  }
+  drawArrow(context, you.yaw, RED, 0, 0);
 
   const line = size * 0.012;
   context.strokeStyle = INK;
@@ -61,18 +73,18 @@ function write(context: Context, text: string, x: number, y: number, tall: numbe
   context.fillText(text, x, y);
 }
 
-/** The big map's arrow, in the middle, pointing the way the player faces. */
-function drawArrow(context: Context, yaw: number): void {
+/** The big map's arrow, the way somebody faces: `east` and `north` go from -1 to 1 over the map. */
+function drawArrow(context: Context, yaw: number, colour: string, east: number, north: number) {
   const size = context.canvas.width;
   context.save();
-  context.translate(size / 2, size / 2);
+  context.translate((size / 2) * (1 + east), (size / 2) * (1 - north));
   context.rotate(yaw);
   context.scale(size * 0.0068, size * 0.0068);
   const arrow = new Path2D("M0 -10 L7 8 L0 4 L-7 8 Z");
   context.lineWidth = 2.4;
   context.strokeStyle = PAPER;
   context.stroke(arrow);
-  context.fillStyle = RED;
+  context.fillStyle = colour;
   context.fill(arrow);
   context.restore();
 }

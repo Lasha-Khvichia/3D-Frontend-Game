@@ -18,6 +18,7 @@ const NORTH = 0;
 export function goToBed(world: World, facing: Vector3, pressed: boolean): string {
   const { bed, blackout, player, sound } = world;
   if (!bed.isLookedAt(player.controller.camera.globalPosition, facing)) return "";
+  if (world.dayNight.isLed) return "The night passes when your friend sleeps: this is their world";
   if (pressed) {
     sound.deed("sleep");
     blackout.start("You sleep…", () => getUp(world));

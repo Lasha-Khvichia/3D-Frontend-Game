@@ -2610,6 +2610,40 @@ two draw calls. One step of his day takes about 0.1 ms.
 **What is missing:** he makes no sound when he walks, leaves no prints in the snow, wears the same
 clothes in winter, does not mind a sword, and never blinks.
 
+## Playing with a friend
+
+One friend can visit your world. In the menu, **Online**:
+
+1. Write your name. Press **Invite a friend to my world**, then **Copy**, and send the code.
+2. Your friend opens the same version of the game, pastes the code in **Online** and presses
+   **Join**. They get a reply code and send it back.
+3. Paste the reply and press **Connect**.
+
+The two games speak straight to each other over UDP. There is no game server. About twenty
+places a second go each way, a few kilobytes. The friend is drawn 0.12 s late, which is what
+makes their walk smooth on an uneven line.
+
+You share the clock, the weather, the field, the fires, the doors and the shutters. Each has
+their own bag, health, boars and dug snow. Only the host can move the clock or sleep the night
+through. Time stands still for both while the host is in the menu.
+
+**The guest's own game is safe.** It is saved as they join, and nothing is written during the
+visit. Going home loads it again, with the bag they came with.
+
+What was measured, on one computer with two windows (WebGPU, High):
+
+| What                                         | Measured                  |
+| -------------------------------------------- | ------------------------- |
+| from Connect to playing                      | under 0.5 s               |
+| the same with the reply pasted a minute late | 0.3 s                     |
+| a middle frame alone, and with the friend    | 6.8 ms, 7.2 ms            |
+| the friend's walk, off a steady line         | at most 5 cm              |
+| the host's menu as the friend arrives        | stops once, for up to 1 s |
+
+**What can stop it.** Each player learns the other's internet address: that is what a direct
+connection is. Some mobile and company networks let no such connection in. Only a paid relay
+server gets past those, and there is none. `src/online/README.md` has the rules for the code.
+
 ## Starting over
 
 **Start over from the first day**, under the pause menu's buttons, wipes the
@@ -4096,6 +4130,7 @@ src/world/barrels/   the barrels by the houses
 src/world/bed/       the player's bed
 src/world/forest/    the forests of both maps
 src/world/farm/      broken ground, and crops/: what is sown in it and how it grows
+src/online/    playing with one friend: the link, the codes, the shared clock and deeds
 src/player/    the bean, its camera, controls, collisions, footing on the ground
 src/player/flight/  the broom: how it flies, the wind and lightning on it, its two models
 src/minimap/   the mini-map: a second camera and its decorations, or a piece of the painted map

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { ControlsSettings } from "./ControlsSettings";
 import { GameplaySettings } from "./GameplaySettings";
 import { GraphicsSettings } from "./GraphicsSettings";
+import { OnlineSettings } from "./OnlineSettings";
 import { PerformanceSettings } from "./PerformanceSettings";
 import { SavesSettings } from "./SavesSettings";
 import { SoundSettings } from "./SoundSettings";
@@ -16,4 +17,5 @@ export const MENU_SECTIONS: readonly { name: string; Rows: ComponentType }[] = [
   { name: "World", Rows: WorldSettings },
   { name: "Sound", Rows: SoundSettings },
   { name: "Saves", Rows: SavesSettings },
+  { name: "Online", Rows: OnlineSettings },
 ];

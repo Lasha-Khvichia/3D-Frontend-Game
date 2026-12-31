@@ -6,18 +6,12 @@ import type { ModelQuality } from "../../settings/gameSettings";
 import { MODEL_REACH } from "../models/modelReach";
 import { createRockCollider } from "../rocks/createRockCollider";
 import { throwLightBack } from "./body/bodyMaterials";
-import type { Level } from "./body/loadBody";
+import { levelAt } from "./body/levelAt";
 import type { PersonBody } from "./body/PersonBody";
 import type { Hour } from "./day/dayRules";
 import type { Villager } from "./Villager";
 import { turnTo } from "./Walker";
 
-/** Metres to which each level is drawn on High. Past the last he is a few pixels, and is not. */
-const DRAWN_TO: readonly (readonly [Level, number])[] = [
-  ["near", 9],
-  ["mid", 34],
-  ["far", 170],
-];
 /** Metres past which nobody watches him walk: he is simply where the hour says. */
 const UNSEEN = 200;
 /** A clock that moves this many hours in one step was moved by hand, or by a night's sleep. */
@@ -90,7 +84,7 @@ export class Villagers {
         villager.yard.splitLog();
         this.blow(villager.at);
       }
-      const level = this.levelAt(away);
+      const level = levelAt(away, this.reach);
       body.show(level, villager.outfit);
       // Indoors only the fire lights him.
       throwLightBack(body.materials, villager.isIndoors ? daylight * 0.25 : daylight);
@@ -126,10 +120,6 @@ export class Villagers {
   /** For the loading frames: everybody drawn at every level, whatever the hour. */
   drawForLoading(on: boolean): void {
     for (const { body } of this.people) body.drawEverything(on);
-  }
-
-  private levelAt(away: number): Level | null {
-    return DRAWN_TO.find(([, until]) => away < until * this.reach)?.[0] ?? null;
   }
 }
 

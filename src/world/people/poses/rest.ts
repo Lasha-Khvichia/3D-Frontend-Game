@@ -60,8 +60,8 @@ export function warmHands(figure: Figure, seconds: number): void {
 }
 
 /** The pelvis over the top of whatever he sits on. */
-const SEAT = 0.1;
-const PELVIS_HEIGHT = 0.942;
+export const SEAT = 0.1;
+export const PELVIS_HEIGHT = 0.942;
 
 /** Sitting, his hands on his knees, leaning a little forward. */
 export function sit(figure: Figure, seconds: number, seatHeight: number): void {

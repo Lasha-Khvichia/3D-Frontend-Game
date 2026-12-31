@@ -4,6 +4,7 @@ import { bindSettings } from "./game/bindSettings";
 import { buildWorld } from "./game/buildWorld";
 import { enterStage } from "./game/loadingStages";
 import { openWhenReady } from "./game/openWhenReady";
+import { OnlinePlay } from "./online/OnlinePlay";
 import { attachSave } from "./save/attachSave";
 import { openSave } from "./save/openSave";
 import { presentWorld } from "./game/presentWorld";
@@ -57,6 +58,7 @@ const settings = bindSettings(world, runtime);
 
 // Where the player left off, before the first frame is drawn (src/save/).
 const save = attachSave(world, opened);
+const online = new OnlinePlay(world, scene, save);
 
 // After the settings, which carry the render distance.
 await world.streaming.growAround(world.eye);
@@ -65,10 +67,14 @@ showOpeningWorld(world);
 runtime.setSimulationStep((fixedDeltaSeconds) => {
   stepWorld(world, fixedDeltaSeconds);
   save.update(fixedDeltaSeconds);
+  online.update(fixedDeltaSeconds);
 });
 
 // Every drawn frame, between the steps: the view glides and the mouse turns it.
-runtime.setFrameUpdate((progress) => presentWorld(world, progress));
+runtime.setFrameUpdate((progress) => {
+  presentWorld(world, progress);
+  online.present(progress);
+});
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

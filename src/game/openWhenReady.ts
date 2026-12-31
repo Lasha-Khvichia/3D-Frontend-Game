@@ -1,6 +1,8 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { World } from "./buildWorld";
 import { enterStage, finishLoading, showProgress, VIEW_SHARES } from "./loadingStages";
+import { presentWorld } from "./presentWorld";
+import { stepWorld } from "./stepWorld";
 
 /** The longest the loading screen waits for any one thing before letting the player in anyway. */
 const WAIT_CAP_MS = 20_000;
@@ -41,6 +43,10 @@ export async function openWhenReady(
   await capped("every material compiled", scene.whenReadyAsync());
   showProgress(VIEW_SHARES.compiled);
   await drawEveryWay(world, scene);
+  // The first step of play, taken here: until it, every tool lies at the eye and no snow stands on
+  // the ground, and the menu showed both. What it draws anew is built behind the loading screen too.
+  stepWorld(world, 1 / 60);
+  presentWorld(world, 1);
   showProgress(VIEW_SHARES.drawn);
   await capped("the graphics card to finish", graphicsCardFinished(scene));
   finishLoading();

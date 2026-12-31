@@ -7,6 +7,7 @@ import type { House } from "../houses/buildHouse";
 import type { PlacedOpening } from "../houses/placeOpenings";
 import { Door } from "./Door";
 import { hangDoor, hangShutters } from "./hangOpenings";
+import type { OpeningState } from "./OpeningState";
 import { ShutteredWindow } from "./ShutteredWindow";
 
 export type OpeningKeys = {
@@ -88,6 +89,19 @@ export class VillageOpenings {
     const done = what === "push" ? door.pushFrom(by) : door.toggleBar(by);
     this.heard(done, what === "push" ? "door" : "bar", door);
     return done;
+  }
+
+  /** How every door, and then every pair of shutters, is left. A place in this list is the same in every game. */
+  get left(): readonly OpeningState[] {
+    return [...this.doors, ...this.windows].map((each) => each.leftAs);
+  }
+
+  /** Leaves the one at a place in that list as somebody in another game left it, and is heard doing it. */
+  leaveAs(index: number, state: OpeningState): void {
+    const door = this.doors[index];
+    if (door) return this.heard(door.leaveAs(state), "door", door);
+    const window = this.windows[index - this.doors.length];
+    if (window) this.heard(window.leaveAs(state), "shutter", window);
   }
 
   private heard(happened: boolean, what: OpeningSound, at: { opening: PlacedOpening }): void {

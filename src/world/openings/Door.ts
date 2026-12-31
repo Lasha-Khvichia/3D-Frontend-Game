@@ -3,6 +3,7 @@ import type { Node } from "@babylonjs/core/node";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { isOutsideOf, type PlacedOpening } from "../houses/placeOpenings";
 import type { DoorBar } from "./DoorBar";
+import type { OpeningState } from "./OpeningState";
 import type { HingedLeaf } from "./createHingedLeaf";
 import { canReachBar, nearDoorway, nearLeafEdge } from "./doorReach";
 
@@ -89,6 +90,19 @@ export class Door {
   /** Pulled to by whoever has gone through it. Does nothing to one that is shut already. */
   pullShut(): void {
     this.target = 0;
+  }
+
+  /** How it is being left, whether it has got there yet or not. */
+  get leftAs(): OpeningState {
+    return { open: Math.sign(this.target), locked: this.bar.isDown };
+  }
+
+  /** Somebody in another game left it so: it swings there from where it is. True if it was not so already. */
+  leaveAs({ open, locked }: OpeningState): boolean {
+    if (open === Math.sign(this.target) && locked === this.bar.isDown) return false;
+    this.target = open * OPEN_ANGLE;
+    if (this.bar.isDown !== locked) this.bar.toggle();
+    return true;
   }
 
   /** At once, and with no sound: how it stands when nobody was there to see it done. */

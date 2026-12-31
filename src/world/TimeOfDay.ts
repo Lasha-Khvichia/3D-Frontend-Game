@@ -44,6 +44,11 @@ export class TimeOfDay {
     this.hours += (realDeltaSeconds / this.realSecondsPerGameDay) * HOURS_PER_DAY;
   }
 
+  /** Jump to a moment of the calendar, given as `totalHours` is. */
+  setTotal(hours: number): void {
+    this.hours = hours;
+  }
+
   /** Jump to an hour on the current day. Out of range wraps: 26 becomes 2. */
   set(hour: number): void {
     this.hours = this.dayNumber * HOURS_PER_DAY + wrapHours(hour);

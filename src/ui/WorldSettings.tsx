@@ -23,10 +23,15 @@ function formatDateSetting(dayOfYear: number) {
 
 export function WorldSettings() {
   const settings = useGameSettings();
-  const { timeOfDayHours, date, weatherHeld } = useGameStats();
+  const { timeOfDayHours, date, weatherHeld, online } = useGameStats();
 
   return (
     <>
+      {online.visiting && (
+        <p className="menu__refused">
+          Only {online.friend} can change the date, the time and the weather here.
+        </p>
+      )}
       <SliderRow
         label="Date"
         value={date.dayOfYear}

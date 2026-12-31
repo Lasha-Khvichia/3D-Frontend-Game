@@ -77,6 +77,11 @@ where his left palm is until it stands on the block, so it can never float. At
 **Walking** (`poses/walk.ts`). The angles are those measured on people. `STRIDE` is
 worked out from the pose itself, so his shoes do not slide.
 
+**A friend's body** (`src/online/FriendBody.ts`) is a `PersonBody` too, with a wardrobe of its own
+(`Wardrobe`) and one more movement, `ride` (`poses/ride.ts`): astride the broom. It is made when
+the friend joins and disposed when they leave; no villager ever is. `levelAt` says for both how
+finely a body is drawn.
+
 ## Clothes, and never naked
 
 Every garment is a layer of its own in the model (`Layer`). `OUTFITS` lists what is worn

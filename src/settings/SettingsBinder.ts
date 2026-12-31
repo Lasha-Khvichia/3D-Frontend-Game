@@ -51,6 +51,8 @@ export class SettingsBinder {
   constructor(private readonly targets: SettingsTargets) {
     this.unsubscribeSettings = subscribeToSettings(() => this.apply(readSettings()));
     this.unsubscribeCommands = subscribeToCommands((command) => {
+      // In a friend's world the clock and the weather are theirs.
+      if (targets.dayNight.isLed) return;
       if (command.type === "set-time-of-day") targets.dayNight.setTimeOfDay(command.hour);
       else if (command.type === "set-date") targets.dayNight.setDayOfYear(command.dayOfYear);
       else if (command.type === "set-weather") {

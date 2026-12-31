@@ -670,6 +670,11 @@
   stroke-width: 1.6;
 }
 
+/* The friend you play with, on the big map. */
+.world-map__you.is-friend path {
+  fill: rgb(32 84 150);
+}
+
 /* Shown for a second or so if the map is opened before it is painted. */
 .world-map__drawing {
   position: absolute;
@@ -1099,4 +1104,54 @@
   margin: 4px 0 0;
   color: var(--ink);
   font-size: 12px;
+}
+
+/* The Online section: a name, and the two codes that join two games. */
+.online__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+
+.online__field input,
+.online__field textarea {
+  padding: 7px 9px;
+  border: 1px solid rgb(74 47 28 / 45%);
+  border-radius: 4px;
+  background: rgb(255 250 235 / 60%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.online__field textarea {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  resize: none;
+}
+
+.online__field .menu__button {
+  flex: none;
+  align-self: flex-end;
+  padding: 6px 16px;
+}
+
+.online__field .menu__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.online__button {
+  width: 100%;
+  margin: 0 0 18px;
+}
+
+.online__words {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
 }

@@ -87,7 +87,8 @@ frozen for 2.3 s just after. Anything new that loads after the build needs a
 promise in its arrivals, or the first frame is drawn without it and its
 shaders are built twice. Anything the first step changes on screen belongs
 in `showOpeningWorld`, or the menu shows it wrong and Resume builds its
-shaders at once. While the graphics card builds shaders the whole page stops
+shaders at once. `openWhenReady` then takes one real step behind the loading screen, after the
+loading frames: until a step has run, all the tools lie at the eye. While the graphics card builds shaders the whole page stops
 drawing, the loading screen too, for about 4 s here; nothing on a page can
 draw through that.
 `FixedStepLoop` runs game logic at a fixed 60 steps per second and renders as
@@ -857,6 +858,15 @@ mornings. Phase 9 (done) is saving and the forecast: the clock, a held
 weather and the player's place are kept in the browser, and tomorrow's weather
 is read ahead from the same functions of the date.
 
+**Two can play** (`src/online/`, guide there): one invites, the friend visits, over WebRTC data
+channels (UDP) with no server of ours. Two codes swapped by chat join them. The host's clock
+rules (`DayNightCycle.follow`, `isLed`), and with it the sky, the weather and the snow.
+`SharedDeeds` finds what was done by comparing, so nothing reports to it; **anything new that is
+saved and belongs to the world must be added there**, or a guest does not see it. Nothing that
+arrives is trusted: every message has its check in `friendMessages.ts`. Raise `PROTOCOL` when a
+message changes. A guest's own save is written once and then never during the visit, and going
+home reloads the page. Test it with two Chrome windows, and once with a minute between the codes.
+
 **The village is phased.** Phase 0 (done) is bare shells. Phase 1 (done) is
 stone and timber on the walls, placed on the wall segments so it can never cover
 an opening, seeded from each house's name so the village never changes between
@@ -1105,6 +1115,7 @@ src/minimap/   the mini-map: a second camera and its decorations, or a piece of 
 src/ui/        React overlay + the bridge
 src/settings/  settings store and the binder into the game
 src/save/      the saved game: slots in IndexedDB, sections, upgrades, export
+src/online/    playing with one friend: the link, the codes, the shared clock and deeds, their body
 tools/blender/ Blender scripts that build the game's art files, run headless; villager/ makes a person
 public/textures/  what those scripts build, served as files
 ```

@@ -12,6 +12,8 @@ export type MiniMapDecor = {
    * looking straight down, about 0.55 in the chase pose.
    */
   groundSquash: number;
+  /** The way to the friend you play with, or null when alone. */
+  friendBearing: number | null;
 };
 
 const FRAME_COLOUR = "rgba(226, 232, 245, 0.55)";
@@ -19,6 +21,7 @@ const PLAYER_COLOUR = "#e8603c";
 const LETTER_COLOUR = "rgba(226, 232, 245, 0.85)";
 const SUN_COLOUR = "#ffcf5c";
 const MOON_COLOUR = "#c9d2ee";
+const FRIEND_COLOUR = "#5b9be8";
 const BELOW_HORIZON_ALPHA = 0.28;
 
 const COMPASS_POINTS: readonly { label: string; bearing: number }[] = [
@@ -63,6 +66,10 @@ export function drawMiniMapDecor(canvas: HTMLCanvasElement | null, decor: MiniMa
     decor.moonUp,
   );
   drawCompassLetters(context, centre, size, decor.playerYaw, decor.groundSquash);
+  if (decor.friendBearing !== null) {
+    const angle = decor.friendBearing - decor.playerYaw;
+    drawFriendMarker(context, centre, size, angle, decor.groundSquash);
+  }
   drawPlayerMarker(context, centre, size, decor.overheadBlend);
 }
 
@@ -114,6 +121,30 @@ function drawSkyMarker(
   context.fillStyle = colour;
   context.beginPath();
   context.arc(x, y, size * 0.035, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
+/** A blue dart on a ring inside the sun's, pointing the way to the friend. */
+function drawFriendMarker(
+  context: CanvasRenderingContext2D,
+  centre: number,
+  size: number,
+  angle: number,
+  groundSquash: number,
+): void {
+  const radius = centre - size * 0.27;
+  const long = size * 0.045;
+  context.save();
+  context.translate(centre, centre);
+  context.scale(1, groundSquash);
+  context.rotate(angle);
+  context.fillStyle = FRIEND_COLOUR;
+  context.beginPath();
+  context.moveTo(0, -radius - long);
+  context.lineTo(long * 0.8, -radius + long);
+  context.lineTo(-long * 0.8, -radius + long);
+  context.closePath();
   context.fill();
   context.restore();
 }

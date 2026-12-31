@@ -4,6 +4,7 @@ import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { PlacedOpening } from "../houses/placeOpenings";
 import type { HingedLeaf } from "./createHingedLeaf";
 import { isWithin } from "./isWithin";
+import type { OpeningState } from "./OpeningState";
 import type { WindowLatch } from "./WindowLatch";
 
 /** Swing when open. Just past square, so the shutters lie back on the wall. */
@@ -86,6 +87,21 @@ export class ShutteredWindow {
     this.latch.toggle();
     this.moving = true;
     if (this.latch.isLocked) this.target = 0;
+    return true;
+  }
+
+  /** How it is being left, whether it has got there yet or not. */
+  get leftAs(): OpeningState {
+    return { open: Math.sign(this.target), locked: this.latch.isLocked };
+  }
+
+  /** Somebody in another game left it so. True if it was not so already. */
+  leaveAs({ open, locked }: OpeningState): boolean {
+    if (open === Math.sign(this.target) && locked === this.latch.isLocked) return false;
+    // Shutters only open outwards.
+    this.target = Math.abs(open) * OPEN_ANGLE;
+    if (this.latch.isLocked !== locked) this.latch.toggle();
+    this.moving = true;
     return true;
   }
 

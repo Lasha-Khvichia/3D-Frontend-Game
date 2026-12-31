@@ -102,16 +102,24 @@ export class CropField {
     this.mark = Number.NaN;
   }
 
+  /** One square as it stands in a game joined to this one: grown from its sowing to now, in place of what was here. */
+  setDown(sown: Sown): void {
+    this.put(sown);
+    const plot = this.plots.get(sown.square)!;
+    for (let hour = Math.floor(sown.sownAt); hour < this.mark; hour += 1) this.pass(hour, [plot]);
+    this.changes += 1;
+  }
+
   private put(sown: Sown): void {
     const altitude = this.altitudeOf(sown.square);
     const watered = [...sown.watered];
     this.plots.set(sown.square, { ...sown, watered, altitude, now: { ...FRESHLY_SOWN } });
   }
 
-  private pass(hour: number): void {
+  private pass(hour: number, plots: Iterable<Plot> = this.plots.values()): void {
     if (this.plots.size === 0) return;
     cropHourAt(hour, this.heldDuring(hour), this.hour);
-    for (const plot of this.plots.values()) {
+    for (const plot of plots) {
       if (Math.floor(plot.sownAt) > hour) continue;
       const watered = plot.watered.some((when) => Math.floor(when) === hour);
       passHour(plot.now, CROPS[plot.kind], this.hour, plot.altitude, watered);

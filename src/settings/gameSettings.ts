@@ -17,6 +17,8 @@ export type GameSettings = {
   /** 0 removes the bounce entirely, 1 is full strength. */
   headBobStrength: number;
   invertLook: boolean;
+  /** What a friend sees over your head, or "" for no name. */
+  playerName: string;
   /** Holds the sun and moon still without pausing the game. */
   clockFrozen: boolean;
   /** Multiplies walking and running. The island is two kilometres across. */
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   mouseSensitivity: 1,
   headBobStrength: 1,
   invertLook: false,
+  playerName: "",
   clockFrozen: false,
   travelSpeed: 1,
   // The furthest, which is also exactly the view the island had before it was

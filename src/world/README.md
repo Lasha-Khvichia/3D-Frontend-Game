@@ -258,6 +258,10 @@ would grow them all on the page.
 material's `backFaceCulling` on a dive. Each one makes new shaders or
 pipelines, and the dive would freeze the game like the door once did.
 
+**Somebody else's clock** (`DayNightCycle.follow`). In a friend's world the clock is led by theirs
+(`src/online/FriendClock.ts`), and `isLed` is true. The menu, the bed and Frozen then leave it
+alone. Everything worked out from the hour follows without being told.
+
 ## Who reaches what
 
 - **The player** sees and walks on all of it. Ground textures and grass

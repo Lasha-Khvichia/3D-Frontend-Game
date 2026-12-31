@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { WorldMapPicture } from "../world/map/paintWorldMap";
 import { readWorldMap, subscribeToWorldMap } from "./bridge";
+import { FriendOnMap } from "./FriendOnMap";
 import { useGameStats } from "./useGameStats";
 import { useMapView } from "./useMapView";
 import { useWorldMapKeys } from "./useWorldMapKeys";
@@ -68,6 +69,7 @@ function OpenWorldMap({ picture }: { picture: WorldMapPicture }) {
             </span>
           );
         })}
+        <FriendOnMap toPixel={toPixel} upright={upright} />
         {playerPose && (
           <svg
             className="world-map__you"

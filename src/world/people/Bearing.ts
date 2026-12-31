@@ -4,9 +4,10 @@ import { jointIndex } from "./body/joints";
 import type { Doing } from "./day/homePlaces";
 import { chop, LOG_TAKES, type Chopping } from "./poses/chop";
 import { sit, sleep, stand, warmHands } from "./poses/rest";
+import { ride } from "./poses/ride";
 import { STRIDE, swingAt, walk } from "./poses/walk";
 
-export type Motion = Doing | "walk";
+export type Motion = Doing | "walk" | "ride";
 
 /** Seconds from one way of holding himself to another. Sitting down and lying down take longer. */
 const CHANGES_IN = 0.45;
@@ -85,6 +86,9 @@ export class Bearing {
         break;
       case "sleep":
         sleep(figure, time, top);
+        break;
+      case "ride":
+        ride(figure, time, top);
         break;
       case "chop":
         this.chopTime = (this.chopTime + seconds) % LOG_TAKES;
