@@ -19,6 +19,8 @@ export function advanceCloudFrame(
 ): void {
   state.before.copyFrom(state.view);
   state.camera = camera;
+  camera.globalPosition.subtractToRef(state.eyeBefore, state.moved);
+  state.eyeBefore.copyFrom(camera.globalPosition);
   state.view.readFrom(camera, engine);
   const first = state.history === null;
   state.history = history;

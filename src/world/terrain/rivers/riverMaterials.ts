@@ -1,5 +1,5 @@
 import { frostSurface } from "../../seasons/FrostPlugin";
-import { iceSurface } from "../../weather/snow/RiverIcePlugin";
+import { iceSurface } from "../../weather/snow/ice/IcePlugin";
 import { snowSurface } from "../../weather/snow/SnowGroundPlugin";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -19,7 +19,6 @@ export function createRiverMaterials(scene: Scene) {
   // Its depth is kept, and it is drawn before the sea (`Rivers`): the sea's own
   // sheet runs on under the river where its bed is cut that low, and showed through.
   water.needDepthPrePass = true;
-  // It freezes in deep winter; the sea, with its own material, never does.
   iceSurface(water);
   waterSurface(water, false);
 

@@ -12,6 +12,8 @@ const SWING_RATE = 7;
 /** Being this close to the window counts as being able to reach it. */
 const REACH = 1.5;
 const SHUT_ANGLE = 0.05;
+/** Radians from its place at which a shutter has stopped. */
+const AT_REST = 1e-4;
 
 /**
  * A window with a pair of shutters and a bolt.
@@ -27,6 +29,8 @@ const SHUT_ANGLE = 0.05;
 export class ShutteredWindow {
   private angle = 0;
   private target = 0;
+  /** False once everything has come to rest: 94 windows stand still, and cost nothing. */
+  private moving = true;
   private readonly baseYaw: number[];
 
   constructor(
@@ -39,6 +43,11 @@ export class ShutteredWindow {
 
   get isOpen(): boolean {
     return Math.abs(this.angle) > SHUT_ANGLE;
+  }
+
+  /** How far they stand open: 0 shut, 1 back against the wall. */
+  get openShare(): number {
+    return this.isOpen ? Math.min(1, Math.abs(this.angle) / OPEN_ANGLE) : 0;
   }
 
   get isLocked(): boolean {
@@ -67,6 +76,7 @@ export class ShutteredWindow {
   toggleOpen(player: Vector3): boolean {
     if (this.latch.isLocked || !this.isInReach(player)) return false;
     this.target = this.isOpen ? 0 : OPEN_ANGLE;
+    this.moving = true;
     return true;
   }
 
@@ -74,11 +84,13 @@ export class ShutteredWindow {
   toggleLatch(player: Vector3): boolean {
     if (!this.isInReach(player)) return false;
     this.latch.toggle();
+    this.moving = true;
     if (this.latch.isLocked) this.target = 0;
     return true;
   }
 
   update(seconds: number): void {
+    if (!this.moving) return;
     this.angle += (this.target - this.angle) * Math.min(1, seconds * SWING_RATE);
     this.leaves.forEach((leaf, index) => {
       // The two shutters mirror each other: each swings out from its own jamb.
@@ -86,6 +98,7 @@ export class ShutteredWindow {
       leaf.hinge.computeWorldMatrix(true);
       leaf.collider.computeWorldMatrix(true);
     });
-    this.latch.update(seconds, !this.isOpen);
+    const resting = this.latch.update(seconds, !this.isOpen);
+    this.moving = !resting || Math.abs(this.target - this.angle) > AT_REST;
   }
 }

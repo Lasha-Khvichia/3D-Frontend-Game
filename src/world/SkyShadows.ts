@@ -8,6 +8,7 @@ import type { ShadowQuality } from "../settings/gameSettings";
 import { buildSkyShadows } from "./shadows/buildSkyShadows";
 import { followWithFarShadows } from "./shadows/farSunShadows";
 import { CAMERA_DISTANCE } from "./shadows/nearSunShadows";
+import { ShadowCasterFilter } from "./shadows/ShadowCasterFilter";
 
 /** Babylon's darkness counts the light let through. The sky fills the sun's shadows in, and nothing fills the moon's. */
 const LET_THROUGH = { sun: 0.58, moon: 0 } as const;
@@ -34,9 +35,12 @@ export class SkyShadows {
   private focus: Vector3 | null = null;
   private byDay = true;
   private lit = true;
+  /** Which of the casters are worth drawing. */
+  readonly filter = new ShadowCasterFilter();
 
   constructor(private readonly light: DirectionalLight) {
     this.shadows = buildSkyShadows(light, "high");
+    this.filter.attachTo(this.shadows);
   }
 
   /** "off" removes the whole shadow pass; the others trade sharpness and reach for cost. */
@@ -48,6 +52,7 @@ export class SkyShadows {
     const casters = [...(this.shadows.getShadowMap()?.renderList ?? [])];
     this.shadows.dispose();
     this.shadows = buildSkyShadows(this.light, quality);
+    this.filter.attachTo(this.shadows);
     for (const mesh of casters) this.shadows.addShadowCaster(mesh, false);
     // The menu changes this while paused, when no step would.
     this.update(this.byDay, this.lit);

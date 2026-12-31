@@ -14,19 +14,22 @@ export type WorldWeather = ReturnType<typeof buildWeather>;
 
 /**
  * The weather and everything it does. It is worked out from the date every
- * step and handed to its `followers` — the sky's colour and clouds, the fog,
- * the trees, the grass, the smoke — and it brings down rain and snow, wet
- * ground, lying snow and ice, and lightning.
+ * step and handed to its `followers` — the clouds, the trees, the grass, the
+ * smoke — as it is on the ground, and to its `watchers` — the light, the fog —
+ * as it is at the player's height. It brings down rain and snow, wet ground,
+ * lying snow and ice, and lightning.
  */
 export function buildWeather(
   scene: Scene,
   land: Land,
   houses: readonly House[],
   followers: readonly WeatherListener[],
+  watchers: readonly WeatherListener[],
 ) {
   const { terrain, dayNight, godRays, sky, eye } = land;
-  const weather = new Weather(eye);
+  const weather = new Weather(eye, terrain);
   for (const listener of followers) weather.addListener(listener);
+  for (const watcher of watchers) weather.addWatcher(watcher);
 
   // Rain, sleet, hail and snow falling, and kept out from under every roof.
   const falling = attachPrecipitation(scene, {
@@ -56,7 +59,7 @@ export function buildWeather(
   for (const mesh of lightning.meshes) godRays.excludeFromOcclusion(mesh);
 
   // What tomorrow brings, from the same function of the date the day will run.
-  const forecast = new ForecastReport(eye);
+  const forecast = new ForecastReport(eye, terrain);
 
   return { weather, falling, wet, snow, lightning, forecast };
 }

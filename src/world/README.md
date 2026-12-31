@@ -54,7 +54,7 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    range plus 200 m that has not been done and whose ground has grown
    (`grid.holds`, which asks the workers for it if not).
 3. It makes 16 tries at that tile's stones a step (`scatterTileStones`),
-   seeded by the tile and kept by `roomForRock`, until its 48 are done.
+   seeded by the tile and kept by `roomForRock`, off the forests' trees too, until its 48 are done.
 4. `Boulders` gives each new stone its grass outline, one a step, puts it in
    the grass grid and refreshes the blades round it. Then it can be built.
 5. Once the coarse ground has grown, `wildDens` throws dens at the whole
@@ -75,6 +75,19 @@ Babylon every frame. Settings reach it only through `SettingsBinder`.
    arrives.
 4. `M` only says where the player stands, at once. If the picture is not
    finished, the rest is hurried in 10 ms slices.
+5. The 2D mini-map is a piece of the same picture. While it is chosen the painting takes
+   3 ms every 16 ms and does not wait for idle moments (`Haste`): on a busy machine those
+   are so rare that the corner stayed empty for minutes.
+
+**What the menu's Performance switches change here.**
+
+- **Skip unseen shadows** (`shadows/ShadowCasterFilter.ts`): the sky's shadow map draws
+  only what stands inside the light's box, or between it and the light. A mesh with many
+  copies always counts as inside: its bounds do not say where they all are.
+- **Simpler far houses** (`WorldStreaming`, `houseDistanceGroups.ts`): shutters and beams
+  go past 60 m and not 150 m, bolts and door bars past 8 m and not 40 m.
+- **Thinner grass** (`Meadow`, `GrassTintPlugin`): fewer blades, each wider.
+- **Always on:** a window at rest is skipped by the step (`openings/ShutteredWindow.ts`).
 
 **How a model made in Blender gets into the world** (`models/`, `barrels/`, `bed/`, `farm/crops/`).
 
@@ -94,11 +107,23 @@ south side of the village street, fourth from the west. `bedPlaceIn` puts it in 
 Its block is as high as the walls: from the top of a bed the player could climb onto
 the top of the wall. Going to bed is in `src/game/goToBed.ts`.
 
+**The wooden floors** (`houses/buildFloors.ts`).
+
+1. `layFloorBoards` lays each room with boards the long way, and each doorway with two
+   across the way. They are drawn from the house's name, so they never change.
+2. `buildFloors` makes them all one mesh and one draw call, 4,920 triangles for 25 houses.
+3. The top is 2 cm over the ground (`FLOOR_TOP`) and nothing collides with it. Anything
+   that lies on a floor, like the snow off the boots, lies at `FLOOR_TOP`.
+
+**The forests** have their own guide: `forest/README.md`. `woodShareAt` says how closely
+trees stand at a place. The ground under them is painted darker (`terrainColour`), with
+less grass (`terrainSoil.shadeAt`) and fewer flowers.
+
 **The fields** have their own guide: `farm/README.md`.
 
 **What arrives after the world is built** says so with a promise the
 loading screen waits for (`src/game/openWhenReady.ts`): `GroundDetail.ready`,
-`Barrels.ready`, `Bed.ready`, `CropPlants.ready`, `Sky.cloudsReady`. Anything new that loads later needs one
+`Barrels.ready`, `Bed.ready`, `CropPlants.ready`, `Forest.ready`, `Sky.cloudsReady`. Anything new that loads later needs one
 there, or the first frame is drawn without it and the graphics card builds
 its shaders twice. The clouds are traced once on arrival though the game is
 paused, or they stay missing behind the menu. `SunGodRays.attach` lets the
@@ -125,7 +150,30 @@ the sea is, and which way.
 player (`Meadow`, `GrassField`). The season colours the shared blade, and
 `GrassTintPlugin` gives each blade its own shade from where it stands. It also
 thins each patch out over its last 30%, measured from the eye (`grassEye`): from
-the air the patch was a green square with sharp edges.
+the air the patch was a green square with sharp edges. As a patch slides, `GrassMoves`
+moves its blocks a few a step, the nearest first, within a budget. `NearDetail` fades
+the grass and the snow's shape out over 42 to 60 m/s, where nobody can see them.
+
+**How warm it is** has its own guide: `warmth/README.md`. The weather gives the
+temperature of the open air. The houses' rooms, the hollows at night and the warm air
+over the fields are worked out there.
+
+**How the far land is drawn from the air** has its own guide: `overview/README.md`.
+
+**The weather at two heights** (`weather/weatherAloft.ts`). `weather.state` is on the ground
+under the player: the grass, the trees, the snow and the crops follow it
+(`addListener`). `weather.aloft` is where the player is: over the clouds there is no rain
+and no fog, and half the wind. The sky, the falling rain and the sounds follow that
+(`addWatcher`). On foot the two are the same.
+
+**How a cloud is flown into** (`sky/`).
+
+1. The march starts at the eye, wherever it is: under the clouds, among them or over
+   them (`layerSpan`). Under 240 m up nothing differs from the view on foot.
+2. The veil the clouds are laid in stands behind the land from below, and in front of it
+   from above (`SkyDome.placeVeil`, `sky/seeThroughOrder.ts`).
+3. `CloudWeather.thicknessAt` says how thick the cloud is round a point: the broom shakes
+   in it, clothes get wet, and the air rises.
 
 **How the fire lights a room** (`fire/`). One firelight serves the whole
 village.
@@ -160,7 +208,7 @@ one directional light and one shadow map.
    a puff of steam (`createSteamPuff`), and the light fades over about four seconds.
    Lit: flames and light grow back in about two.
 3. The one firelight stays with that house and only its strength goes to 0
-   (`Hearth.glow`). Nothing is switched off, so no shader is built.
+   (`Hearth.glow`). Nothing is switched off, so no shader is built. The room cools.
 4. The smoke, the sound of the fire and the snow on the floor follow `isLit`.
 5. The saved game keeps which fires are out (`fireSection`).
 
@@ -200,7 +248,8 @@ from the coarse ground on a bigger world (`terrain/landOverview.ts`). The world'
 100 m inside the grid's end; it puts a swimmer who gets there on the nearest
 beach, up the slope of the distance to the coast (`WorldEdge.ts`). All the sea
 inside it can be swum. A flier meets a wind over the last 80 m that blows them back
-in (`windAt`). Anything new that covers the whole land takes its size from
+in (`windAt`). From 500 m up that line moves outwards, and from 900 m it is 5 km further
+out, over a floor of air (`floorAt`). Anything new that covers the whole land takes its size from
 `grid.extent`, never from a fixed half-width round the origin, and reads the
 coarse ground (`grid.coarse`), never every tile: on a bigger world that
 would grow them all on the page.
@@ -231,7 +280,8 @@ pipelines, and the dive would freeze the game like the door once did.
 - The Crescent: `terrain/crescent.ts`, then `terrain/paintedLand.ts` and
   `landInside` in `terrain/islandShape.ts`.
 - Grass: `Meadow.ts`, `GrassField.ts`, `GrassTintPlugin.ts`.
-- Weather: `weather/Weather.ts`.
+- Weather: `weather/Weather.ts`, then `weather/weatherAloft.ts`.
+- Warm and cold: `warmth/README.md`.
 - Waves and splashes: `water/README.md`.
 - Under water: `UnderwaterFog.ts`, with `src/player/Swimming.ts`.
 - The new land's stones and dens: `rocks/StoneTiles.ts`, then

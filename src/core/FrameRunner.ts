@@ -42,6 +42,9 @@ export class FrameRunner {
     }
     this.particles.release();
 
+    // Before anything is drawn: a new resolution throws the screen's picture
+    // away, and WebGPU then refuses the whole of a frame already drawn into it.
+    this.resolution.frame(this.engine.getDeltaTime());
     const frameSeconds = this.engine.getDeltaTime() / 1000;
     this.loop.advance(
       frameSeconds,
@@ -51,7 +54,6 @@ export class FrameRunner {
         scene.render();
       },
     );
-    this.resolution.frame(this.engine.getDeltaTime());
     this.stats.tick();
   }
 }

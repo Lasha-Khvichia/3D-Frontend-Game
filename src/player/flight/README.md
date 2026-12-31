@@ -19,15 +19,29 @@ how it is drawn.
 
 **One step of flight** (`BroomFlight.fly`, in place of walking).
 
-1. `W` flies where you look, up and down included. Level it is 13 m/s, a horse's
-   gallop. A dive gathers speed (up to 1.9 times that) and keeps some of it
-   after. A climb costs it. No key: it slows down and hangs in the air. `S` brakes.
-2. `A` and `D` drift, Space rises and Shift sinks, 6 m/s each. Shift held from
-   before the flight does nothing until it is let go.
-3. From 220 m over the ground it tires, and at about 240 m it rises no more
-   (`climbLeft`).
-4. The air's own speed (`air`) is added. The rider cannot stop it.
-5. The move goes through `moveWithCollisions` and then `settleOnGround`, like
+1. `W` flies where you look, up and down included, in one of three gears
+   (`broomSpeeds.ts`):
+
+   | Keys                 | Gear   | Level   | At most |
+   | -------------------- | ------ | ------- | ------- |
+   | W                    | plain  | 13 m/s  | 40 m/s  |
+   | W with Alt held      | fast   | 40 m/s  | 60 m/s  |
+   | Z or X with Alt held | rocket | 340 m/s | 340 m/s |
+
+   A dive gathers speed (up to 1.9 times) and keeps some of it after. A climb costs
+   it. No key: it slows down and hangs in the air. `S` brakes. The rocket burns by
+   itself until Alt is let go.
+
+2. `A` and `D` drift, Space rises and Shift sinks, 6 m/s each, 15 with Alt. Shift
+   held from before the flight does nothing until it is let go.
+3. At 4,200 m above the sea the air is too thin and it rises no more (`CEILING`,
+   `climbLeft`). That is over the tops of the clouds, which lie from 1,400 to 3,600 m.
+4. From 60 m/s an air cushion lifts it over the ground ahead (`airCushion.ts`), 20 m
+   clear at full speed: nobody can steer over a hill 300 m off. A rocket still
+   crashes into what the ground does not show, and is stopped short of the end of
+   the world (`WorldEdge.roomAhead`).
+5. The air's own speed (`air`) is added. The rider cannot stop it.
+6. The move goes through `moveWithCollisions` and then `settleOnGround`, like
    walking. A wall or the ground takes the speed that went into it, and `hit`
    says how hard it was.
 
@@ -36,10 +50,15 @@ how it is drawn.
 1. The broom holds its place in wind up to 3 m/s. Everything over that carries it.
 2. A third of the wind is felt at the ground, and all of it from 120 m up. So a
    storm can be crossed low, and not high.
-3. From 9 m/s felt, gusts heave, veer and roll it. Under a roof there is no wind.
-4. Rain and snow take up to 30% of its speed.
-5. At the edge of the world a wind blows back in (`WorldEdge.windAt`): it starts
-   80 m before the line where a swimmer is put back on the beach.
+3. From 9 m/s felt, gusts heave, veer and roll it, and so does the air in any cloud.
+   Under a roof there is no wind.
+4. Warm air going up lifts it, up to 4 m/s, and the air between sinks it a little
+   (`AirHere.rises`, from `src/world/warmth/risingAir.ts`). In a storm cloud it is 11.
+5. Rain and snow take up to 30% of its speed, but not from a rocket.
+6. At the edge of the world a wind blows back in (`WorldEdge.windAt`): it starts
+   80 m before the line where a swimmer is put back on the beach. High up the sky is
+   open for 5 km more, because most clouds stand there. A floor of air under it
+   (`floorAt`) keeps the flier over the empty sea.
 
 **Lightning** (`drawLightning.ts`). Each strike asks the flier before it is
 shown. From 45 m up it may take them: more often the higher, half of all strikes
@@ -66,17 +85,26 @@ level again about 25 m under the strike. That is why nobody under 45 m is struck
    the shadow on the ground.
 4. `BroomLean` leans it into turns and gives its nose, drawn between two steps.
    The Head bob setting scales the lean and the widening view.
+5. `AirStreaks` are the lines of air that rush past a rocket.
+
+**What a rocket asks of the world.** Over 42 to 60 m/s the grass and the shape of the
+snow fade out, and come back when it is slow again (`src/world/NearDetail.ts`): nobody
+can see them, and laying the grass out again every step took 13 ms.
 
 ## Rules that fail silently
 
 - **Keep the brooms on `handMaterial`**, the plain material of every held tool. Its
   shaders are there from loading, so the first take-off builds none (measured: no
   frame over 34 ms). A material of another kind must be drawn while loading.
-- **Do not raise `FASTEST` (40 m/s) without measuring.** At 60 m/s the ground
-  ahead was not ready in time on the Crescent, and the slowest frames took 74 ms.
+- **The rocket is as fast as the ground can be built.** Measured at 340 m/s: 250
+  flights on each map with no crash into bare ground, and on the Crescent 99 frames
+  in 100 under 11.3 ms. Raise it only after measuring both again.
+- **Alt opens menus and overlays in Windows.** The NVIDIA overlay takes Alt+Z, which is
+  why Alt+X lights the rocket as well.
 - **What follows the player must ask how high they are.** The shadows
   (`aimShadows`), the grass (`grassEye`), the wet ground and the mini-map all
-  took the rider's place for the ground's, and each was wrong from the air.
+  took the rider's place for the ground's, and each was wrong from the air. The
+  weather asks too: `weather.state` is on the ground, `weather.aloft` where they are.
 
 ## Who reaches what
 

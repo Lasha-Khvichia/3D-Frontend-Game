@@ -1,5 +1,6 @@
 import { SNOW_WHITE } from "../snowCover";
 import { FALLEN_GLSL, PRESS_GLSL } from "./fallenSnowShaders";
+import { SNOW_NOISE_GLSL } from "./snowNoiseShaders";
 import {
   BED_LOWEST,
   BED_SAMPLES,
@@ -54,24 +55,7 @@ vNormalW = normalize(vec3(-vSnowLies.y, 1.0, -vSnowLies.z));
     CUSTOM_FRAGMENT_DEFINITIONS: `
 ${PRESS_GLSL}
 varying vec3 vSnowLies;
-float snowHash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-float snowNoise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 t = fract(p);
-  t = t * t * (3.0 - 2.0 * t);
-  float low = mix(snowHash(cell), snowHash(cell + vec2(1.0, 0.0)), t.x);
-  float high = mix(snowHash(cell + vec2(0.0, 1.0)), snowHash(cell + vec2(1.0, 1.0)), t.x);
-  return mix(low, high, t.y);
-}
-/** Which way a field of lumps leans here: its rise along x and z. */
-vec2 snowLumps(vec2 p) {
-  float here = snowNoise(p);
-  return vec2(snowNoise(p + vec2(0.35, 0.0)) - here, snowNoise(p + vec2(0.0, 0.35)) - here);
-}
+${SNOW_NOISE_GLSL}
 /** The lean of a cut wall's grain, at a place along it and up it. */
 vec2 snowGrain(vec2 p, float close) {
   return snowLumps(p * 9.0) * 0.9 + snowLumps(p * vec2(26.0, 34.0)) * 0.5 * close;

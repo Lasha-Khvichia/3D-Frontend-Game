@@ -7,7 +7,7 @@ import type { RockShape } from "./rockShape";
 /** The player starts here, and should not start inside a stone. */
 const SPAWN_CLEARANCE = 4;
 /** Room to walk between a stone and a tree, and between two stones. */
-const TREE_GAP = 2.5;
+export const TREE_GAP = 2.5;
 export const ROCK_GAP = 2;
 /** Stones only where the ground is gentle, so burying the rim hides all of it. */
 const MAX_RISE = 0.3;

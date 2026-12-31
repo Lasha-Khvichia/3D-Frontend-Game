@@ -22,10 +22,16 @@ keys and health, and what it holds in its hands.
 7. A move blocked by something low is tried again from 0.4 m up
    (`stepOver`). Only onto somewhere standable, and only over something no
    taller than the step.
-8. The feet are put on the height grid (`terrainFooting`). The ground is not
-   a collision mesh.
+8. The feet are put on the height grid (`terrainFooting`), or on the snow over it that
+   carries them. The ground is not a collision mesh.
 9. Standing or not is decided (`isStandable`), and sliding nobody asked for is
    given back.
+
+**In snow.** The ground says how high it bears the feet (`footingAt`), how much of a walk
+and of a jump is left (`paceAt`, `jumpAt`), and how it brakes a fall (`slowFall`). All of it
+goes by weight (`src/world/weather/snow/README.md`). Anything that puts the player down
+somewhere asks `restingAt`, never `heightAt`, or they start inside the snow.
+`riseOutOfSnow` does that once for a loaded game, before the first picture.
 
 **Swimming** (`Swimming.ts`), in place of steps 2 to 9.
 
@@ -47,6 +53,9 @@ keys and health, and what it holds in its hands.
 6. The move goes through the solver. Then `settleOnGround` lays the bed
    under the feet; a dive pressing into it stops there.
 7. The speed is handed back to the legs, so wading out carries on from it.
+
+**Out of the water onto ice.** A swimmer at the edge of ice that holds climbs onto it
+(`iceEdge.ts`). Under a closed sheet there is no way up but where it is open.
 
 Shift held from before the swim does not dive until it is let go: running
 into a river must not take you under. `StrideTracker` hears no steps, jumps
@@ -114,6 +123,10 @@ some back at once (`heal`). A night in bed gives all of it (`refill`).
 boar, and asleep. `start` takes the words to show and what to do in the dark. It is
 done 0.8 s before the light comes back, which hides the work a new place and a new
 hour bring.
+
+**The cold** (`warmth/`) has its own guide: `warmth/README.md`. A cold player walks
+slower (`PlayerController.setVigour`), does not heal, and freezing takes health down to 20
+(`Health.wear`).
 
 ## Who reaches what
 

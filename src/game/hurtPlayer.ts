@@ -15,6 +15,7 @@ function wakeInTheVillage(world: World): void {
   world.player.controller.teleportTo(HOME.x, HOME.z, 0);
   world.dayNight.wakeAt(HOME.hour);
   world.health.refill();
+  world.bodyWarmth.rest();
   // A teleport must build what is round the new place before it is seen.
   world.streaming.prime(world.player.controller.bean.position);
 }

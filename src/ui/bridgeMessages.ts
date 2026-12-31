@@ -16,8 +16,23 @@ export type GameStats = {
   /** In-game hour, 0 to 24. */
   timeOfDayHours: number;
   date: CalendarDate;
-  /** Degrees Celsius where the player stands. */
+  /** Degrees Celsius at the player's face, and at their feet where a room is much colder there. */
   airTemperature: number;
+  floorTemperature: number | null;
+  /** What it feels like: with the wind, wet clothes, the sun and a fire. */
+  feltTemperature: number;
+  /** How warm the player is, 0 to 100, and whether their clothes are wet. */
+  bodyWarmth: number;
+  isWet: boolean;
+  /** Centimetres of snow where the player stands, and the millimetres each real second adds or takes. */
+  snowDepth: number;
+  snowGrowth: number;
+  /** Kilograms of the player with all they carry, and how many centimetres that sinks into the snow here. */
+  weight: number;
+  snowSinks: number;
+  /** Centimetres of ice on the rivers at the village's height, and on the sea by the beach. */
+  riverIce: number;
+  seaIce: number;
   /** What the sky is doing: "Fair", "Rain", "Blizzard", "Purple sky". */
   weather: string;
   /** The weather the menu is holding, for testing; "auto" lets it run. */
@@ -42,6 +57,8 @@ export type GameStats = {
   interactionPrompt: string;
   /** A message the world has for the player, shown large for a few seconds. */
   notice: string;
+  /** What somebody is saying to the player, or null. */
+  speech: { readonly who: string; readonly words: string } | null;
   /** Every slot the player is carrying, bar then bag then off hand then belt. */
   inventory: readonly Stack[];
   /** Which slot of the bar the main hand holds. */
@@ -83,6 +100,16 @@ export const EMPTY_STATS: GameStats = {
   timeOfDayHours: 0,
   date: dateAt(0),
   airTemperature: 0,
+  floorTemperature: null,
+  feltTemperature: 0,
+  bodyWarmth: 100,
+  isWet: false,
+  snowDepth: 0,
+  snowGrowth: 0,
+  weight: 0,
+  snowSinks: 0,
+  riverIce: 0,
+  seaIce: 0,
   weather: "",
   weatherHeld: "auto",
   forecast: null,
@@ -95,6 +122,7 @@ export const EMPTY_STATS: GameStats = {
   pointerLockRefused: "",
   interactionPrompt: "",
   notice: "",
+  speech: null,
   inventory: [],
   chosenSlot: 0,
   playerPose: null,

@@ -1,5 +1,5 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { TREE_SPECIES, type TreeSpeciesName } from "../trees/treeSpecies";
+import { SUMMER_LEAVES, type TreeSpeciesName } from "../trees/treeSpecies";
 import type { SeasonLook } from "./seasonLook";
 
 /** Which kinds keep their leaves through the winter. A pine is green in every month. */
@@ -38,7 +38,7 @@ const FRESHNESS = 0.5;
  * what is left, and the flowers go on top of both.
  */
 export function leafColourAt(species: TreeSpeciesName, look: SeasonLook, out: Color3): void {
-  out.copyFrom(TREE_SPECIES[species].leaf);
+  out.copyFrom(SUMMER_LEAVES[species]);
   if (EVERGREEN[species]) return;
   mixInto(out, AUTUMN[species], look.turn);
   mixInto(out, FRESH, look.blossom * FRESHNESS);

@@ -10,6 +10,16 @@ const SCALES = [1, 0.9, 0.8, 0.7] as const;
 const MEASURE_MS = 1000;
 /** Climbing back waits longer than stepping down, so it does not see-saw. */
 const EASY_WINDOWS_TO_CLIMB = 3;
+/**
+ * A 60 Hz screen never draws a frame in less than 16.7 ms, so there no frame is ever easy
+ * and the resolution, once down, stayed down for good. So holding 60 for long is
+ * room enough to try: 20 seconds, doubled each time the try soon proves too much.
+ */
+const HELD_FRAME_MS = 17.3;
+const FIRST_HELD_WINDOWS = 20;
+const MOST_HELD_WINDOWS = 320;
+/** A drop this soon after such a try, in windows, was the try's doing. */
+const TRY_FAILED_WITHIN = 10;
 /** A step down that bought less than this was not waiting on pixels. Each such try doubles the wait. */
 const WORTHWHILE_GAIN = 0.05;
 const FIRST_WAIT_MS = 15000;
@@ -30,6 +40,10 @@ export class AutoResolution {
   private windowMs = 0;
   private frames = 0;
   private easyWindows = 0;
+  private heldWindows = 0;
+  private heldNeeded = FIRST_HELD_WINDOWS;
+  /** Windows since the last try, or Infinity once it has proved itself. */
+  private sinceTry = Infinity;
   private beforeLastDrop = 0;
   private heldUntil = 0;
   private waitMs = FIRST_WAIT_MS;
@@ -72,10 +86,20 @@ export class AutoResolution {
       this.waitMs = FIRST_WAIT_MS;
     }
     this.easyWindows = average < EASY_FRAME_MS ? this.easyWindows + 1 : 0;
+    this.heldWindows = average < HELD_FRAME_MS ? this.heldWindows + 1 : 0;
+    this.sinceTry += 1;
     if (average > SLOW_FRAME_MS && this.step < SCALES.length - 1 && now >= this.heldUntil) {
       this.beforeLastDrop = average;
+      const tryFailed = this.sinceTry <= TRY_FAILED_WITHIN;
+      this.heldNeeded = tryFailed
+        ? Math.min(MOST_HELD_WINDOWS, this.heldNeeded * 2)
+        : FIRST_HELD_WINDOWS;
+      this.sinceTry = Infinity;
       this.change(1);
-    } else if (this.easyWindows >= EASY_WINDOWS_TO_CLIMB && this.step > 0) {
+    } else if (this.step > 0 && this.easyWindows >= EASY_WINDOWS_TO_CLIMB) {
+      this.change(-1);
+    } else if (this.step > 0 && this.heldWindows >= this.heldNeeded) {
+      this.sinceTry = 0;
       this.change(-1);
     }
   }
@@ -83,6 +107,7 @@ export class AutoResolution {
   private change(direction: 1 | -1): void {
     this.step = Math.min(SCALES.length - 1, Math.max(0, this.step + direction));
     this.easyWindows = 0;
+    this.heldWindows = 0;
     this.settling = 1;
     this.apply();
   }

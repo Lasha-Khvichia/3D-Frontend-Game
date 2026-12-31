@@ -1,5 +1,4 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Tree } from "../trees/Tree";
 
 /** Metres a leaf falls a second, and how far it swings on the way down. */
 const FALLS = 0.9;
@@ -7,6 +6,13 @@ const SWING = 0.5;
 /** A leaf leaves its tree from within this of the trunk, and from this high up in it. */
 const CANOPY = 3.5;
 const CANOPY_TOP = 7;
+
+/** A tree leaves come off: where it stands. */
+export type LeafTree = {
+  readonly centreX: number;
+  readonly centreZ: number;
+  readonly baseY: number;
+};
 
 /** One leaf in the air: where it is, which tree it came off, and its own timing. */
 export type Falling = {
@@ -33,7 +39,7 @@ export function dropLeaf(leaf: Falling, seconds: number, clock: number): void {
  * Puts a leaf up in the canopy of one of these trees, chosen at random. With
  * no tree near, it is parked far under the ground where nothing can see it.
  */
-export function giveToTree(leaf: Falling, near: readonly Tree[]): void {
+export function giveToTree(leaf: Falling, near: readonly LeafTree[]): void {
   const tree = near[Math.floor(Math.random() * near.length)];
   if (!tree) {
     // Out of sight, and above its own ground, so it asks again next frame.

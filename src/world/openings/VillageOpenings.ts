@@ -80,6 +80,16 @@ export class VillageOpenings {
     return windowPrompt(window);
   }
 
+  /**
+   * Somebody other than the player at a door: pushing it open, or dropping or
+   * lifting its bar. True if it did anything.
+   */
+  use(door: Door, what: "push" | "bar", by: Vector3): boolean {
+    const done = what === "push" ? door.pushFrom(by) : door.toggleBar(by);
+    this.heard(done, what === "push" ? "door" : "bar", door);
+    return done;
+  }
+
   private heard(happened: boolean, what: OpeningSound, at: { opening: PlacedOpening }): void {
     if (happened) this.listener?.(what, at.opening.centre);
   }

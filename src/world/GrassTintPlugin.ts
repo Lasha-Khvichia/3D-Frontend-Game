@@ -6,8 +6,17 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { GRASS_TINT_GLSL, GRASS_TINT_WGSL } from "./grassTintCode";
 
-/** Where the player stands: every blade measures itself from here. Written by `Meadow` each step. */
-export const grassEye = new Vector3();
+/** The least share of its reach a patch can be drawn to: a blade divides by it. */
+const LEAST_SHOWN = 1e-3;
+
+/** The menu's Thinner grass: the share of blades left out, and how much wider the others are. */
+const THINNED = { gone: 0.45, wider: 1.4 } as const;
+
+/**
+ * Where the player stands, which every blade measures itself from, and the
+ * share of its reach a patch is drawn to. Written by `Meadow` each step.
+ */
+export const grassEye = { at: new Vector3(), shown: 1, thinner: false };
 
 /**
  * Gives every blade its own shade (`grassTintCode.ts`), in both shader
@@ -36,12 +45,20 @@ class GrassTintPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
-    const ubo = [{ name: "bladeEye", size: 4, type: "vec4" }];
-    return language === ShaderLanguage.WGSL ? { ubo } : { ubo, vertex: "uniform vec4 bladeEye;" };
+    const ubo = [
+      { name: "bladeEye", size: 4, type: "vec4" },
+      { name: "bladeThin", size: 2, type: "vec2" },
+    ];
+    const vertex = "uniform vec4 bladeEye;\nuniform vec2 bladeThin;";
+    return language === ShaderLanguage.WGSL ? { ubo } : { ubo, vertex };
   }
 
   override bindForSubMesh(uniformBuffer: UniformBuffer): void {
-    uniformBuffer.updateFloat4("bladeEye", grassEye.x, grassEye.y, grassEye.z, this.reach);
+    const { at, shown, thinner } = grassEye;
+    const reach = this.reach * Math.max(LEAST_SHOWN, shown);
+    uniformBuffer.updateFloat4("bladeEye", at.x, at.y, at.z, reach);
+    const { gone, wider } = THINNED;
+    uniformBuffer.updateFloat2("bladeThin", thinner ? gone : 0, thinner ? wider : 1);
   }
 
   override getCustomCode(

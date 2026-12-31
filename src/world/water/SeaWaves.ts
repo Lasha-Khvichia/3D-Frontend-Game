@@ -120,11 +120,16 @@ export class SeaWaves {
     this.surface.position.z = eye.z;
   }
 
+  /** Metres of still water over the bed here, below 0 on land. */
+  depthAt(x: number, z: number): number {
+    return -this.bed.heightAt(x, z);
+  }
+
   /** Metres the water stands over the still sea's level here, now. */
   riseAt(x: number, z: number): number {
     const share = this.findRest(x, z);
     const { anchorX, anchorZ } = waterField;
-    let rise = swashAt(x, z, -this.bed.heightAt(x, z));
+    let rise = swashAt(x, z, this.depthAt(x, z));
     for (let i = 0; i < this.waves.length; i += 1) {
       const { height } = this.waves[i]!;
       rise += share * height * Math.cos(this.cycle(i, anchorX, anchorZ));
@@ -169,7 +174,7 @@ export class SeaWaves {
     rest.z = z;
     let share = 0;
     for (let round = 0; round < 3; round += 1) {
-      share = waveShareAt(-this.bed.heightAt(rest.x, rest.z));
+      share = waveShareAt(this.depthAt(rest.x, rest.z));
       let leanX = 0;
       let leanZ = 0;
       for (let i = 0; i < this.waves.length; i += 1) {

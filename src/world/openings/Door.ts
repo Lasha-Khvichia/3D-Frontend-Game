@@ -56,6 +56,11 @@ export class Door {
     return Math.abs(this.angle) > SHUT_ANGLE;
   }
 
+  /** How far it stands open: 0 shut, 1 out of the way. */
+  get openShare(): number {
+    return this.isOpen ? Math.min(1, Math.abs(this.angle) / OPEN_ANGLE) : 0;
+  }
+
   isInReach(player: Vector3): boolean {
     return nearDoorway(player, this.opening) || (this.isOpen && nearLeafEdge(player, this.leaf));
   }
@@ -79,6 +84,18 @@ export class Door {
     if (nearDoorway(player, this.opening) || !nearLeafEdge(player, this.leaf)) return false;
     this.target = 0;
     return true;
+  }
+
+  /** Pulled to by whoever has gone through it. Does nothing to one that is shut already. */
+  pullShut(): void {
+    this.target = 0;
+  }
+
+  /** At once, and with no sound: how it stands when nobody was there to see it done. */
+  standAs(barred: boolean): void {
+    this.target = 0;
+    this.angle = 0;
+    if (this.bar.isDown !== barred) this.bar.toggle();
   }
 
   toggleBar(player: Vector3): boolean {

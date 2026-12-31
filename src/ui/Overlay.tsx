@@ -6,10 +6,13 @@ import { MiniMap } from "./MiniMap";
 import { BagScreen } from "./BagScreen";
 import { BlackoutScreen } from "./BlackoutScreen";
 import { HealthBar } from "./HealthBar";
+import { Speech } from "./Speech";
 import { Crosshair } from "./Crosshair";
+import { FrostEdge } from "./FrostEdge";
 import { Hotbar } from "./Hotbar";
 import { PauseMenu } from "./PauseMenu";
 import { StartFailure } from "./StartFailure";
+import { WarmthBar } from "./WarmthBar";
 import { WorldMap } from "./WorldMap";
 import { sendCommand } from "./bridge";
 import { useBagKeys } from "./useBagKeys";
@@ -23,6 +26,7 @@ export function Overlay() {
   useBagKeys();
   return (
     <div className="overlay">
+      <FrostEdge />
       <div className="overlay__panel">
         <StatsPanel />
         {import.meta.env.DEV && (
@@ -42,8 +46,10 @@ export function Overlay() {
       <InteractionPrompt />
       <FlyHint />
       <WorldNotice />
+      <Speech />
       <MiniMap />
       <Crosshair />
+      <WarmthBar />
       <HealthBar />
       <Hotbar />
       <BagScreen />

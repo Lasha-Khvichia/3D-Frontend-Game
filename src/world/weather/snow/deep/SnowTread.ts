@@ -12,7 +12,9 @@ const FOOT_APART = 0.11;
 /** Radians each toe points outward. */
 const TOE_OUT = 0.12;
 /** Snow higher than this over the feet is ploughed by the body, not stepped into. */
-export const WADES_FROM = 0.4;
+const WADES_FROM = 0.4;
+/** Metres of broken snow left over what carries the feet, on a trench's floor: the boots print in it. */
+const CRUMBLED = 0.05;
 /** Half the width of the trench a body leaves, how far its edge wanders, and how steep its sides stand. */
 const TRENCH = 0.3;
 const WANDERS = 0.08;
@@ -20,6 +22,8 @@ const SIDES = 5;
 const ROUGH_SIDES = 3;
 /** The least metres a side takes from top to floor: narrower, and the sheet cannot follow it. */
 const NARROWEST_SIDE = 0.16;
+/** The most metres a side takes: in snow over the head the walls stand steeper, so a way through is never wider. */
+const WIDEST_SIDE = 0.55;
 /** How much higher a trench's floor is at its edge than down its middle, as a share of its depth. */
 const HOLLOW = 0.25;
 /** What is shouldered out onto the edge, as a share of the depth, and how wide it lies. */
@@ -39,6 +43,8 @@ export type LyingSnow = {
   /** The height of the ground under it. */
   bedAt(x: number, z: number): number;
 };
+/** The same, and how much of it is left under the player's weight. */
+export type SnowTrodden = LyingSnow & { restsAt(x: number, z: number): number };
 
 /** Where a boot came down, and the way its toe points, one metre long. */
 export type Foot = {
@@ -51,10 +57,6 @@ export type Foot = {
 export type BootListener = (foot: Foot, stood: number) => void;
 
 type Sinking = { readonly print: Print; age: number };
-
-/** Metres of packed snow a body leaves under it: nearly all of a little, a hand's breadth of a lot. */
-const packedUnder = (stands: number): number =>
-  Math.min(stands, 0.1 + 0.25 * Math.exp(-2.2 * Math.max(0, stands - WADES_FROM)));
 
 /**
  * What a body does to the snow it walks through: a boot print at every step,
@@ -75,7 +77,7 @@ export class SnowTread {
 
   constructor(
     private readonly snow: PressedSnow,
-    private readonly lying: LyingSnow,
+    private readonly lying: SnowTrodden,
     private readonly crumbs: SnowCrumbs,
   ) {}
 
@@ -140,10 +142,11 @@ export class SnowTread {
     const foot = { x: footX, z: footZ, towardX, towardZ };
     this.onBoot(foot, stood);
     if (stood < HOLDS_A_PRINT) return;
-    this.sinking.push({ print: { ...foot, stood }, age: 0 });
+    const rests = this.lying.restsAt(footX, footZ);
+    this.sinking.push({ print: { ...foot, stood, rests }, age: 0 });
     // The foot goes in from behind, so what it kicks up flies on ahead.
     const top = this.lying.bedAt(footX, footZ) + stood;
-    const kicked = 4 + 26 * Math.min(1, stood * 2.5);
+    const kicked = 4 + 26 * Math.min(1, (stood - rests) * 2.5);
     const on = { x: alongX * KICKED, z: alongZ * KICKED };
     this.crumbs.burst({ x: footX, y: top, z: footZ }, kicked, 0.07, 1.1, 0.45, on);
   }
@@ -153,7 +156,7 @@ export class SnowTread {
     const down = 1 - (1 - share) ** 2.2;
     const { x, z } = print;
     const lies = this.lying.liesAt(x, z);
-    const reach = Math.min(PRINT_REACH, 0.3 + print.stood / 2);
+    const reach = Math.min(PRINT_REACH, 0.3 + (print.stood - print.rests) / 2);
     this.snow.edit(x - reach, z - reach, x + reach, z + reach, (texel) =>
       pressBoot(texel, lies, print, down),
     );
@@ -171,8 +174,8 @@ export class SnowTread {
     const moveX = x - fromX;
     const moveZ = z - fromZ;
     const long = moveX * moveX + moveZ * moveZ;
-    const floor = Math.max(over, packedUnder(stands));
-    const reach = TRENCH + WANDERS + (stands - floor) / SIDES + SHOULDER_WIDTH;
+    const floor = Math.max(over, this.lying.restsAt(x, z)) + CRUMBLED;
+    const reach = TRENCH + WANDERS + sideOf(stands - floor) + SHOULDER_WIDTH;
     const [minX, maxX] = [Math.min(fromX, x) - reach, Math.max(fromX, x) + reach];
     const [minZ, maxZ] = [Math.min(fromZ, z) - reach, Math.max(fromZ, z) + reach];
     this.snow.edit(minX, minZ, maxX, maxZ, (texel) => {
@@ -184,7 +187,8 @@ export class SnowTread {
       const outside = away - TRENCH - WANDERS * rough;
       const lies = this.lying.liesAt(texel.x, texel.z);
       const stood = standsOn(texel, lies);
-      const steep = Math.min(SIDES + ROUGH_SIDES * rough, (stood - floor) / NARROWEST_SIDE);
+      const stands = Math.min(SIDES + ROUGH_SIDES * rough, (stood - floor) / NARROWEST_SIDE);
+      const steep = Math.max(stands, (stood - floor) / WIDEST_SIDE);
       const hollow = HOLLOW * Math.min(0.3, stood - floor) * Math.min(1, away / TRENCH) ** 2;
       const height = floor + hollow * (0.6 + 0.8 * rough) + Math.max(0, outside) * steep;
       if (stood > height && stood > floor) {
@@ -193,13 +197,16 @@ export class SnowTread {
         return;
       }
       if (outside < 0 || stood < WADES_FROM) return;
-      const edge = 1 - (outside - stood / SIDES) / SHOULDER_WIDTH;
+      const edge = 1 - (outside - sideOf(stood)) / SHOULDER_WIDTH;
       if (edge <= 0 || edge > 1.2) return;
       const shouldered = SHOULDERED * Math.min(1.2, stood) * crumbs(texel.x, texel.z) * edge;
       texel.piled = Math.max(texel.piled, shouldered);
     });
   }
 }
+
+/** Metres a trench's side takes from its floor to a top this far above it. */
+const sideOf = (rise: number): number => Math.min(WIDEST_SIDE, rise / SIDES);
 
 /** Broken snow, in lumps of two sizes. */
 const crumbs = (x: number, z: number): number => 0.55 * lump(x, z) + 0.45 * lump(x * 2.1, z * 2.1);

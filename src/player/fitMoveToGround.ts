@@ -40,7 +40,8 @@ export function fitMoveToGround(
     move.x *= pace;
     move.z *= pace;
   }
-  if (feet - ground.heightAt(x, z) > AT_GROUND) return;
+  const floor = ground.footingAt?.(x, z, feet) ?? ground.heightAt(x, z);
+  if (feet - floor > AT_GROUND) return;
 
   const depth = ground.waterDepthAt(x, z);
   const wading = 1 - (1 - SLOWEST_SHARE) * Math.min(1, depth / SLOWEST_AT_DEPTH);

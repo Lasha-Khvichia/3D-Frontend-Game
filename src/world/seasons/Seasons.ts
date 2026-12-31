@@ -1,11 +1,10 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Woodland } from "../trees/Woodland";
 import { tintGrass } from "./grassColours";
 import type { WeatherListener, WeatherState } from "../weather/weatherState";
 import { frostAt } from "./frostAt";
 import { frostField } from "./frostField";
-import { seasonLook } from "./seasonLook";
+import { seasonLook, type SeasonLook } from "./seasonLook";
 import type { LeafFall } from "./LeafFall";
 import type { Wildflowers } from "./Wildflowers";
 
@@ -23,7 +22,7 @@ export class Seasons implements WeatherListener {
   private cover = 0;
 
   constructor(
-    private readonly woodland: Woodland,
+    private readonly trees: { setSeason(look: SeasonLook): void },
     private readonly grass: { readonly meshes: Mesh[] },
     private readonly flowers: Wildflowers,
     private readonly leafFall: LeafFall,
@@ -45,7 +44,7 @@ export class Seasons implements WeatherListener {
     const look = seasonLook(totalHours);
     const covered = Math.min(1, snowDepth / SNOW_HIDES);
     frostField.amount = frostAt(this.temperature, this.cover, sunHeight) * (1 - covered);
-    this.woodland.setSeason(look);
+    this.trees.setSeason(look);
     tintGrass(this.grass.meshes, look, frostField.amount);
     this.flowers.update(eye, look.flowers * (1 - covered));
     this.leafFall.update(seconds, eye, look);

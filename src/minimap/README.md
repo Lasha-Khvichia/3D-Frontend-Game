@@ -1,7 +1,10 @@
 # src/minimap
 
-The map in the bottom-left corner: a second camera that follows the player,
-its picture, and the compass drawn over it. First person only.
+The map in the bottom-left corner. First person only. The menu (Performance, Mini-map)
+chooses what it is:
+
+- **3D**: a second camera that follows the player, its picture, and the compass over it;
+- **2D**: a piece of the painted map that `M` opens, with an arrow for the player.
 
 ## Main flows
 
@@ -19,7 +22,8 @@ its picture, and the compass drawn over it. First person only.
 
 **Each drawn frame** (`MiniMapPicture`).
 
-1. Before the scene draws: if 50 ms have passed, a new picture is ordered.
+1. Before the scene draws: if 50 ms have passed (125 with Slower mini-map), a new
+   picture is ordered.
    `ViewBoxFilter` takes the camera's view box, and the compass canvas is
    repainted (`drawMiniMapDecor`).
 2. The scene draws. The picture's render target draws only the meshes
@@ -30,6 +34,19 @@ its picture, and the compass drawn over it. First person only.
 **While the game loads**, every frame draws the whole world into the picture
 (`drawEverything`). WebGPU builds each material's shaders again for this small target,
 and a house or a tree new to the map used to stop the game for that.
+
+**In 2D** (`FlatMap`, `drawMapPiece`). No second camera draws.
+
+1. The piece of the big map round the player is copied into the compass canvas: 150 m to
+   each side, three times that while `T` is held or high in the air.
+2. Names of settlements, a red N and the arrow are drawn over it. North is always up, as
+   on the big map, so the arrow turns and the map does not.
+3. It is painted again only when the player has moved or turned.
+4. Until the big map is painted there is nothing to show, so choosing 2D has it painted
+   sooner (`Haste`, "soon", in `world/map/paintInSlices.ts`): about 7 s after loading.
+
+The loading frames draw the 3D picture whatever is chosen. Without that, choosing 3D while
+playing would build its shaders then, and stop the game.
 
 **Window resized**: the target is remade at the corner's size in real pixels
 (`miniMapCorner`).
@@ -56,5 +73,5 @@ and a house or a tree new to the map used to stop the game for that.
 
 ## Where to start reading
 
-`MiniMap.ts` for the poses and the step, then `MiniMapPicture.ts` for how
-the picture is drawn and laid in.
+`MiniMap.ts` for the poses, the step and the choice of map, then `MiniMapPicture.ts` for
+how the 3D picture is drawn and laid in, or `FlatMap.ts` for the 2D one.

@@ -2,9 +2,12 @@ import type { Scene } from "@babylonjs/core/scene";
 import { MiniMap } from "../minimap/MiniMap";
 import { attachPlayer } from "../player/attachPlayer";
 import { PLAYER_HEIGHT } from "../player/createPlayerBean";
+import { AirStreaks } from "../player/flight/AirStreaks";
 import { BodyBroom } from "../player/flight/BodyBroom";
 import { DayNightCycle } from "../world/DayNightCycle";
 import { Meadow } from "../world/Meadow";
+import { NearDetail } from "../world/NearDetail";
+import { LandBelow } from "../world/overview/LandBelow";
 import { SunGodRays } from "../world/SunGodRays";
 import { TerrainShadeMap } from "../world/light/TerrainShadeMap";
 import { Sky } from "../world/sky/Sky";
@@ -49,11 +52,14 @@ export function buildLand(
   sunAndMoon.setShadowFocus(shadowFocus);
   const bodyBroom = new BodyBroom(scene, bean, player.controller.flight);
   sunAndMoon.addShadowCaster(bodyBroom.mesh);
+  const airStreaks = new AirStreaks(scene);
+  sunAndMoon.glow.exclude(airStreaks.mesh);
   // Only what is registered flattens the grass. The ground never does.
   grass.addPusher(bean, PLAYER_HEIGHT / 2);
   const godRays = new SunGodRays(scene, camera, sunAndMoon.sunMesh);
   // A million triangles of grass, blocking nothing a sun shaft would miss.
   for (const mesh of grass.meshes) godRays.excludeFromOcclusion(mesh);
+  godRays.excludeFromOcclusion(airStreaks.mesh);
   // A sheet of sea to the horizon would block the sun the moment it set into it.
   for (const mesh of terrain.waterMeshes) godRays.excludeFromOcclusion(mesh);
   for (const bridge of terrain.rivers.bridges) sunAndMoon.addShadowCaster(bridge);
@@ -63,6 +69,13 @@ export function buildLand(
   const sky = new Sky(scene, dayNight);
   // Both domes would black out the sun in the shafts' occlusion pass.
   for (const mesh of sky.meshes) godRays.excludeFromOcclusion(mesh);
+
+  // The far land under a flier, past where the world is built.
+  const { ambientLight, palette } = dayNight.light;
+  const landLights = { sky: sunAndMoon.skyLight, fill: ambientLight, palette };
+  const landBelow = new LandBelow(scene, landLights);
+  sunAndMoon.glow.exclude(landBelow.mesh);
+  godRays.excludeFromOcclusion(landBelow.mesh);
 
   // Where the player is, which everything round them follows. Moved in place, never replaced.
   const eye = bean.position;
@@ -75,6 +88,9 @@ export function buildLand(
     grass,
     player,
     bodyBroom,
+    airStreaks,
+    nearDetail: new NearDetail(),
+    landBelow,
     eye,
     shadowFocus,
     godRays,

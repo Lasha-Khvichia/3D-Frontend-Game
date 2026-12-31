@@ -4,12 +4,17 @@ import { Bed } from "../world/bed/Bed";
 import { HOME } from "../world/bed/bedPlace";
 import { FireShadows } from "../world/fire/FireShadows";
 import { VillageFires } from "../world/fire/VillageFires";
+import { buildFloors } from "../world/houses/buildFloors";
 import { buildSettlements } from "../world/houses/buildSettlements";
 import { Cobbles } from "../world/roads/Cobbles";
 import { buildLanterns } from "../world/nightLights/buildLanterns";
 import { NightLights } from "../world/nightLights/NightLights";
 import { WindowGlow } from "../world/nightLights/WindowGlow";
 import { VillageOpenings } from "../world/openings/VillageOpenings";
+import { buildWoodcutter, WOODCUTTER_HOME } from "../world/people/woodcutter";
+import { HouseAir } from "../world/warmth/HouseAir";
+import { Shelter } from "../world/weather/precipitation/Shelter";
+import { RoofSnow } from "../world/weather/snow/roofs/RoofSnow";
 import type { Land } from "./buildLand";
 
 export type Village = ReturnType<typeof buildVillage>;
@@ -28,17 +33,41 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
     for (const detail of house.decor) godRays.excludeFromOcclusion(detail);
   }
 
+  // Boards on every floor. They lie behind walls that hide the sun already.
+  const floors = buildFloors(scene, houses);
+  godRays.excludeFromOcclusion(floors);
+  sunAndMoon.glow.exclude(floors);
+
   const openings = new VillageOpenings(scene, houses);
   for (const mesh of openings.shadowCasters) sunAndMoon.addShadowCaster(mesh);
   for (const mesh of openings.occlusionSkips) godRays.excludeFromOcclusion(mesh);
+
+  // Snow on the roofs. The passes that find what hides the sun do not lift it: the roof does that.
+  const roofSnow = new RoofSnow(scene, Shelter.fromHouses(houses).roofs);
+  for (const mesh of roofSnow.meshes) {
+    godRays.excludeFromOcclusion(mesh);
+    sunAndMoon.glow.exclude(mesh);
+  }
 
   // The player's bed, in the cottage that is theirs.
   const bed = new Bed(scene, houses);
   godRays.excludeFromOcclusion(bed.mesh);
 
+  // The woodcutter: himself, his bed, his yard and his bench.
+  const woodcutter = buildWoodcutter(scene, houses, (x, z) => terrain.heightAt(x, z));
+  godRays.excludeFromOcclusion(woodcutter.bed.mesh);
+  for (const mesh of [...woodcutter.body.meshes, ...woodcutter.yard.meshes]) {
+    sunAndMoon.addShadowCaster(mesh);
+    // Too small to hold up a shaft of sunlight.
+    godRays.excludeFromOcclusion(mesh);
+  }
+
   // Fireplaces, chimneys, and the one firelight the whole village shares.
   const fires = new VillageFires(scene, houses);
   for (const mesh of fires.shadowCasters) sunAndMoon.addShadowCaster(mesh);
+  // The air in each house, warmed by its fire and let out by its door and its shutters.
+  const leaves = [...openings.doors, ...openings.windows];
+  const houseAir = new HouseAir(houses, fires.hearths, leaves);
   // The firelight's shadows, drawn only inside its own house: what that house is made of, and the player.
   const fireShadows = new FireShadows(
     fires.light,
@@ -51,6 +80,13 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
         ...openings.windows.filter((window) => own(window.opening)).flatMap((w) => w.panels),
         ...(fires.hearths[index] ? [fires.hearths[index].stonework] : []),
         ...(house.blueprint.name === HOME ? [bed.mesh] : []),
+        ...(house.blueprint.name === WOODCUTTER_HOME
+          ? [
+              woodcutter.bed.mesh,
+              ...woodcutter.body.nearMeshes("day"),
+              ...woodcutter.body.nearMeshes("night"),
+            ]
+          : []),
         player.controller.bean,
       ];
     }),
@@ -77,5 +113,8 @@ export function buildVillage(scene: Scene, { dayNight, godRays, player, terrain 
     godRays.excludeFromOcclusion(mesh);
   });
 
-  return { houses, openings, bed, fires, fireShadows, lanterns, nightLights, cobbles, barrels };
+  return {
+    ...{ houses, floors, openings, bed, fires, fireShadows, houseAir },
+    ...{ lanterns, nightLights, cobbles, barrels, roofSnow, woodcutter },
+  };
 }

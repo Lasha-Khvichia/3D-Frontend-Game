@@ -1,40 +1,25 @@
-import type { SnowBed } from "./SnowBed";
-import type { SnowTread } from "./SnowTread";
-
-/** Metres of loose snow over the feet, and the share of normal speed a body keeps in it. */
+/**
+ * Metres of loose snow over the feet, and the share of normal speed a body
+ * keeps in it. The shape is a measured one: at 10, 20, 30 and 40 cm a walker
+ * spends 2.3, 3.3, 9 and 13 times what a cleared road costs (Heinonen and
+ * others, 1959), and at 35 cm everybody tested gave up in the end (Pandolf and
+ * others, 1976). The game is kinder in between. Up to the hips there is no
+ * going on.
+ */
 const PACES = [
-  [0.08, 1],
-  [0.3, 0.74],
-  [0.5, 0.52],
-  [1, 0.24],
-  [1.5, 0.12],
-  [1.9, 0.07],
+  [0.06, 1],
+  [0.1, 0.92],
+  [0.2, 0.72],
+  [0.3, 0.5],
+  [0.4, 0.32],
+  [0.55, 0.16],
+  [0.7, 0.07],
+  [0.85, 0],
 ] as const;
 /** Metres ahead of the body's middle the snow is felt: past the way it has already cleared. */
-const FELT_AT = [0.55, 0.95] as const;
+export const FELT_AT = [0.55, 0.95] as const;
 
-/**
- * How fast a body moves through the snow in front of it: hardly slowed by a
- * boot's depth, a crawl once it stands over the head. A trench already made
- * has nothing loose in it, so the way back is quick.
- */
-export function paceThrough(
-  tread: SnowTread,
-  bed: SnowBed,
-  x: number,
-  z: number,
-  towardX: number,
-  towardZ: number,
-  feet: number,
-): number {
-  let loose = 0;
-  for (const away of FELT_AT) {
-    const [atX, atZ] = [x + towardX * away, z + towardZ * away];
-    loose = Math.max(loose, bed.heightAt(atX, atZ) + tread.standsAt(atX, atZ) - feet);
-  }
-  return paceIn(loose);
-}
-
+/** The share of normal speed left with this much loose snow over the feet: 0 where nobody gets through. */
 export function paceIn(loose: number): number {
   let [depth, pace] = PACES[0] as readonly [number, number];
   if (loose <= depth) return pace;

@@ -4,6 +4,7 @@ import { DAYS_PER_YEAR, FIRST_DAY_OF_GAME, HOURS_PER_DAY } from "./calendar/cale
 const DEFAULT_START_HOURS = FIRST_DAY_OF_GAME * HOURS_PER_DAY + 10;
 /** Twenty real minutes: a season is about 30 hours of play, a year about 122. */
 const DEFAULT_REAL_SECONDS_PER_GAME_DAY = 1200;
+export const REAL_SECONDS_PER_GAME_HOUR = DEFAULT_REAL_SECONDS_PER_GAME_DAY / HOURS_PER_DAY;
 
 /**
  * The in-game clock.

@@ -1,4 +1,5 @@
 import { clamp01 } from "../../world/blend";
+import { CLOUD_TOP } from "../../world/sky/cloudLayer";
 import type { Strike } from "../../world/weather/storm/lightningStrikes";
 import { hashed } from "../../world/weather/weatherNoise";
 import type { PlayerController } from "../PlayerController";
@@ -19,7 +20,8 @@ const ASIDE = 0.35;
  * hash of the strike, like everything else about the weather.
  */
 export function drawLightning(strike: Strike, rider: PlayerController): void {
-  if (!rider.isFlying) return;
+  // Over the clouds there is nothing for it to come out of.
+  if (!rider.isFlying || rider.bean.position.y > CLOUD_TOP) return;
   const { clearance } = rider.flight;
   const chance = MOST_HITS * clamp01((clearance - FOUND_ABOVE) / (FOUND_MOST - FOUND_ABOVE));
   const roll = hashed(Math.floor(strike.at * 1000), 46);

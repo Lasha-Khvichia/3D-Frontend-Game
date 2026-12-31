@@ -3,6 +3,9 @@ const BACK_KEYS = ["KeyS", "ArrowDown"] as const;
 const LEFT_KEYS = ["KeyA", "ArrowLeft"] as const;
 const RIGHT_KEYS = ["KeyD", "ArrowRight"] as const;
 const RUN_KEYS = ["ShiftLeft", "ShiftRight"] as const;
+const HURRY_KEYS = ["AltLeft", "AltRight"] as const;
+/** X as well as Z: on a machine with an NVIDIA card, Alt+Z opens NVIDIA's own overlay. */
+const ROCKET_KEYS = ["KeyZ", "KeyX"] as const;
 
 /** Keys whose browser behaviour would fight the game. */
 const BROWSER_DEFAULT_KEYS = new Set([
@@ -32,11 +35,15 @@ export class PlayerInput {
     // Space scrolls the page and re-clicks whatever button has focus; arrows
     // scroll too. The game owns these keys.
     if (BROWSER_DEFAULT_KEYS.has(event.code)) event.preventDefault();
+    // So does Alt with anything while playing: Alt+D is the address bar, and D steers.
+    if (event.altKey && this.isPointerLocked) event.preventDefault();
     if (!this.heldKeys.has(event.code)) this.pressedKeys.add(event.code);
     this.heldKeys.add(event.code);
   };
 
   private readonly handleKeyUp = (event: KeyboardEvent): void => {
+    // Alt let go by itself opens the browser's menu.
+    if (event.key === "Alt" && this.isPointerLocked) event.preventDefault();
     this.heldKeys.delete(event.code);
   };
 
@@ -46,6 +53,8 @@ export class PlayerInput {
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
     if (document.pointerLockElement !== this.canvas) return;
+    // Something else took Alt being let go: Windows, or an overlay.
+    if (!event.altKey) for (const code of HURRY_KEYS) this.heldKeys.delete(code);
     this.pendingLookX += event.movementX;
     this.pendingLookY += event.movementY;
   };
@@ -132,6 +141,16 @@ export class PlayerInput {
    */
   get isDiving(): boolean {
     return this.isRunning;
+  }
+
+  /** Alt held: the broom flies faster. */
+  get isHurrying(): boolean {
+    return HURRY_KEYS.some((code) => this.heldKeys.has(code));
+  }
+
+  /** Once per press of the key that lights the broom's rocket. */
+  takeRocketKey(): boolean {
+    return ROCKET_KEYS.some((code) => this.consumePress(code));
   }
 
   /** True for as long as the key is down. */

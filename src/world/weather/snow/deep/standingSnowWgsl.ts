@@ -1,5 +1,6 @@
 import { SNOW_WHITE } from "../snowCover";
 import { FALLEN_WGSL, PRESS_WGSL } from "./fallenSnowShaders";
+import { SNOW_NOISE_WGSL } from "./snowNoiseShaders";
 import {
   BED_LOWEST,
   BED_SAMPLES,
@@ -51,23 +52,7 @@ vertexOutputs.vNormalW = normalize(vec3f(-snowLies.y, 1.0, -snowLies.z));
     CUSTOM_FRAGMENT_DEFINITIONS: `
 ${PRESS_WGSL}
 varying vSnowLies: vec3f;
-fn snowHash(p: vec2f) -> f32 {
-  var q = fract(vec3f(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-fn snowNoise(p: vec2f) -> f32 {
-  let cell = floor(p);
-  var t = fract(p);
-  t = t * t * (3.0 - 2.0 * t);
-  let low = mix(snowHash(cell), snowHash(cell + vec2f(1.0, 0.0)), t.x);
-  let high = mix(snowHash(cell + vec2f(0.0, 1.0)), snowHash(cell + vec2f(1.0, 1.0)), t.x);
-  return mix(low, high, t.y);
-}
-fn snowLumps(p: vec2f) -> vec2f {
-  let here = snowNoise(p);
-  return vec2f(snowNoise(p + vec2f(0.35, 0.0)) - here, snowNoise(p + vec2f(0.0, 0.35)) - here);
-}
+${SNOW_NOISE_WGSL}
 fn snowGrain(p: vec2f, close: f32) -> vec2f {
   return snowLumps(p * 9.0) * 0.9 + snowLumps(p * vec2f(26.0, 34.0)) * 0.5 * close;
 }

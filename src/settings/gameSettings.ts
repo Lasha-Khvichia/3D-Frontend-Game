@@ -5,6 +5,8 @@ export type CloudQuality = "off" | "low" | "high";
 export type GroundQuality = "off" | "low" | "high";
 /** How near a model must be before its finer detail levels are drawn (`MODEL_REACH`). */
 export type ModelQuality = "low" | "medium" | "high";
+/** The world drawn small from behind you, or a piece of the painted world map. */
+export type MiniMapStyle = "3d" | "2d";
 export type QualityPreset = "low" | "medium" | "high" | "custom";
 
 export type GameSettings = {
@@ -53,7 +55,33 @@ export type GameSettings = {
   modelDetail: ModelQuality;
   /** Set by the presets; becomes "custom" the moment you change one by hand. */
   qualityPreset: QualityPreset;
+
+  // Performance: what makes frames cheaper. No preset touches these. The first two
+  // leave the picture as it is, so they are on; the others change it a little.
+  /** Reuses the commands that draw a mesh while nothing about it changes (`setFastDrawing`). */
+  fastDrawing: boolean;
+  /** Keeps what cannot reach the sky's shadow map out of it (`ShadowCasterFilter`). */
+  skipUnseenShadows: boolean;
+  /** On a fast screen, draws every second refresh or so, evenly, 60 a second or more. */
+  steadyPace: boolean;
+  /** Houses lose their shutters, beams and bolts nearer the player. */
+  simplerHouses: boolean;
+  /** Fewer blades of grass, each wider. */
+  thinnerGrass: boolean;
+  /** 2D draws nothing of the world a second time (`FlatMap`). */
+  miniMapStyle: MiniMapStyle;
+  /** The mini-map's picture is redrawn 8 times a second, not 20. */
+  slowerMiniMap: boolean;
 };
+
+/** The switches of the menu's Performance section. */
+export type FpsSaver =
+  | "fastDrawing"
+  | "skipUnseenShadows"
+  | "steadyPace"
+  | "simplerHouses"
+  | "thinnerGrass"
+  | "slowerMiniMap";
 
 /** Every setting that is a volume. */
 export type VolumeKey = Extract<keyof GameSettings, `${string}Volume`>;
@@ -95,6 +123,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
   groundDetail: "high",
   modelDetail: "high",
   qualityPreset: "high",
+  fastDrawing: true,
+  skipUnseenShadows: true,
+  steadyPace: false,
+  simplerHouses: false,
+  thinnerGrass: false,
+  miniMapStyle: "3d",
+  slowerMiniMap: false,
 };
 
 /** Changing any of these by hand drops the preset to "custom". */

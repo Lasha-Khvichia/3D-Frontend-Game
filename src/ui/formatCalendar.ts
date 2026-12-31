@@ -49,6 +49,12 @@ export function formatTemperature(celsius: number): string {
   return `${rounded < 0 ? "−" : ""}${Math.abs(rounded)} °C`;
 }
 
+/** "19 °C, floor 11 °C" in a room whose cold lies on its floor, or "4 °C". */
+export function formatAir(celsius: number, floor: number | null): string {
+  const face = formatTemperature(celsius);
+  return floor === null ? face : `${face}, floor ${formatTemperature(floor)}`;
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }

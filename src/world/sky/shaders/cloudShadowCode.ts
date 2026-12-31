@@ -1,4 +1,5 @@
 import {
+  CLOUD_TOP,
   SHADOW_ALTITUDE,
   SHADOW_BODY,
   SHADOW_DARKNESS,
@@ -20,7 +21,8 @@ const MOST_LIGHTS = 8;
  *
  * The cloud is sampled once, low in the layer where cumulus are widest, with
  * the same weather, cover and shape the clouds themselves are drawn from — so
- * each shadow is the shape of the cloud above it and moves with it.
+ * each shadow is the shape of the cloud above it and moves with it. A flier among
+ * the clouds has less and less of them overhead (`cloudLeftOver`).
  */
 function perLight(body: (index: number) => string): Record<string, string> {
   const code: Record<string, string> = {};
@@ -37,7 +39,7 @@ uniform highp sampler3D cloudShapeMap;
 float cloudShadowAt(vec3 worldPos) {
   vec4 toward = cloudShadowToward;
   if (toward.y < 0.02 || toward.w <= 0.0) return 1.0;
-  vec2 over = worldPos.xz + toward.xz * ((${f(SHADOW_ALTITUDE)} - worldPos.y) / toward.y);
+  vec2 over = worldPos.xz + toward.xz * (max(${f(SHADOW_ALTITUDE)} - worldPos.y, 0.0) / toward.y);
   vec2 drift = cloudShadowState.yz;
   vec4 weather = texture2D(cloudWeatherMap, (over + drift) / ${f(WEATHER_TILE)});
   float t = clamp((weather.r - (0.92 - cloudShadowState.x * 0.8)) / 0.35, 0.0, 1.0);
@@ -49,7 +51,7 @@ float cloudShadowAt(vec3 worldPos) {
   float top = mix(0.35, 1.0, weather.g);
   float shaped = (low.r - lowFbm + 1.0) / (2.0 - lowFbm) * (1.0 - smoothstep(top * 0.55, top, ${f(SHADOW_HEIGHT)}));
   float body = clamp((shaped - 1.0 + cover) / cover, 0.0, 1.0) * cover;
-  return 1.0 - ${f(SHADOW_DARKNESS)} * (1.0 - exp(-body * ${f(SHADOW_BODY)})) * toward.w;
+  return 1.0 - ${f(SHADOW_DARKNESS)} * (1.0 - exp(-body * ${f(SHADOW_BODY)})) * toward.w * clamp((${f(CLOUD_TOP)} - worldPos.y) / ${f(CLOUD_TOP - SHADOW_ALTITUDE)}, 0.0, 1.0);
 }`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS: `float cloudLight = cloudShadowAt(vPositionW);`,
   ...perLight((index) => `diffuse${index}.rgb *= cloudLight;`),
@@ -64,7 +66,7 @@ var cloudShapeMap: texture_3d<f32>;
 fn cloudShadowAt(worldPos: vec3f) -> f32 {
   let toward = uniforms.cloudShadowToward;
   if (toward.y < 0.02 || toward.w <= 0.0) { return 1.0; }
-  let over = worldPos.xz + toward.xz * ((${f(SHADOW_ALTITUDE)} - worldPos.y) / toward.y);
+  let over = worldPos.xz + toward.xz * (max(${f(SHADOW_ALTITUDE)} - worldPos.y, 0.0) / toward.y);
   let drift = uniforms.cloudShadowState.yz;
   let weather = textureSampleLevel(cloudWeatherMap, cloudWeatherMapSampler, (over + drift) / ${f(WEATHER_TILE)}, 0.0);
   let t = clamp((weather.r - (0.92 - uniforms.cloudShadowState.x * 0.8)) / 0.35, 0.0, 1.0);
@@ -76,7 +78,7 @@ fn cloudShadowAt(worldPos: vec3f) -> f32 {
   let top = mix(0.35, 1.0, weather.g);
   let shaped = (low.r - lowFbm + 1.0) / (2.0 - lowFbm) * (1.0 - smoothstep(top * 0.55, top, ${f(SHADOW_HEIGHT)}));
   let body = clamp((shaped - 1.0 + cover) / cover, 0.0, 1.0) * cover;
-  return 1.0 - ${f(SHADOW_DARKNESS)} * (1.0 - exp(-body * ${f(SHADOW_BODY)})) * toward.w;
+  return 1.0 - ${f(SHADOW_DARKNESS)} * (1.0 - exp(-body * ${f(SHADOW_BODY)})) * toward.w * clamp((${f(CLOUD_TOP)} - worldPos.y) / ${f(CLOUD_TOP - SHADOW_ALTITUDE)}, 0.0, 1.0);
 }`,
   CUSTOM_FRAGMENT_BEFORE_LIGHTS: `let cloudLight = cloudShadowAt(fragmentInputs.vPositionW);`,
   ...perLight(

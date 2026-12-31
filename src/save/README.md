@@ -17,7 +17,8 @@ nor is snow lying on a floor indoors.
 it was sown and the hours it was watered. How far it has grown is not in the
 save. It is replayed from the weather on loading (`src/world/farm/README.md`).
 
-`farm` and `carrying` are at version 2. Their upgrades from version 1 add no
+`snow` is at version 2: a stored level is half a millimetre, not an eighth, so that a
+heap or a trench can be 32 m deep (`quarterLevels.ts`). `farm` and `carrying` are at version 2. Their upgrades from version 1 add no
 crops and nothing given, so an older save is handed the new things in the kit.
 
 A save file (`saveFile.ts`) is a **header** and **sections**:
@@ -45,6 +46,7 @@ in the first seconds loses none.
 | `weather`  | `sections/weatherSection.ts`  | every weather the menu held, and when  |
 | `snow`     | `sections/snowSection.ts`     | snow dug, ploughed or heaped, by block |
 | `fires`    | `sections/fireSection.ts`     | houses whose fire was put out, by name |
+| `warmth`   | `sections/warmthSection.ts`   | how warm the player is, and how wet    |
 
 ## Adding something new to the save
 

@@ -12,6 +12,8 @@ and never touches the render loop.
 | Mouse                     | Turn the body, tilt the view              |
 | `C`                       | Fly the camera round the world, and back  |
 | `B`                       | Take off on your broom, and get off it    |
+| `Alt` in flight           | Fly three times as fast                   |
+| `Alt` + `Z`, or `X`       | Light the rocket, until `Alt` is let go   |
 | `M`                       | Open or close the world map               |
 | `E`                       | Work what is in front of you              |
 | Left click                | Use, throw or eat what is in your hand    |
@@ -142,6 +144,13 @@ behind the menu. Measured with the shader cache off:
 | Clouds               | off / low / high: real 3D clouds, traced at a quarter or half resolution     |
 | Ground detail        | off / low / high: photographed earth, grass, sand and rock, then their bumps |
 | Model detail         | low / medium / high: how near each Blender model swaps to a coarser version  |
+| Fast drawing         | on: reuses drawing commands, WebGPU only. The same picture                   |
+| Skip unseen shadows  | on: leaves out of the shadow map what cannot reach it. The same picture      |
+| Steady frames        | off: on fast screens, frames an even time apart, never under 60 a second     |
+| Simpler far houses   | off: shutters and beams only within 60 m, not 150 m                          |
+| Thinner grass        | off: fewer and wider blades                                                  |
+| Slower mini-map      | off: the 3D mini-map redrawn 8 times a second, not 20                        |
+| Mini-map             | 3D, or 2D: a piece of the map `M` opens                                      |
 
 Settings persist in `localStorage` and are merged onto the defaults on load, so
 a save from an older build still works. A graphics value newer than the save is
@@ -236,7 +245,8 @@ the sun's path, the moon's phase and the stars are all worked out from it, so
 none of them can drift apart.
 
 The stats panel shows the season with a coloured dot, the date, the time and
-the air temperature where the player stands. The menu's **Date** slider jumps
+the air temperature at the player's face, on the floor of a cold room, and what it feels
+like. The menu's **Date** slider jumps
 to any day and keeps the hour.
 
 ### Climate
@@ -256,8 +266,47 @@ strong seasons, like Kyiv's:
 The warmest weeks come a month after midsummer, around 23 July, and the
 coldest around 22 January: land takes that long to catch up with the sun. The
 dawn-to-afternoon rise is 10 °C in summer and 5 °C in winter. The weather
-pushes it up and down from here (see [Weather](#weather)), and a later health
-system will read it.
+pushes it up and down from here (see [Weather](#weather)). The sea and the rivers follow
+a month behind the air and less far: 5 °C in February, 19 °C in August
+(`waterTemperature`). Under ice it is at freezing.
+
+### Warm and cold
+
+Air is a thing here, not one number. **Warm air goes up and cold air sinks**, in a room,
+in a valley and over a field. The guide with every rule is `src/world/warmth/README.md`;
+what it does to the player is in `src/player/warmth/README.md`.
+
+| Where          | What happens                                                          |
+| -------------- | --------------------------------------------------------------------- |
+| A room         | warm under the roof, cold on the floor, the line between them moves   |
+| An open door   | cold comes in at the bottom while warm goes out at the top, with mist |
+| A chimney      | draws room air out, so a little cold always comes in at the floor     |
+| A clear night  | cold air runs down into the hollows and warmer air lies over it       |
+| Smoke          | climbs quicker in the cold, and lies over the roofs on a still night  |
+| A summer day   | columns of warm air over the land lift the broom at up to 4 m/s       |
+| Inside a cloud | the air rises at 3 m/s, in a storm at up to 11                        |
+| The player     | wind, wet, sun, fire, running and water: chilly, cold, then freezing  |
+
+The physics is from measured work, made simple enough to run every step:
+
+- two layers of air in a room and the plume over a fire: Linden, Lane-Serff and Smeed, 1990
+  ([the flow it takes along](https://arxiv.org/pdf/2104.03363v1.pdf));
+- air through an open door or window by wind and warmth
+  ([single-sided ventilation](https://vbn.aau.dk/ws/files/13402435/Single-sided_Natural_Ventilation_Driven_by_a_Combination_of_Wind_Pressure_and_Temperature_));
+- how little of an open fire's heat stays in the room
+  ([Rumford](https://rumford.com/green/efficiency.html));
+- rising columns over warm ground: Allen, 2006
+  ([NASA](https://ntrs.nasa.gov/api/citations/20050041655/downloads/20050041655.pdf));
+- cold air pools
+  ([a valley measured](https://www.weather.gov/media/abq/LocalStudies/ABQthermalinversions2008.pdf));
+- wind chill ([the index of 2001](https://www.weather.gov/media/owlie/wind-chill-brochure.pdf)).
+
+The numbers inside the formula for doors (de Gids and Phaff, 1982) and inside the wind-chill
+index were written from memory and not checked against a source. What came out of
+them is in the guide's table.
+
+It costs about 0.02 ms a step. The dust, the mist and the breath built no shader when
+they were first seen, on WebGPU and WebGL2.
 
 ## Weather
 
@@ -361,7 +410,7 @@ day's and rain cools warm air by up to 2 °C.
 - **Rain, sleet, hail and snow** falling round the player, below.
 - **Wet ground and puddles**, which follow the rain of the last day, below.
 - **Snow** lying on the ground, roofs and stones, which builds and melts with the weather, below.
-- **Wind** in the trees (strength and direction; trees move on WebGL only),
+- **Wind** in the trees (strength and direction),
   the grass and the chimney smoke — all the same way as the clouds.
 - **Lightning and thunder** in a storm, below, and **every sound**: see Sound.
 
@@ -526,28 +575,32 @@ clock jumps; walking forward costs 5 µs a step.
 
 **Fresh snow is deep, settled snow is thin.** An ordinary snowfall lays 1.3 cm
 an hour, a heavy one 2.6 cm. It stays loose while more falls on it, then settles
-over about four days into a seventh of its depth. So a storm buries the village
-and a calm week brings it back down. Together they never stand over 2.6 m, just
-under the eaves of a house.
+over days into a seventh of its depth: slower in a hard frost, sooner when it is wet.
+A calm week brings a storm's snow back down.
 
-Measured at sea level at noon over twelve winters, and with one weather held in
-the menu from 11 January, when 25 cm lay already:
+**Snow grows for as long as it falls.** There is no most. It once stopped at 2.6 m,
+because every hour the pack settled by as much as fell. Now settling takes at
+most half of what falls in that hour. A game hour is 50 real seconds, so the growth
+can be seen, and the stats panel shows it:
+
+| Held in the menu    | A game hour | A real second | 1 day  | 7 days | 30 days | 60 days |
+| ------------------- | ----------- | ------------- | ------ | ------ | ------- | ------- |
+| Drizzle, light snow | 0.39 cm     | 0.08 mm       | 0.09 m | 0.54 m | 1.40 m  | 2.14 m  |
+| Rain, ordinary snow | 1.30 cm     | 0.26 mm       | 0.30 m | 1.81 m | 4.88 m  | 8.82 m  |
+| Downpour, the most  | 2.60 cm     | 0.52 mm       | 0.61 m | 3.63 m | 10.10 m | 18.57 m |
+
+Held from 6 December, at sea level. A thaw in between takes some of it away. The ridge
+of a cottage is 4.3 m up, so a month of ordinary snow buries it. The hours a
+weather was held for are kept in the save (`HeldWeather`), because the snow is
+replayed from them.
+
+Measured at sea level at noon over twelve winters that nobody touched:
 
 | Real winters              | Median | Range       |
 | ------------------------- | ------ | ----------- |
-| Deepest of the winter     | 59 cm  | 35 to 76 cm |
-| Days with more than 1 cm  | 115    | 98 to 129   |
-| Days with more than 30 cm | 42     | 6 to 89     |
-
-| Held in the menu | After 1 day | 3 days | 7 days | 10 days |
-| ---------------- | ----------- | ------ | ------ | ------- |
-| Drizzle          | 33 cm       | 49 cm  | 76 cm  | 94 cm   |
-| Rain             | 54 cm       | 1.1 m  | 2.1 m  | 2.6 m   |
-| Downpour         | 85 cm       | 2 m    | 2.6 m  | 2.6 m   |
-
-A week of ordinary snow stands over the player's head (1.8 m). The hours a
-weather was held for are kept in the save (`HeldWeather`), because the snow is
-replayed from them.
+| Deepest of the winter     | 56 cm  | 34 to 75 cm |
+| Days with more than 1 cm  | 114    | 98 to 129   |
+| Days with more than 30 cm | 41     | 4 to 83     |
 
 **The two biggest ranges keep a cap all year**: 50 cm above 95 m on the 270 m
 massif north of the island and the 180 m range to the south, and on the
@@ -563,6 +616,10 @@ their colour. Snow lies only on the side of a roof that faces up: a roof is
 one sheet drawn from both sides, and its ceiling carries the same upward
 normal. Under a roof the ground stays bare, by the same roofs the rain is kept
 off by, and a dry strip shows under the eaves.
+
+**Roofs carry as much as the ground.** Paint alone left a flat white roof beside a metre
+of snow. Now a roof has a sheet of snow of its own (`snow/roofs/`), as deep as the
+ground's and with rounded edges, one mesh for each settlement.
 
 **Grass is buried.** Snow presses long grass down as well as covering it, so
 about 16 cm hides a 46 cm blade. All blades share one mesh, so the depth where
@@ -583,7 +640,7 @@ it. Only changed blocks go to the graphics card, 16 KB each.
 
 - **A boot print** sinks in over a fifth of a second, under the sound of the
   step: heel, sole, a rim pushed up round it, and crumbs kicked ahead.
-- **Past 40 cm the body ploughs a trench**, with broken edges, snow shouldered
+- **Past 40 cm over the feet the body ploughs a trench**, with broken edges, snow shouldered
   onto both sides and the boot prints in its floor. It stays, and the way back is
   quick.
 - **Holes are lit through the snow**: their shaded side is blue, not black.
@@ -597,7 +654,9 @@ opens, and drifts in while it stands open in falling snow. By a burning fire a
 piece lies for 15 s, and 2.2 s longer for each metre away, then melts. With the
 fire out it lies for minutes. It is one mesh of at most 1,600 pieces: at 1,600 it
 costs 0.05 ms a step and no measurable frame time (16.7 ms a frame with it and
-without it, WebGPU, RTX 4050 Laptop). It is not saved.
+without it, WebGPU, RTX 4050 Laptop). It is not saved. A shovelful can be thrown down
+indoors too: it lies as a heap, and melts by the warmth of the room (`HeapMelt`). Three
+heaps by a burning fire lost half in 6 seconds and were gone after a night.
 
 **The snow shovel** is in slot 3. Left click digs where you look, up to 1.6 m
 away; the snow stays on the blade; the next click throws it. A shovelful is a real
@@ -629,51 +688,80 @@ ground: the standing snow, walking and prints use the undrifted depth.
 
 ### Ice, and walking in winter
 
-**Rivers freeze in deep winter and can be walked on. The sea never freezes.**
-Ice grows with the square root of the frost it has had — Stefan's law, the
-standard rule for ice, with a slower rate than still water because a river
-moves — and a thaw takes it away far faster. It is replayed with the snow, at
-the same sixteen heights, so it too is a function of the date.
+**Rivers and the sea freeze in winter, carry whoever walks on them, and thaw slowly
+in spring.** Ice grows with the square root of the frost it has had — Stefan's law, the
+standard rule for ice, with a slower rate than still water because rivers and the sea
+move. A degree over freezing takes 6 mm a day away, and rain takes more. It is
+replayed with the snow, so it too is a function of the date.
 
-|                       |                                                   |
-| --------------------- | ------------------------------------------------- |
-| Holds a person        | 10 cm and thicker                                 |
-| Walkable at sea level | 76 days, late December to mid-March, in one spell |
-| Thickest              | 27 cm                                             |
-| At 100 m              | 91 days                                           |
+The sea is worked out at four depths. Its water has to cool to −1.5 °C before any ice
+forms, and the more water there is the longer that takes: about 5 days at the beach,
+30 over the deep floor. So the beach freezes first and the open sea weeks later.
 
-The player walks on `WinterGround`, not on the terrain: a wrapper that answers
-the terrain's own questions, except that a river frozen thick enough is ground
-at its surface — no wading, no swimming, and it lies level. Water that
-has reached the sea stays open, in the footing and in the picture alike. The
-ice is drawn by `RiverIcePlugin` on the river water, reading its thickness by
-the water's height from the same bands the footing reads, so the ice you see
-is the ice that holds you. It goes opaque as it thickens, and takes snow once
-it can carry it.
+| Twelve winters, median (range) | River at sea level | Sea at the beach | Deep sea         |
+| ------------------------------ | ------------------ | ---------------- | ---------------- |
+| Carries a person from          | 25 December        | 5 January        | after the beach  |
+| Carries until about            | 27 March           | 24 March         | before the beach |
+| Days it carries                | 96 (74 to 115)     | 75 (43 to 93)    | 39 (21 to 67)    |
+| Thickest                       | 28 cm (25 to 32)   | 21 cm (19 to 25) | 16 cm (12 to 20) |
 
-**Deep snow slows walking**, by the loose snow standing over the feet just ahead
-(`snow/deep/snowPace.ts`). In your own trench, or where you have shovelled, there
-is none, so the way back is quick.
+From 10 cm it carries a person. The player walks on `WinterGround`, not on the terrain:
+a wrapper that answers the terrain's own questions, except that water frozen thick
+enough is ground at its surface — no wading, no swimming, and it lies level. Thinner
+than that it lets go of whoever stands on it, and says so. A swimmer can climb onto
+the edge of ice that holds.
 
-| Loose snow ahead | Share of normal speed |
-| ---------------- | --------------------- |
-| up to 8 cm       | 100%                  |
-| 30 cm            | 74%                   |
-| 50 cm            | 52%                   |
-| 1 m              | 24%                   |
-| 1.5 m            | 12%                   |
-| over 1.9 m       | 7%                    |
+`IcePlugin` draws it on both waters, from the same numbers the footing reads, so the
+ice you see is the ice that holds you. First a skin, then plates with water between
+them, then a closed sheet that takes snow; and the same way back in spring. The waves
+die under it, and the beach goes quiet.
 
-Measured with the real player controller:
+Bare ice has a look of its own (`ice/bareIceShaders.ts`). It once looked like paving:
+one flat grey, wide dark joints and no reflection. Real ice is dark where it is clear,
+because the water under it is, and pale where air froze into it; its cracks are thin,
+white and go down into it; and at a low angle it mirrors the sky. The cracks are the
+edges of the plates it grew from, bent by noise so that none runs straight.
 
-|                                        | Result                             |
-| -------------------------------------- | ---------------------------------- |
-| July, walking at a river 2.2 m deep    | stopped at the water after 3.8 m   |
-| February, the same river, 22 cm of ice | straight across, onto the far bank |
-| Walking speed, July                    | 4.50 m/s                           |
-| Along your own trail                   | 4.50 m/s                           |
+**Snow carries you, by your weight.** The feet do not go down to the ground. Loose snow
+is pressed under a boot until it is dense enough to carry, and firm old snow is a crust
+that carries when frozen and breaks in a thaw (`snow/deep/snowBearing.ts`). Nobody sinks
+further than to the knees, or the thighs under a load, so **even ten metres of
+snow can be walked on**. The body weighs 75 kg, the first kit makes it 95 kg, and
+148 kg is a bag with 264 turnips.
 
-The feet stand on the ground, not on the snow: a body sinks all the way in.
+| What lies there     | 75 kg: sinks, speed | 95 kg      | 148 kg     | 95 kg and freezing |
+| ------------------- | ------------------- | ---------- | ---------- | ------------------ |
+| 10 cm fresh         | 9 cm, 94%           | 9 cm, 92%  | 9 cm, 87%  | 64%                |
+| 30 cm fresh         | 27 cm, 57%          | 27 cm, 49% | 27 cm, 36% | 24%                |
+| 1 m or more, fresh  | 36 cm, 40%          | 39 cm, 28% | 49 cm, 8%  | 10%                |
+| 20 cm old, at −5 °C | 1 cm, 100%          | 1 cm, 100% | 1 cm, 100% | 75%                |
+| 20 cm old, thawing  | 10 cm, 91%          | 10 cm, 89% | 10 cm, 83% | 61%                |
+
+A freezing player with 148 kg in deep fresh snow stops altogether, and is told why. So is
+anybody at a wall of snow much higher than they are standing: they can tread
+their way up 90 cm, more slowly up 1.2 m, hardly up 1.6 m, and not up 3 m. Digging, or the broom, always helps.
+Over seven winters nobody touched, with the first kit: 9 to 13 cm deep in the middle hour, at 83 to
+91% of normal speed, and never stopped.
+
+Measured with the real player controller, with the first kit:
+
+|                                      | Result                       |
+| ------------------------------------ | ---------------------------- |
+| Bare ground, walking                 | 4.50 m/s                     |
+| On top of 3.6 m and of 10 m of snow  | 1.24 to 1.64 m/s, sprint 2.2 |
+| A fall of 14 m on bare ground        | 15 health                    |
+| The same into 60 cm, or 3 m, of snow | nothing                      |
+| A jump from bare ground, in 60 cm    | 1.06 m, 0.73 m               |
+
+**What it is built on.** Walking with the feet 10, 20, 30 and 40 cm deep costs 2.3, 3.3,
+9 and 13 times a cleared road (Heinonen and others, 1959). At 35 cm
+[everybody tested gave up in the end](https://www.semanticscholar.org/paper/Metabolic-energy-expenditure-and-terrain-for-on-Pandolf-Haisman/d390478b0791c2fe97a81203db732516fdab632d).
+How deep a load presses new snow is its depth times (1 − its density / 500)
+([Shapiro and others, 1997](https://www.inscc.utah.edu/~campbell/snowdynamics/reading/Shapiro.pdf)).
+A person's shoe was measured at
+[30.5 kPa](https://www.mub.eps.manchester.ac.uk/wp-content/uploads/sites/86/2021/10/Walking-Difficulties-in-Snow-Stress-Distribution.pdf).
+What a crust bears in kPa, the depth nobody sinks past, and the speeds are this game's own
+estimates: no source gave them.
 
 Three traps, all silent:
 
@@ -775,18 +863,20 @@ the push upward (3 m/s or faster, which no slope or step reaches); a landing
 after a quarter of a second in the air, harder the longer the fall. Climbing
 is silent. `GroundSurfaces` says what is underfoot, only when a foot comes
 down: a short ray finds built things — a bridge, a roof or a branch is wood; a
-boulder, a hearth or a wall top is stone — and the rest comes from the same
+boulder, a hearth or a wall top is stone; any of them under snow is snow — and the rest comes from the same
 numbers that shape and paint the ground: a house floor is wood, a frozen river
-ice, water over 5 cm splashes, snow over 3 cm crunches (firmer on your own
+or sea ice, water over 5 cm splashes, snow over 3 cm crunches (firmer on your own
 trail), the cobbled village street is stone, every other road and tilled soil
 dirt, steep ground is stone, the shore sand, grass where grass grows, dirt
 above it. **Roads are asked about before the soil**, which says that grass would
 grow there: without that every road, and the cobbles, sounded like a meadow.
-Checked in the middle and near the edge of all 714 pieces of country road. Soaked ground adds a squelch.
+Checked in the middle and near the edge of all 714 pieces of country road. **The ray must leave
+out the player's own body**, which is solid and nearest of all: without that, deep snow and
+boulders sounded like wood. Soaked ground adds a squelch.
 
 **Recordings** take the place of made sounds wherever a file exists
 (`src/audio/recorded/`, whose README lists every name and the words to ask
-ElevenLabs for; the seventeen newest have no file yet). The files are not in this repository, because their licence
+ElevenLabs for, and which still have no file). The files are not in this repository, because their licence
 forbids sharing them. A take of steps, birds or thunder is cut into its separate
 sounds; a take of rain, wind or fire is made into a loop. Measured with 20
 seconds of noise: the jump at the seam is a tenth of the largest inside the
@@ -1028,6 +1118,37 @@ The numbers that decide the look are one table, `shaders/cloudLook.ts`.
   times comes out of every side of a cloud, thinning with the cloud above,
   which is what gives an overcast its lighter and darker patches.
 
+### Among the clouds, and over them
+
+The broom goes up to 4,200 m, so a cloud can be flown into, through and over.
+
+- **The march starts at the eye**, under the layer, in it or over it. Nothing of it
+  differs under 240 m, so the view from the ground is the same as before.
+- **Near the eye the cloud is thicker and has finer wisps** (`cloudLook.ts`). At its true
+  thickness one flew through a pale haze and saw no edge.
+- **The veil changes places.** Clouds are behind the mountains from below and in front of
+  them from above. The order of everything see-through is in `seeThroughOrder.ts`.
+- **The weather has a second answer up there** (`weatherAloft`): rain and fog stay under
+  the clouds, over them the sky is blue and the wind half as strong.
+- **The whole land shows below** (`src/world/overview/`), painted once after loading. The
+  real one is only built 1,200 m round the player.
+- **The sky is open 5 km past the end of the ground**, from 900 m up: most clouds stand
+  out there, and in fair weather none was in reach at all.
+- **The clouds' targets must clamp** (`createCloudMarch`): repeating, a line of the picture's
+  other edge showed along the screen's.
+
+| Frame, median and slowest 1%, no limit | WebGPU        |
+| -------------------------------------- | ------------- |
+| On the ground, fair                    | 4.3 / 11.6 ms |
+| On the ground, a storm                 | 4.2 / 11.8 ms |
+| 150 m up                               | 3.9 / 5.9 ms  |
+| 700 m up                               | 2.4 / 4.3 ms  |
+| In a storm cloud                       | 1.7 / 3.6 ms  |
+| Over the clouds                        | 1.7 / 3.3 ms  |
+
+High up is cheaper than the ground, because no grass and no house is drawn. WebGL2 went
+from 4.9 / 10.9 ms on the ground to 1.1 / 2.3 ms on top. RTX 4050 laptop, 1600 by 900.
+
 ### Weather
 
 Cover and wind come from the weather (see [Weather](#weather)); the wind a
@@ -1138,9 +1259,8 @@ picture.
 
 Three draw calls: the sky, the veil and the march. The march is the expensive
 part and scales with pixels × steps: at 1080p, High traces 518,400 rays of 72
-steps and Low 129,600 of 40, about a seventh of the work. **Its real cost on a
-GPU has not been measured** — the test machine renders in software. The frame
-time in the stats panel is the number to watch.
+steps and Low 129,600 of 40, about a seventh of the work. Whole frames are measured in
+"Among the clouds, and over them".
 
 ## Night lighting
 
@@ -1299,11 +1419,9 @@ was handed the kind's own summer colour (`diffuseColor = colour`), and the seaso
 written into it every step. So the first step changed what "summer green" meant, and after one
 second of play every oak stood in autumn brown, in May. `clone()` it.
 
-**A bare tree costs nothing.** Leaves are scattered through the canopy buffer,
-so drawing fewer of them thins the whole canopy evenly, and drawing fewer is a
-single integer (`TreeCanopy.setDrawnCount`). The winter wood is the cheapest
-the wood ever is. The one expensive path — recomposing every leaf matrix — runs
-only when the distance tier changes the leaf size, as before.
+**A tree loses its leaves two ways at once** (`leavesLeft`). Up to half of its twigs are no
+longer drawn, which is a smaller count and costs nothing. On the other half the leaves come
+down one by one, and the bare twigs stay. A bare tree is the cheapest a tree ever is.
 
 **Falling leaves come off real trees** (`LeafFall.ts`): 220 of them at the
 height of the fall, each dropped from the canopy of a tree within 45 m and
@@ -1611,11 +1729,12 @@ match.
 | Stones built round a spot on open land, Chrome           | 37 in 250 m |
 
 Two things made that step cheap. Each try used to measure all 805 road
-segments, 26 µs, for a tile worth 3.3 ms; `nearRoad` now answers at once for
-a point far from the box round every road. And a tile's 48 tries and its 40
+segments, 26 µs, for a tile worth 3.3 ms; `nearRoad` now measures only
+those in the squares round the place, 0.4 µs. And a tile's 48 tries and its 40
 outlines are spread over steps; done in one step they took 3.6 ms.
 
-Not yet on the Crescent: trees, houses and roads stay on today's island.
+The forests stand on the Crescent too (below, "Forests"). Not yet there: houses and
+roads stay on today's island.
 
 ### The ground is not a collision mesh
 
@@ -1770,12 +1889,12 @@ out; a far plane pulled in to 300 m would cut them off.
 
 `WorldStreaming` keeps it all in step, once per simulation step:
 
-| Thing  | Near the player         | Further off                                      | Past the render distance |
-| ------ | ----------------------- | ------------------------------------------------ | ------------------------ |
-| Ground | full detail             | coarser patches                                  | not built                |
-| Stones | built within 250 m      | thrown away past 280 m                           | —                        |
-| Trees  | canopy tiers, as before | thinned canopies                                 | switched off             |
-| Houses | everything              | bolts and bars hidden past 40 m, trim past 150 m | switched off             |
+| Thing  | Near the player    | Further off                                      | Past the render distance |
+| ------ | ------------------ | ------------------------------------------------ | ------------------------ |
+| Ground | full detail        | coarser patches                                  | not built                |
+| Stones | built within 250 m | thrown away past 280 m                           | —                        |
+| Trees  | meshes within 60 m | a picture of each tree                           | plots forgotten          |
+| Houses | everything         | bolts and bars hidden past 40 m, trim past 150 m | switched off             |
 
 **What remembers something is hidden, never thrown away.** A tree will one day
 lose a branch; a door can be left open or barred. Switched off, a house is not
@@ -1952,6 +2071,17 @@ On this machine (NVIDIA RTX 40-series, WebGPU, 1600 × 900, dev server):
 The production build showed the screen at 0.1 s and opened at 9.0 s, with
 106 shaders built behind it and nothing in the console.
 
+Every material of its own is paid for here, on a player's first visit. Measured on the
+production build with the processor held under its normal speed, so read the difference:
+
+|                                             | Shaders built | First visit | Later visits |
+| ------------------------------------------- | ------------- | ----------- | ------------ |
+| Before the villager, roof snow, ice, warmth | 119           | 22.1 s      | 10.8 s       |
+| With them                                   | not counted   | 27.5 s      | —            |
+| And with the forests                        | 144           | 29.4 s      | 13.1 s       |
+
+Later visits are short because Chrome keeps the shaders it has built.
+
 The menu used to show the world wrong until the first step: the mini-map
 over the island's middle, no clouds, hearths unlit, no smoke, near trees
 casting no shadow. `showOpeningWorld` now does what that step would, and
@@ -2030,7 +2160,9 @@ and 70% of the menu's Render resolution, never above it, judging a second's
 average at a time. Down after a second slower than 18 ms a frame; back up after
 three seconds faster than 13.5 ms. Each change resizes every screen-sized
 target and the clouds lose their blending, so the second after a change is not
-judged and changes are always 2 s apart.
+judged and changes are always 2 s apart. It is made before anything of a frame is
+drawn: after it, WebGPU threw that frame away each time ("Destroyed texture used in a
+submit").
 
 A slow frame is not always the GPU's. If a step down does not make frames at
 least 5% faster, the time is going on the CPU and fewer pixels only blur the
@@ -2038,6 +2170,44 @@ picture: it steps back up and waits 15 s before trying again, doubling each
 time up to 5 minutes. The stats panel shows the share being drawn. Tested
 against three simulated machines: GPU-bound settles at 70%, CPU-bound ends at
 full size after 10 changes in 5 minutes, and a fast one never changes.
+
+**A 60 Hz screen never draws faster than 16.7 ms**, so 13.5 ms was never reached there and
+a resolution once lowered stayed low for good. So after 20 seconds of holding 60 it tries
+a step up. If that proves too much within 10 seconds, the next try waits twice as long, up
+to 320 seconds. Simulated at 60 Hz: heavy for 30 seconds and then easy, it is back at 100%
+after 75 seconds, where it used to stay at 90%. Always a little too heavy, it spends 13
+seconds of 20 minutes on tries.
+
+### The Performance switches
+
+A profile of the village street (WebGPU) says where a frame goes: about 80% is JavaScript
+preparing draw calls, not the graphics card. The main view is 42%, the shadow map 21 to
+25%, and choosing which meshes are in view 12%. The switches in the menu's Performance
+section each take something off that.
+
+Measured at 1920 x 1080 in the village street, each switch against none, right after each
+other. A laptop changes its own speed, so differences under about 5% are noise.
+
+| Switch              | RTX 4050, WebGPU | Intel UHD, WebGL |
+| ------------------- | ---------------- | ---------------- |
+| Fast drawing        | 17 to 19%        | no effect        |
+| Skip unseen shadows | 12 to 18%        | 20%              |
+| Simpler far houses  | 7 to 15%         | 13%              |
+| Slower mini-map     | 1 to 3%          | 3 to 5%          |
+| 2D mini-map         | none found       | 5%               |
+| Thinner grass       | 2%, or nothing   | 2%               |
+| All of them         | 29 to 34%        | 32%              |
+
+In an open meadow the Intel chip gained more from thinner grass (12%) and nothing from the
+houses.
+
+**The first two are on because they change no pixel.** With them on and off, 19 scenes in
+WebGPU and 12 in WebGL were compared pixel by pixel: rain, snow, night, storm, forest,
+indoors, swimming and flight. No WebGPU pixel differed, and no WebGL one by more than 1 in 255.
+
+**Steady frames** matters on fast screens only. On a 165 Hz screen, frames came one or two
+refreshes apart, three to one. With it on, all but one of 656 came exactly two apart: 82
+frames a second instead of about 130, but even.
 
 ### Passes that run only when they show something
 
@@ -2050,10 +2220,11 @@ full size after 10 changes in 5 minutes, and a fast one never changes.
 | Mountain shade      | none       | a worker, about every 2 s while the sun moves |
 | Halo (glow layer)   | about 150  | view only, sun or moon up and near the screen |
 | God rays' occlusion | about 130  | sun up and near the screen                    |
-| Mini-map picture    | about 55   | 20 times a second                             |
+| Mini-map picture    | about 55   | 20 times a second, 8 if chosen, none in 2D    |
 | Rain and snow       | 1 to 3     | only while something falls                    |
 | Wildflowers         | 1          | spring and summer, within 25 m                |
 | Falling leaves      | 1          | autumn, near a tree                           |
+| Forests             | up to 33   | near a forest; up to 8 in each shadow map     |
 
 `scene.skipPointerMovePicking` is on: Babylon otherwise casts a ray into the
 scene on every mouse move, up to a thousand a second with a gaming mouse, and
@@ -2061,10 +2232,8 @@ nothing here uses it.
 
 ### Not done yet
 
-- **WebGPU's own speed-ups.** Babylon's WebGPU path spent more JavaScript per
-  frame than WebGL here (12.7 ms against 8.5 ms, before these cuts).
-  Non-compatibility mode and snapshot rendering can cut that, but snapshot
-  rendering needs a scene whose meshes do not change, and this one streams.
+- **Snapshot rendering.** Babylon can also keep a whole WebGPU frame, but that needs a
+  scene whose meshes do not change, and this one streams.
 - **Shutters as thin instances.** 78 of the main view's draws near the village
   are shutter leaves, each its own mesh.
 - **Grass lean on the GPU.** Bent blades are still sent every step while
@@ -2342,8 +2511,8 @@ at the gap nearest the way the road comes from.
 
 **Nothing is scattered into a road.** Trees ask `awayFromRoad` how far they
 stand from the nearest road's edge; stones and dens ask `nearRoad`, the same
-answer, which is known at once far from the box round every road instead of
-measuring all 805 segments. All are placed after the roads so there is
+answer, from the few segments in the squares round the place instead of
+all 805. All are placed after the roads so there is
 something to ask: a trunk keeps 2.5 m off the edge, a stone 1 m clear of its
 own reach, a den 30 m. The wood is therefore worked
 out on the first ask (`treePlacements()`) rather than when its file loads,
@@ -2379,7 +2548,8 @@ square kilometre of wild land; see
 9 m and stops at 15. Cut it and it turns and charges at 6.4 m/s; a charge that
 lands sends it back a few paces before it comes again, so a fight is about
 timing. Below 30 % of its health it runs. It will not follow you into water
-deeper than 20 cm, nor up a slope steeper than about 24 degrees.
+deeper than 20 cm, nor up a slope steeper than about 24 degrees. It goes round
+a forest's trunks, so a tree is a thing to stand behind.
 
 |                 |                                                                    |
 | --------------- | ------------------------------------------------------------------ |
@@ -2412,6 +2582,33 @@ wanders is not kept. The Crescent's far dens come a few seconds after the save
 is read, so `Boars` holds a death for a boar not there yet and lays it down
 when its den arrives; saved before then, the death is written back unchanged. A save from before the sword gets the sword, in the first
 free slot, without anything the player arranged being moved.
+
+## The first villager
+
+Jost Harke, the woodcutter, lives in the small cottage at the west end of the
+street (`src/world/people/`, with a guide of its own). His name is a placeholder.
+
+He gets up about sunrise, sees to his fire, and splits wood in the yard beside his house
+until eleven. He eats at home, takes wood to the bakehouse at two, and sits on his
+bench from six until dark if the evening is warm. Then he sits by his fire, bars his
+door and sleeps. Rain, storm, deep snow and great cold keep him in. The axe is heard
+75 m off.
+
+- He goes through his door, shuts it behind him, and lifts and drops its bar.
+- He stops for you if you stand in his way. If you put out his fire, he lights it again.
+- `E` speaks with him: a greeting, a word about his work, and tomorrow's weather, which he
+  gets right.
+
+**Nothing about him is saved.** Where he is follows from the hour and the weather, so
+a jump of the clock or a load finds him where he should be. Checked by running him
+through whole days in summer, winter and rain, 70,000 steps: no step through a wall or
+a shut door, and none longer than 6 cm.
+
+His body is 21,000 triangles near you, 7,000 across the street and 1,900 down the road, in
+two draw calls. One step of his day takes about 0.1 ms.
+
+**What is missing:** he makes no sound when he walks, leaves no prints in the snow, wears the same
+clothes in winter, does not mind a sword, and never blinks.
 
 ## Starting over
 
@@ -2656,7 +2853,7 @@ hidden. Test winding that way, never by looking.
 ## Village
 
 Ten houses along one street, five a side, facing each other. Every one is built
-from code at startup. Nothing is downloaded, and there is no `.glb` anywhere.
+from code at startup. The only thing downloaded is a 20 KB picture of the floorboards.
 
 Phase 0 built the shells, **Phase 1 dressed them** in stone and timber, **Phase
 2 hung the doors and shutters**, and **Phase 3 lit the fires**.
@@ -2681,6 +2878,14 @@ Two failures come free with that choice:
 - **The roof mesh carries no collision.** It is a single sheet, and a sheet is
   something to fall through rather than something to stand on. An invisible
   solid behind it does the stopping — see below.
+
+### Wooden floors
+
+Every house has a floor of oak boards, 19 cm wide and up to about 3 m long, laid the long way of the
+room, with two boards across each doorway (`houses/layFloorBoards.ts`). All 25 floors are one
+mesh, 4,920 triangles and one draw call. It is never hidden by distance, so no shader is
+built at the first door. The boards stand 2 cm over the ground and nothing collides with
+them. Their picture comes from `tools/blender/build_floor_texture.py`.
 
 ### Sizes
 
@@ -2872,7 +3077,8 @@ that no amount of reading would have caught:
   out looking like a cottage.
 
 Every chimney drifts the same way, which is what makes it read as wind rather
-than as ten unrelated effects.
+than as ten unrelated effects. How fast the smoke climbs follows how cold it is outside,
+and on a still, clear night it stops under the warmer air and spreads (`liftSmoke`).
 
 ### One firelight for the whole village
 
@@ -3076,6 +3282,9 @@ directions (`grassEye`, `grassTintCode.ts`). So a patch ends in a ragged round e
 on foot, and is gone when the flier is further up than it reaches: about 20 m for
 the near one and 54 m for the far one. No blade is moved or sent again for it.
 
+Over 42 m/s the grass fades out, and from 60 m/s none is laid out (`NearDetail`). At a
+rocket's speed laying it out again took 13 ms every step, for a blur.
+
 ### Where grass meets things
 
 Stones, trunks and walls each keep grass out with **their own shape**, and let
@@ -3102,90 +3311,35 @@ was laid out; the whole field is now laid out in about 75 ms.
 
 ## Trees
 
-**Forty-four trees, four species**, grown from code. Each is a list of straight
-segments produced by recursive branching, seeded from its own name so the wood is
-identical on every load and no two trees are alike. About 275 segments and 4,700
-leaves per tree, 206,800 leaves in all.
+Every tree is made in Blender and drawn by the forests (`src/world/forest/`): two oaks, two
+birches, two spruces, a willow and a hazel bush, in `public/models/trees.glb`. The scripts are
+in `tools/blender/trees/`, with a guide of their own. Until December 2026 the village had 44
+trees of its own, grown from code, with every branch solid. **They stand in the same places
+and are now copies of the same eight shapes** (`villageTrees.ts`), which took away 88 meshes
+and 44 collision shells. Only trunks are solid now, so nobody can stand on a branch.
 
-Positions are scattered rather than listed: points thrown at the platform and
-kept if they are clear of the village, the spawn, the platform edge and every
-tree already placed. Listing forty-four positions by hand would be forty-four
-chances to overlap a house by two metres and not notice.
+Their positions are scattered rather than listed (`treePlacements`): points thrown round the
+village and kept if they are clear of the houses, the spawn and every tree already placed.
 
-### Every leaf is an entity, and none of them is a mesh
+### Leaves and bare twigs from one picture
 
-A `Leaf` is a handle onto one slot in its tree's canopy buffer. So a canopy is
-**one draw call** while every leaf stays separately addressable — movable,
-resizable, removable, and later pickable. Taking one off re-uploads its own
-sixteen floats and disturbs nothing else. `Branch` works the same way.
+A crown is some hundreds of cards, each a photograph of one twig. The picture holds numbers,
+not colours (`leafSheet.ts`):
 
-Two fields per leaf and an id worked out on demand rather than stored. There are
-53,600 of them; a string kept on each would cost more than the leaf.
+| Channel    | Holds                                         |
+| ---------- | --------------------------------------------- |
+| Red, green | how light the leaf is against its own colour  |
+| Blue       | the bare twig, also where a leaf lies over it |
+| Alpha      | each leaf's turn to fall, 0.52 to 0.94        |
 
-The blade is modelled, not a card with a leaf painted on in transparency. Cards
-need a texture and need sorting where they overlap, and a canopy is nothing but
-overlapping leaves. Four triangles of real geometry cost less and light
-properly. The fold down the middle matters: a flat leaf has one normal, so a
-whole canopy flashes uniformly as the sun moves.
+So the season raises one number and the leaves come down one by one, until the bare twigs are
+left. `LeafSheetPlugin` draws it, in GLSL and WGSL. Two rules keep it right:
 
-Leaves are scattered by picking a twig at random for each one rather than
-filling twig by twig. That is what will make the level-of-detail lever work:
-thinning a canopy draws only the first part of the buffer, which only looks
-right if the early entries are spread through the whole tree.
-
-### Level of detail
-
-| Tier | Range      | Leaves drawn | Drawn at      |
-| ---- | ---------- | ------------ | ------------- |
-| Near | under 32 m | all of them  | modelled size |
-| Mid  | under 72 m | 45%          | 1.49x         |
-| Far  | beyond     | 18%          | 2.36x         |
-
-**The size compensation is the part that matters.** Thinning a canopy without it
-makes distant trees look _bare_, which is worse than the cost it saves — a tree
-in the distance should read as more solid, not less. Area goes as the square of
-size, so drawing a share `s` of the leaves and scaling them by 1/sqrt(s) keeps
-the coverage identical. Measured on one tree walked away from: 4,600 leaves at
-0.205, then 2,070 at 0.306, then 828 at 0.483 — **coverage 193 at every tier**.
-
-From the middle of the world that draws 73,110 leaves of 206,800.
-
-Thresholds have five metres of slack, so a tree does not flicker between tiers
-when you stand on a boundary. Changing a tier rewrites a whole canopy, so **only
-one tree may change per step**; several at once would show as a hitch.
-
-### Only nearby trees cast shadows
-
-The shadow box is a fixed 48 m centred on the player, so a tree beyond it is
-drawn into the shadow map every frame and casts nothing anyone can see. With
-forty-four trees that is nearly all of them. Trees are added to and removed from
-the map as they come within 32 m: **one tree in the map instead of forty-four**.
-
-That needed new plumbing — the sun's shadow map (`SunAndMoon`) could take a
-caster but never let one go. On Far the range is 150 m, the cascades' reach.
-
-### Every branch is solid, trunk to twig
-
-Through one merged invisible shell per tree. Merged rather than left as separate
-meshes, because the collision system walks every mesh in the scene that has
-collision turned on, and twelve trees would otherwise add ten thousand to that
-walk. It cannot reuse the visible branch mesh: that is drawn as thin instances,
-and collision only ever sees the one shape they are made from.
-
-The shell uses two box shapes, chosen by height, and the reason is the design:
-
-- **Within reach every box is upright**, and a leaning segment is cut into
-  several of them. A tilted collider is the one shape the solver handles badly —
-  it slides the player along whatever is hit, so a tilted box lifts them a few
-  centimetres at a time and a tree becomes a staircase.
-- **Out of reach, one box lies along the wood.** Tighter, far cheaper, and
-  nothing up there can be walked into anyway.
-
-You can step onto a low branch, 11 cm up. That is a step, not a climb.
-
-Verified: 2,478 pushes at branches from three sides each, at every height —
-never once inside the wood. Collision costs 0.004 ms per step while touching a
-tree.
+- **What is kept for the distance shrinks with the leaves** (`leafLook.y`). Thin things are
+  helped along as they get small. With the same help in winter, far oaks kept their leaves
+  until spring.
+- **The light on leaves is turned towards the sky** when the file loads (`TO_THE_SKY`). Left
+  as they lie, the undersides of the crowns were black.
 
 ### Wind
 
@@ -3199,45 +3353,79 @@ is done everywhere:
 | Leaf flutter | nothing; it is a flat couple of centimetres         | fast   |
 
 A gust envelope scales the first two up and down over about thirty seconds, so
-the wood breathes rather than oscillating.
+the wood breathes rather than oscillating. Above a few metres a tree leans evenly.
 
-It is a **material plugin on the standard material**, not a material of our own.
-A material of our own would have to re-implement lighting, shadows and fog to
-keep the trees looking like everything else; this injects a few lines into the
-shader Babylon already builds and leaves the rest alone.
-
-**No per-vertex data and no extra buffers.** Everything comes from the vertex's
-world position and `world`, the mesh's own matrix, whose translation is the foot
-of that tree. With thin instances Babylon builds `finalWorld = world * instance`,
-so the difference between the two is the offset within the tree — which gives
-both height and distance from the trunk for free. The phase comes from where the
-tree stands, so no two trees move together.
+It is a **material plugin on the standard material**, so lighting, shadows and fog keep
+working. **No per-vertex data and no extra buffers**: every instance is a whole tree, so
+`finalWorld[3]` is its foot, and the difference is the height and the distance from the trunk.
+The phase comes from where the tree stands, so no two trees move together.
 
 **Leaves bend and sway by exactly as much as the wood.** They are separate
 meshes and nothing but those two numbers keeps them together; make the leaf sway
 larger and the leaves slide off their twigs. Only the flutter is theirs alone.
 
-Two limits worth knowing. The shader is GLSL, so on a **WebGPU** engine the wind
-switches itself off rather than breaking every tree material — WebGPU needs
-WGSL. And a vertex shader that moves geometry does not move its **shadow**,
-because the shadow pass runs a different shader; the trunk bend is a few
-centimetres, so the drift is not visible, but it is there.
+The shader is written in both languages (`windVertexCode.ts`). A vertex shader that moves
+geometry does not move its **shadow**, because the shadow pass runs a different shader.
+The trunk bend is a few centimetres, so the drift is not visible, but it is there.
 
-### Two things that must agree
+## Forests
 
-The segment mesh's taper and the grower's are **one shared constant**. Apart,
-every segment starts wider than the last one finished and the trunk grows a
-visible collar at each joint. Segments are also drawn 12% long and capped at
-both ends: butted exactly together they leave a wedge of daylight at every fork.
+**Light, medium and deep forests, over both maps, with open grass between them**
+(`src/world/forest/`, with a guide of its own). The share of the land each
+covers, the open land including the bare mountains:
 
-Building the wood costs **266 ms for forty-four trees**, and the whole world
-549 ms.
+| Map          | Open | Light | Medium | Deep | Trees, about |
+| ------------ | ---- | ----- | ------ | ---- | ------------ |
+| The island   | 61%  | 13%   | 17%    | 10%  | 18,000       |
+| The Crescent | 70%  | 11%   | 15%    | 4%   | 200,000      |
 
-It was 16 ms a tree slower than that. The collision shell was built as 368 box
-meshes and merged, which is the obvious way to write it and cost **16 of the
-23 ms** a tree took: making a Babylon mesh is expensive and there are 368 of them
-in one tree. It is now stamped out as raw geometry from one box's vertices,
-copied 368 times, which is arithmetic. 16 ms became 2.3 ms.
+| Forest | Trees stand on     | What it is like                                  |
+| ------ | ------------------ | ------------------------------------------------ |
+| Light  | 13% of the places  | single trees in full grass and flowers           |
+| Medium | 40%                | shade in patches, some bushes, thinner grass     |
+| Deep   | all, in its middle | closed crowns, a dark floor, few flowers, glades |
+
+Spruce grows in its own country and up the hills, oak and birch elsewhere, willows by the
+rivers. Nothing grows within 30 m of a house's settlement, on a road, by the water, on a
+steep slope or above about 60 m. **A saved field stays**: no tree is planted on tilled ground.
+
+**The three choices that make it cheap.**
+
+1. **A place decides, nothing is stored.** Each 5.2 m square of ground has its own dice.
+   The same forest comes back however it is reached, and the save knows nothing of it.
+2. **A crown is some hundreds of cards with a twig of leaves on each**, cut out by a picture.
+3. **Past 60 m a tree is one flat picture of itself**, turned to the eye, photographed in
+   Blender from 24 sides and heights. The picture knows the bare branches too, so autumn
+   and winter need no second one.
+
+Frame at 1920 x 1080 on High, WebGPU, headless Chrome with vsync off, an RTX 4050 laptop,
+25 December 2026, the trees drawn and then hidden in the same run. Noise is about 0.3 ms:
+
+| Place                    | All trees | No trees |
+| ------------------------ | --------- | -------- |
+| From the village, out    | 7.0 ms    | 6.4 ms   |
+| Along the village street | 7.7 ms    | 7.7 ms   |
+| Deep forest              | 5.6 ms    | 4.9 ms   |
+
+The next table is older: the trees that were grown in code, on a processor held under its
+normal speed. It is kept for WebGL and the Crescent. Read the difference and not the size.
+
+| Place                      | WebGPU with | without | WebGL with | without |
+| -------------------------- | ----------- | ------- | ---------- | ------- |
+| Island, deep forest        | 39.4 ms     | 35.9 ms | 26.8 ms    | 24.8 ms |
+| Island, a forest's edge    | 46.3 ms     | 43.6 ms | 30.5 ms    | 28.7 ms |
+| Island, the village street | 44.4 ms     | 43.1 ms | 26.9 ms    | 26.9 ms |
+| Island, 90 m up            | 38.1 ms     | 37.5 ms | 22.4 ms    | 21.3 ms |
+| Crescent, far from a house | 17.5 ms     | 15.3 ms | —          | —       |
+
+**What is slow is the village, not the forests**: some 300 separate meshes.
+
+Planting all in sight takes 0.13 s, and is held to 0.7 ms of a step while playing. Checked on
+both maps, 270,000 trees and bushes: none on a road, in water, at a house, in a stone or
+against a village tree, and the same ones after going away and coming back.
+
+**What is missing:** a tree cannot be cut down, the crowns do not keep the rain off, and the
+mini-map shows the dark ground of a forest, not its trees.
 
 ## Player
 
@@ -3387,17 +3575,29 @@ A fall into deep water costs nothing, from 60 m either.
 bag; an older save gets it once. It works from anywhere on you. A click with it in
 hand does the same.
 
-| Keys    | What the broom does                                        |
-| ------- | ---------------------------------------------------------- |
-| W       | flies where you look: 13 m/s level, faster down, slower up |
-| S       | brakes, then backs slowly                                  |
-| A and D | drift sideways, 6 m/s                                      |
-| Space   | up, 6 m/s                                                  |
-| Shift   | down, 6 m/s; onto the ground or a roof it lands            |
-| B       | gets off, at any height                                    |
+| Keys             | What the broom does                                        |
+| ---------------- | ---------------------------------------------------------- |
+| W                | flies where you look: 13 m/s level, faster down, slower up |
+| Alt with W       | the same at 40 m/s, 60 in a dive                           |
+| Alt with Z, or X | the rocket: 340 m/s, the speed of sound, until Alt is up   |
+| S                | brakes, then backs slowly                                  |
+| A and D          | drift sideways, 6 m/s, 15 with Alt                         |
+| Space            | up, 6 m/s, 15 with Alt                                     |
+| Shift            | down, the same; onto the ground or a roof it lands         |
+| B                | gets off, at any height                                    |
 
-**It is a horse's gallop on purpose**, nearly three times a walk. Straight down it reaches 24 m/s, and keeps
-some of that after. The travel speed setting multiplies it, never past 40 m/s.
+**Without Alt it is a horse's gallop on purpose**, nearly three times a walk. Straight down it
+reaches 24 m/s, and keeps some of that after. The travel speed setting multiplies it, never
+past 40 m/s, or 60 with Alt.
+
+**The rocket** takes 4 s to reach the speed of sound, with a flame, a roar and a boom as it
+passes it. Nobody can steer over a hill 300 m off at that speed, so from 60 m/s an air
+cushion carries it over the ground, the houses and the trees (`airCushion.ts`). Climbing
+straight up it reaches the top of the sky, 4,200 m, in 22 s. X does the same as Z,
+because the NVIDIA overlay takes Alt+Z for itself.
+
+**The clouds can be reached**: see "Among the clouds, and over them". **Warm air lifts it**: see
+"Warm and cold".
 
 **`B` in a fall catches you.** That is how you come down a mountain, and how you
 live through lightning.
@@ -3424,7 +3624,8 @@ down into the ground at 24 m/s costs 31 health.
 
 **The edge of the world blows back.** A swimmer who gets there is put on the nearest beach.
 A flier got there in minutes and jumped 470 m with no warning. Now a wind grows over
-the last 80 m, to 60 m/s: a gallop stops about 43 m short of the line.
+the last 80 m, to 60 m/s: a gallop stops about 43 m short of the line. A rocket is
+slowed in time (`WorldEdge.roomAhead`). From 900 m up the line is 5 km further out.
 
 **What had to change under a flier.** Four systems took the player's place for the
 ground's:
@@ -3446,7 +3647,10 @@ rate, but for the climb on WebGL2 (8 ms). No frame in flight was over 34 ms.
 | Crescent, WebGL2     | 7.5 ms | 7.4 ms       | 9.1 ms  |
 
 At 60 m/s, tried before the broom was built, the Crescent on WebGPU had frames of 74 ms: the ground ahead
-was not ready. That is what the 40 m/s is for.
+was not ready. The rocket needed that solved: the grass and the snow's shape fade out when
+they go by too fast to see (`NearDetail`), and the grass moves within a budget (`GrassMoves`).
+At 340 m/s on the Crescent the middle frame is now 6.1 ms and the slowest 1% take 11.3 ms.
+250 flights on each map ended with no crash into bare ground.
 
 ## Parkour
 
@@ -3609,7 +3813,7 @@ the map as they come within 32 m.
 Far is Babylon's `CascadedShadowGenerator` (`shadows/farSunShadows.ts`): three
 1024 maps, sharp near the eye and coarser out to 150 m, stabilised so edges do
 not swim as the view turns. Trees cast within 150 m on Far
-(`Woodland.setShadowRange`). The box the casters must fit in is ours, 190 m
+(`Forest.setShadowRange`). The box the casters must fit in is ours, 190 m
 round the player; left to Babylon it grows to hold every house on the island,
 and the depth precision near the eye goes with it. `SkyShadows` keeps the
 casters and hands them to the new generator when the level changes.
@@ -3761,7 +3965,14 @@ Crescent's dens as well as its coarse ground, and marks every one.
 ## Mini-map
 
 Bottom-left, 180 px square, **first person only**. Pressing `C` for the fly
-camera removes it entirely.
+camera removes it entirely. The menu's Performance section chooses 3D or 2D.
+
+**In 2D it is a piece of the map `M` opens** (`FlatMap`): 150 m to each side of you, three
+times that while `T` is held or high in the air. North is always up, as on the big map, and
+the arrow turns. No second camera draws the world, and the piece is painted again only when
+you move or turn. It appears once the big map is painted, about 7 seconds after loading.
+
+The rest of this chapter is about the 3D one.
 
 It is a real second camera, not a drawing, so it shows real geometry and real
 lighting — but it draws **into its own texture, 20 times a second**, and that
@@ -3866,10 +4077,14 @@ so it cannot move with the clock, and keeping it meant switching off our own
 sun, glare and god rays to avoid showing two. The procedural sky keeps all of
 them and costs nothing to download.
 
+The woodcutter's body, skin, eyes, brows and hair are from MakeHuman's system assets
+(CC0), made with the Blender add-on MPFB 2.0.18. His beard and his clothes, and everything in
+his yard, were made here in code.
+
 ## Layout
 
 ```
-src/core/      engine, fixed-step loop, stats, inspector
+src/core/      engine, fixed-step loop, frame pace, fast drawing, stats, inspector
 src/scenes/    scene factories
 src/world/     grass, clock, day/night cycle, sun and moon, the world's edge
 src/world/terrain/   the island, its height grid, the sea, and rivers/
@@ -3879,10 +4094,11 @@ src/world/rocks/     loose stones
 src/world/models/    models made in Blender: the GLB reader, levels, thin instances
 src/world/barrels/   the barrels by the houses
 src/world/bed/       the player's bed
+src/world/forest/    the forests of both maps
 src/world/farm/      broken ground, and crops/: what is sown in it and how it grows
 src/player/    the bean, its camera, controls, collisions, footing on the ground
 src/player/flight/  the broom: how it flies, the wind and lightning on it, its two models
-src/minimap/   the top-down camera and its overlay decorations
+src/minimap/   the mini-map: a second camera and its decorations, or a piece of the painted map
 src/systems/   gameplay systems (empty)
 src/ui/        React overlay + the bridge
 src/assets/    glTF / KTX2 assets (empty)

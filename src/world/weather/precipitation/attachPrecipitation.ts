@@ -43,6 +43,6 @@ export function attachPrecipitation(
     world.godRays.excludeFromOcclusion(mesh);
     world.dayNight.sunAndMoon.glow.exclude(mesh);
   }
-  world.weather.addListener(precipitation);
+  world.weather.addWatcher(precipitation);
   return { shelter, roofs: catchMap.roofs, update: (eye) => catchMap.update(eye) };
 }

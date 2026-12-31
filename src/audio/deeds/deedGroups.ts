@@ -15,6 +15,7 @@ export const DEED_GROUPS: Readonly<Record<WorldDeed, SoundGroup>> = {
   kindle: "houses",
   sword: "tools",
   cut: "tools",
+  chop: "tools",
   hoe: "tools",
   scoop: "tools",
   toss: "tools",
@@ -28,6 +29,8 @@ export const DEED_GROUPS: Readonly<Record<WorldDeed, SoundGroup>> = {
   sleep: "houses",
   mount: "tools",
   thump: "tools",
+  ignite: "tools",
+  boom: "tools",
   grunt: "animals",
   squeal: "animals",
 };

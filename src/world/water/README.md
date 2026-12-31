@@ -13,7 +13,8 @@ player moves).
 2. `shareSea` shares that height among ten waves, 3 to 118 m long. A breeze
    raises the short ones only, a storm the long ones.
 3. Each wave moves on at the speed real water gives its length.
-4. `SeaBedMap` follows the player: how deep the sea is round them, 3 km wide,
+4. Ice on the sea lowers them, down to nothing under a closed sheet (`openShare`).
+5. `SeaBedMap` follows the player: how deep the sea is round them, 3 km wide,
    from the coarse ground. `shoreRules` lowers every wave in the shallows and
    ends it at the shore, so no storm reaches the land.
 
@@ -25,7 +26,8 @@ and the sea's disc (`createSeaDisc`) is moved under the eye.
 raises the disc's vertices, works the light out again for every pixel, and
 adds small roughness (`createFineWater`), foam, a mirrored sky and clear
 shallows. In a high sea, lines of foam roll in over the shallows, one about
-every 9 m (`waterLook.ts`). Rivers take the same without the waves; under ice they take none.
+every 9 m (`waterLook.ts`). Rivers take the same without the waves. Ice (`../weather/snow/ice/`) is drawn on both by a
+plugin of its own; the waves, the foam and the rings fade out as the water closes.
 
 **A body in the water, every step** (`PlayerInWater`, after the player moves).
 

@@ -22,6 +22,7 @@ export const LOOPING = [
   "breakers",
   "plough",
   "rush",
+  "rocket",
 ] as const;
 export type Looping = (typeof LOOPING)[number];
 
@@ -62,6 +63,7 @@ const RULES: Partial<Record<string, CutRule>> = {
   kindle: { longest: 2, apart: 1.2, quiet: 0.3 },
   sword: { longest: 0.6, apart: 0.5, quiet: 0.15 },
   cut: { longest: 0.6, apart: 0.5, quiet: 0.15 },
+  chop: { longest: 1.1, apart: 0.8, quiet: 0.2 },
   hoe: { longest: 0.9, apart: 0.7, quiet: 0.15 },
   scoop: { longest: 1, apart: 0.8, quiet: 0.15 },
   toss: { longest: 0.7, apart: 0.5, quiet: 0.15 },
@@ -75,6 +77,8 @@ const RULES: Partial<Record<string, CutRule>> = {
   sleep: { longest: 1.8, apart: 1.2, quiet: 0.3 },
   mount: { longest: 1.1, apart: 0.6, quiet: 0.15 },
   thump: { longest: 0.9, apart: 0.7, quiet: 0.2 },
+  ignite: { longest: 1.8, apart: 1.2, quiet: 0.3 },
+  boom: { longest: 4, apart: 2, quiet: 0.5 },
   grunt: { longest: 1.4, apart: 0.6, quiet: 0.3 },
   squeal: { longest: 1.8, apart: 0.8, quiet: 0.3 },
   click: { longest: 0.2, apart: 0.25, quiet: 0.1 },

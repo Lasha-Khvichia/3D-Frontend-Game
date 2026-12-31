@@ -96,6 +96,11 @@ export class HeightGrid extends GridSurface {
     return missing.length === 0;
   }
 
+  /** `holds` without asking for what is missing: for whatever can wait until somebody comes near. */
+  hasGrown(fromColumn: number, fromRow: number, toColumn: number, toRow: number): boolean {
+    return this.missingTiles(fromColumn, fromRow, toColumn, toRow).length === 0;
+  }
+
   /** Grows every tile from one corner to the other in the workers, and waits for them. */
   growRange(fromColumn: number, fromRow: number, toColumn: number, toRow: number): Promise<void> {
     return this.grow(this.missingTiles(fromColumn, fromRow, toColumn, toRow));

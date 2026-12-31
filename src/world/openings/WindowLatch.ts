@@ -13,6 +13,8 @@ const DROP = 0.15;
 /** Clearance so the bolt sits proud of the shutters rather than inside them. */
 const STAND_OFF = 0.11;
 const SLIDE_RATE = 9;
+/** Share of its drop from its place at which the bolt has stopped. */
+const AT_REST = 1e-4;
 
 /**
  * The little bolt above a window that holds its shutters shut.
@@ -69,10 +71,11 @@ export class WindowLatch {
     this.locked = !this.locked;
   }
 
-  /** Waits for the shutters to close before dropping, like the door bar. */
-  update(seconds: number, shuttersAreShut: boolean): void {
+  /** Waits for the shutters to close before dropping, like the door bar. True once it lies still. */
+  update(seconds: number, shuttersAreShut: boolean): boolean {
     const wanted = this.locked && shuttersAreShut ? 1 : 0;
     this.drop += (wanted - this.drop) * Math.min(1, seconds * SLIDE_RATE);
     this.bolt.position.y = this.restY - this.drop * DROP;
+    return Math.abs(wanted - this.drop) < AT_REST;
   }
 }

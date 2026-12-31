@@ -7,8 +7,8 @@ export const BLOCK_METRES = BLOCK_TEXELS * PRESS_TEXEL;
 export const MAP_BLOCKS = 32;
 export const MAP_TEXELS = MAP_BLOCKS * BLOCK_TEXELS;
 export const MAP_METRES = MAP_TEXELS * PRESS_TEXEL;
-/** Metres one step of a stored level is worth: 16 bits hold 8 m to an eighth of a millimetre. */
-export const LEVEL_UNIT = 8 / 65536;
+/** Metres one step of a stored level is worth: 16 bits hold 32 m to half a millimetre. The save counts in it too. */
+export const LEVEL_UNIT = 32 / 65536;
 
 /** Metres between samples of the ground under the snow, and samples along a side of its map. */
 export const BED_SPACING = 0.5;

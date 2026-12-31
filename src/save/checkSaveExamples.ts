@@ -11,6 +11,7 @@ import beforeFarming from "./examples/format-1-before-farming.json";
 import format1 from "./examples/format-1.json";
 import format2 from "./examples/format-2.json";
 import dugSnow from "./examples/format-2-dug-snow.json";
+import chilled from "./examples/format-2-chilled.json";
 import fireOut from "./examples/format-2-fire-out.json";
 import tilled from "./examples/format-2-tilled.json";
 import { readSaveFile } from "./readSaveFile";
@@ -22,6 +23,7 @@ const MUST_LOAD: Record<string, unknown> = {
   "format 2": format2,
   "format 2, with dug snow and a held week": dugSnow,
   "format 2, with a fire put out": fireOut,
+  "format 2, chilled and wet": chilled,
   "format 2, with broken ground and nothing sown": tilled,
 };
 
@@ -45,7 +47,7 @@ const MUST_REFUSE: Record<string, unknown> = {
     sections: {
       ...dugSnow.sections,
       snow: {
-        version: 1,
+        version: 2,
         data: { filled: 0, settled: 0, blocks: [{ column: 0, row: 0, levels: "AAAA" }] },
       },
     },
@@ -70,6 +72,10 @@ const MUST_REFUSE: Record<string, unknown> = {
       ...tilled.sections,
       carrying: { version: 2, data: { ...tilled.sections.carrying.data, given: [7] } },
     },
+  },
+  "a warmth that is no number": {
+    ...chilled,
+    sections: { ...chilled.sections, warmth: { version: 1, data: { warmth: "hot", wet: 0 } } },
   },
   "a damaged clock": { ...format2, totalHours: "noon" },
 };

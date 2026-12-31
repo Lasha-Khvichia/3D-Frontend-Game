@@ -1,15 +1,16 @@
+import { SEA_ICE_GLSL } from "../weather/snow/ice/iceShaders";
 import { SEA_WAVES } from "./waveSpectrum";
 import { LOOK } from "./waterLook";
 
-/** What the sea's vertices and pixels both need: the bed under them, and the rules at the shore. */
-const SEA_SHARED = `
+/** What the sea's vertices and pixels both need: the bed under them, the rules at the shore, and the ice that stills it. */
+const SEA_SHARED = `${SEA_ICE_GLSL}
 uniform sampler2D waterBed;
 float seaDepthAt(vec2 at) {
   return -texture2D(waterBed, (at - seaBed.xy) / seaBed.z).r;
 }
 float seaShareAt(float depth) {
   float most = ${LOOK.breaksAt} * max(depth, 0.0);
-  return most / sqrt(most * most + seaForm.x * seaForm.x + 0.000001);
+  return seaOpenAt(depth) * most / sqrt(most * most + seaForm.x * seaForm.x + 0.000001);
 }
 `;
 
@@ -40,7 +41,7 @@ for (int i = 0; i < ${SEA_WAVES}; i++) {
   worldPos.y += wave.w * cos(cycle) * drawn;
   worldPos.xz -= lean.xy * sin(cycle) * drawn;
 }
-worldPos.y += seaForm.y * sin(seaBed.w + vSeaRest.x * ${LOOK.washX} - vSeaRest.y * ${LOOK.washZ}) * exp(-max(seaDepth, 0.0) / ${LOOK.washDepth});
+worldPos.y += seaForm.y * sin(seaBed.w + vSeaRest.x * ${LOOK.washX} - vSeaRest.y * ${LOOK.washZ}) * exp(-max(seaDepth, 0.0) / ${LOOK.washDepth}) * seaOpenAt(seaDepth);
 #endif
 `,
   },
@@ -87,8 +88,8 @@ float seaBore = fract((seaTurn + waterWide.w * 3.0) / 6.283185 + seaBed.w / 3.14
 float seaRoll = smoothstep(0.0, 0.08, seaBore) * (1.0 - seaBore) * (1.0 - seaBore);
 float seaEdge = (1.0 - smoothstep(0.0, 0.07, seaOver)) * 0.62;
 waterFoam = max(waterFoam, max(seaCaps, max(seaSurf * (0.3 + 0.62 * seaRoll), seaEdge)));
-diffuseColor = mix(mix(vec3(${LOOK.trough}), vec3(${LOOK.crest}), smoothstep(-0.8, 1.0, seaRise)), vec3(${LOOK.storm}), seaForm.z * 0.7);
-alpha = mix(0.12, 0.88, 1.0 - exp(-max(seaOver, 0.0) * 1.7));
+diffuseColor = mix(diffuseColor, mix(mix(vec3(${LOOK.trough}), vec3(${LOOK.crest}), smoothstep(-0.8, 1.0, seaRise)), vec3(${LOOK.storm}), seaForm.z * 0.7), waterOpen);
+alpha = mix(1.0, mix(0.12, 0.88, 1.0 - exp(-max(seaOver, 0.0) * 1.7)), waterOpen);
 #endif
 float waterRing = clamp(dot(poolSlope, waterSun.xy) * -2.4, -0.4, 0.6) * waterOpen;
 alpha = min(1.0, alpha + abs(waterRing) * 0.5);

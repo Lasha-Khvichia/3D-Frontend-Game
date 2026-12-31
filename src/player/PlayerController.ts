@@ -12,7 +12,7 @@ import { isStandable } from "./standableGround";
 import { steerInAir } from "./steerInAir";
 import { stepOver, wasBlocked } from "./stepOver";
 import { fitMoveToGround } from "./fitMoveToGround";
-import { settleOnGround, slideDownhill } from "./terrainFooting";
+import { liftOntoGround, settleOnGround, slideDownhill } from "./terrainFooting";
 import type { Ground } from "../world/terrain/Ground";
 import { HeadBob } from "./HeadBob";
 import { SmoothedEye } from "./SmoothedEye";
@@ -29,6 +29,9 @@ const GRAVITY = -22;
 const FASTEST_FALL = 45;
 /** How much wider the view gets at full rush, on the broom. */
 const RUSH_WIDENS = 0.14;
+/** The same for the rocket on top of that, and the widest the view may get, in radians. */
+const THRUST_WIDENS = 0.36;
+const WIDEST = 2.1;
 /** Seconds the broom will not fly after lightning: a fall of about 20 m. */
 const DEAD_AFTER_LIGHTNING = 1.2;
 const UNTOUCHED: Readonly<Knocks> = { fall: 0, crash: 0, bolt: false };
@@ -92,8 +95,9 @@ export class PlayerController {
   private climb: ClimbMove | null = null;
   /** Multiplies walking and running, from the settings. */
   private moveSpeedScale = 1;
-  /** The share of that left by what is carried or being done with it. */
+  /** The share of that left by what is carried or being done with it, and by the cold. */
   private burden = 1;
+  private vigour = 1;
   /** This step's horizontal move, bent to fit the ground before it is made. */
   private readonly flatMove = { x: 0, z: 0 };
   /** Takes over from the legs in water too deep to wade. */
@@ -105,6 +109,7 @@ export class PlayerController {
   /** The hardest the body met anything since last asked. */
   private readonly knocks: Knocks = { fall: 0, crash: 0, bolt: false };
   private fieldOfView = 0.8;
+  /** The share the view is wider by just now. */
   private widened = 0;
   private motion = 1;
   private readonly look = { yaw: 0, pitch: 0, speedScale: 1 };
@@ -149,6 +154,15 @@ export class PlayerController {
     this.burden = share;
   }
 
+  /** Slows walking and running to this share in a body stiff with cold. */
+  setVigour(share: number): void {
+    this.vigour = share;
+  }
+
+  get vigourLeft(): number {
+    return this.vigour;
+  }
+
   /** Puts the player somewhere else entirely, standing still and facing `yaw`. */
   teleportTo(x: number, z: number, yaw: number): void {
     this.climb = null;
@@ -162,6 +176,14 @@ export class PlayerController {
     this.bean.computeWorldMatrix(true);
     this.groundedTimer = COYOTE_SECONDS;
     this.grounded = true;
+    this.syncCamera();
+    this.eye.settle();
+  }
+
+  /** Lifts the feet out of snow that was not there before the clock was moved. No step runs while paused. */
+  riseOutOfSnow(): void {
+    if (this.isFlying || this.isSwimming || this.isClimbing) return;
+    if (!liftOntoGround(this.ground, this.bean)) return;
     this.syncCamera();
     this.eye.settle();
   }
@@ -254,7 +276,7 @@ export class PlayerController {
   present(progress: number): void {
     this.applyLook();
     this.eye.place(this.camera, progress, this.yaw, this.pitch);
-    this.camera.fov = this.fieldOfView * (1 + RUSH_WIDENS * this.widened);
+    this.camera.fov = Math.min(WIDEST, this.fieldOfView * (1 + this.widened));
   }
 
   update(fixedDeltaSeconds: number): void {
@@ -264,8 +286,9 @@ export class PlayerController {
       return;
     }
 
-    const rush = this.flight.rush * this.motion;
-    this.widened += (rush - this.widened) * (1 - Math.exp(-2 * fixedDeltaSeconds));
+    const { rush, thrust } = this.flight;
+    const wider = (rush * RUSH_WIDENS + thrust * THRUST_WIDENS) * this.motion;
+    this.widened += (wider - this.widened) * (1 - Math.exp(-2 * fixedDeltaSeconds));
     if (this.isFlying) {
       this.applyFlight(fixedDeltaSeconds);
       this.syncCamera();
@@ -305,10 +328,12 @@ export class PlayerController {
   /**
    * Deep water: strokes instead of legs, jumps and gravity. The speed is
    * handed back to the legs each step, so climbing out onto a bank, or
-   * floating off a ledge, carries on from it.
+   * floating off a ledge, carries on from it. Ice has no bank: the body hauls
+   * itself out over the edge.
    */
   private applyStroke(seconds: number): void {
     this.swim.stroke(seconds, this.ground, this.bean, this.readLook(), this.input);
+    if (this.swim.edge) this.climb = new ClimbMove(this.bean.position, this.swim.edge);
     const { velocity } = this.swim;
     this.velocity.set(velocity.x, 0, velocity.z);
     this.verticalSpeed = velocity.y;
@@ -368,7 +393,9 @@ export class PlayerController {
 
     if (!this.grounded) return;
 
-    this.verticalSpeed = JUMP_SPEED;
+    // Snow that has hold of the legs takes most of a jump, or all of it.
+    const { x, y, z } = this.bean.position;
+    this.verticalSpeed = JUMP_SPEED * (this.ground.jumpAt?.(x, z, y - PLAYER_HEIGHT / 2) ?? 1);
     this.jumpBufferTimer = 0;
     // Spend the coyote grace too, or the buffered press could fire twice.
     this.groundedTimer = 0;
@@ -417,7 +444,7 @@ export class PlayerController {
     // speed carried off the ground is kept and only nudged.
     if (this.grounded) {
       const pace = this.input.isRunning ? RUN_SPEED : WALK_SPEED;
-      const groundSpeed = pace * this.moveSpeedScale * this.burden;
+      const groundSpeed = pace * this.moveSpeedScale * this.burden * this.vigour;
       this.velocity.x = moveX * groundSpeed;
       this.velocity.z = moveZ * groundSpeed;
     } else {
@@ -425,6 +452,11 @@ export class PlayerController {
     }
 
     this.verticalSpeed = Math.max(-FASTEST_FALL, this.verticalSpeed + GRAVITY * seconds);
+    const { x, y, z } = this.bean.position;
+    if (this.verticalSpeed < 0 && this.ground.slowFall) {
+      const feet = y - PLAYER_HEIGHT / 2;
+      this.verticalSpeed = -this.ground.slowFall(x, z, feet, -this.verticalSpeed, seconds);
+    }
     const falling = -this.verticalSpeed;
 
     this.flatMove.x = this.velocity.x * seconds;

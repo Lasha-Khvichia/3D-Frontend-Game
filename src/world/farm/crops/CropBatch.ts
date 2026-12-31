@@ -5,6 +5,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { setInstances } from "../../../core/keptDrawing";
 import { FINE_DETAIL_LAYER } from "../../fineDetailLayer";
 import type { CropLook } from "./cropLook";
 
@@ -102,7 +103,7 @@ export class CropBatch {
     this.colours = new Float32Array(squares * 4);
     this.matrices.set(matrices);
     this.colours.set(colours);
-    this.mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
-    this.mesh.thinInstanceSetBuffer("color", this.colours, 4, false);
+    setInstances(this.mesh, "matrix", this.matrices);
+    setInstances(this.mesh, "color", this.colours);
   }
 }

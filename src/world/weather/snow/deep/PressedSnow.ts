@@ -31,10 +31,14 @@ const MOST_BLOCKS = 1600;
 const MOST_SAVED = 300;
 /** Metres a clock may count to before every level is brought down again. */
 const REWIND_AT = 4;
+/** The highest level 16 bits hold: a hole deeper than 28 m would come out as none. */
+const HIGHEST = 65535;
 const TEXELS = BLOCK_TEXELS * BLOCK_TEXELS;
 
 const lasts = ({ gone, piled }: Pick<SnowTexel, "gone" | "piled">): boolean =>
   gone > LASTING_GONE || piled > LASTING_PILE;
+
+const levelOf = (metres: number): number => Math.min(HIGHEST, Math.round(metres / LEVEL_UNIT));
 
 const keyOf = (column: number, row: number): number => (column + 32768) * 65536 + (row + 32768);
 
@@ -231,8 +235,8 @@ export class PressedSnow {
   }
 
   private write(block: SnowBlock, at: number): void {
-    block.levels[at] = Math.round((this.texel.gone + this.filled) / LEVEL_UNIT);
-    block.levels[at + 1] = Math.round((this.texel.piled + this.settled) / LEVEL_UNIT);
+    block.levels[at] = levelOf(this.texel.gone + this.filled);
+    block.levels[at + 1] = levelOf(this.texel.piled + this.settled);
   }
 
   private addBlock(column: number, row: number): SnowBlock {

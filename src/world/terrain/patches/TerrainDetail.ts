@@ -11,6 +11,7 @@ import {
   ROOT_BUDGET_MS,
 } from "./patchSizes";
 import { RootSlot } from "./RootSlot";
+import { LEAST_ROOM, leaveRoom, roomFor } from "../../weather/snow/snowRoom";
 import { stepPatch } from "./stepPatch";
 import type { TerrainPatch } from "./TerrainPatch";
 
@@ -29,6 +30,8 @@ export class TerrainDetail {
   private readonly wanted: { patch: TerrainPatch; distance: number }[] = [];
   private reach = Infinity;
   private eye: Vector3 | null = null;
+  /** Metres left free over every patch for the snow that stands on it. */
+  private room = LEAST_ROOM;
 
   constructor(
     grid: HeightGrid,
@@ -44,6 +47,14 @@ export class TerrainDetail {
 
   setReach(metres: number): void {
     this.reach = metres;
+  }
+
+  /** Every step: keeps room over the ground for snow this deep, wherever it is deepest. */
+  setSnow(deepest: number): void {
+    const room = roomFor(deepest);
+    if (room === this.room) return;
+    this.room = room;
+    for (const mesh of this.meshes) leaveRoom(mesh, room);
   }
 
   /** Every patch mesh in existence, drawn or waiting to be swapped in. */
@@ -74,7 +85,7 @@ export class TerrainDetail {
         return patch.children.forEach(settle);
       }
       clearPatch(patch);
-      if (!patch.empty) patch.mesh = this.build(patch);
+      if (!patch.empty) patch.mesh = this.make(patch);
     };
     for (const { root } of this.slots) if (root) settle(root);
   }
@@ -93,7 +104,7 @@ export class TerrainDetail {
     this.wanted.sort((a, b) => a.distance - b.distance);
     const started = performance.now();
     for (const { patch } of this.wanted) {
-      patch.mesh = this.build(patch);
+      patch.mesh = this.make(patch);
       // Swapped in by a later step, never here: its neighbours may not be ready.
       patch.mesh.setEnabled(false);
       if (performance.now() - started > BUILD_BUDGET_MS) break;
@@ -121,6 +132,12 @@ export class TerrainDetail {
       if (distance < nearestDistance) [nearest, nearestDistance] = [slot, distance];
     }
     return nearest;
+  }
+
+  private make(patch: TerrainPatch): Mesh {
+    const mesh = this.build(patch);
+    leaveRoom(mesh, this.room);
+    return mesh;
   }
 
   private distance(patch: TerrainPatch): number {

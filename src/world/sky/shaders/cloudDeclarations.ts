@@ -21,6 +21,7 @@ uniform vec3 skyZenith;
 uniform vec3 skyHorizon;
 uniform vec4 weatherState;
 uniform vec4 frame;
+uniform vec3 moved;
 uniform float cloudDark;
 `;
 
@@ -49,5 +50,6 @@ uniform skyZenith: vec3f;
 uniform skyHorizon: vec3f;
 uniform weatherState: vec4f;
 uniform frame: vec4f;
+uniform moved: vec3f;
 uniform cloudDark: f32;
 `;

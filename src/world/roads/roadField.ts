@@ -16,8 +16,8 @@ const CELL = 24;
 
 const squares = new Map<number, RoadSegment[]>();
 let laid: readonly RoadSegment[] = [];
-/** The box round every road's ends, and the widest road's half-width. */
-const spread = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, widest: 0 };
+/** The widest road's half-width. */
+let widest = 0;
 
 /**
  * Where the roads are, for everything that has to know: the ground's colour,
@@ -39,14 +39,9 @@ export const roadField = {
 export function layRoads(segments: readonly RoadSegment[]): void {
   laid = segments;
   squares.clear();
-  Object.assign(spread, { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
-  spread.widest = 0;
+  widest = 0;
   for (const segment of segments) {
-    spread.minX = Math.min(spread.minX, segment.ax, segment.bx);
-    spread.maxX = Math.max(spread.maxX, segment.ax, segment.bx);
-    spread.minZ = Math.min(spread.minZ, segment.az, segment.bz);
-    spread.maxZ = Math.max(spread.maxZ, segment.az, segment.bz);
-    spread.widest = Math.max(spread.widest, segment.halfWidth ?? ROAD_HALF_WIDTH);
+    widest = Math.max(widest, segment.halfWidth ?? ROAD_HALF_WIDTH);
     const reach = (segment.halfWidth ?? ROAD_HALF_WIDTH) + ROAD_EDGE;
     const fromX = Math.floor((Math.min(segment.ax, segment.bx) - reach) / CELL);
     const toX = Math.floor((Math.max(segment.ax, segment.bx) + reach) / CELL);
@@ -82,16 +77,27 @@ export function roadShareAt(x: number, z: number): number {
   return most;
 }
 
+/** A few centimetres more, so that rounding never leaves a road's square out. */
+const TO_SPARE = 0.05;
+const NONE: readonly RoadSegment[] = [];
+
 /**
- * Metres no road's edge can be nearer than: from the point to the box round
- * every road, less the widest road's half-width. Every segment lies inside
- * that box, so the nearest road is at least this far; Infinity with none laid.
+ * Every segment whose edge may be nearer than `within` metres, and some that
+ * are not: those of the squares its nearest point could lie in. A long one
+ * comes once for each of its squares.
  */
-export function pastEveryRoad(x: number, z: number): number {
-  if (laid.length === 0) return Infinity;
-  const outX = Math.max(spread.minX - x, 0, x - spread.maxX);
-  const outZ = Math.max(spread.minZ - z, 0, z - spread.maxZ);
-  return Math.hypot(outX, outZ) - spread.widest;
+export function roadsRound(x: number, z: number, within: number): readonly RoadSegment[] {
+  const reach = within + widest + TO_SPARE;
+  const [fromX, toX] = [Math.floor((x - reach) / CELL), Math.floor((x + reach) / CELL)];
+  const [fromZ, toZ] = [Math.floor((z - reach) / CELL), Math.floor((z + reach) / CELL)];
+  let found = NONE;
+  for (let column = fromX; column <= toX; column += 1) {
+    for (let row = fromZ; row <= toZ; row += 1) {
+      const here = squares.get(column * 65536 + row);
+      if (here) found = found.length === 0 ? here : found.concat(here);
+    }
+  }
+  return found;
 }
 
 /** Metres from a point to the nearest part of a segment. */

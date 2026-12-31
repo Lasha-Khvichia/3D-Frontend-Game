@@ -1,8 +1,10 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { PLAYER_HEIGHT } from "./createPlayerBean";
+import type { Ledge } from "./findLedge";
+import { iceEdgeAhead } from "./iceEdge";
 import { settleOnGround } from "./terrainFooting";
-import type { Ground } from "../world/terrain/Ground";
+import { restingAt, type Ground } from "../world/terrain/Ground";
 import { MAX_WADE_DEPTH } from "../world/terrain/terrainConstants";
 
 /** Metres a second, swimming where you look. */
@@ -47,6 +49,9 @@ export type SwimKeys = {
  *
  * All of it is swum through water that moves: a wave carries the body up,
  * forward and down again, less the deeper it dives (`Ground.waterMotionAt`).
+ *
+ * Ice stops it like a wall. At the surface it can be climbed (`edge`); a
+ * diver has to come up in open water first.
  */
 export class Swimming {
   /** Metres a second, all three ways. The controller takes it back on leaving the water. */
@@ -55,6 +60,8 @@ export class Swimming {
   /** False while a Shift held since before the swim is still down: running into a river must not dive. */
   private diveReady = false;
   private readonly move = new Vector3();
+  /** The edge of the ice the body has swum up against, with its head out of the water. */
+  edge: Ledge | null = null;
   /** How the water itself is moving round the body. */
   private readonly water = { x: 0, y: 0, z: 0 };
 
@@ -128,6 +135,11 @@ export class Swimming {
       rise + water.y * seconds,
       (this.velocity.z + water.z) * seconds,
     );
+    const canClimb = ceiling - feet < FLOATS_WITHIN && keys.forward > 0;
+    // Held under by nothing but the edge of the ice, a body rises along it.
+    if (this.meetsIce(ground, bean, canClimb) && !canClimb && upDown === 0) {
+      this.move.y = Math.min(FLOATS_UP * seconds, Math.max(0, ceiling - feet));
+    }
     bean.computeWorldMatrix(true);
     bean.moveWithCollisions(this.move);
 
@@ -136,6 +148,22 @@ export class Swimming {
     if (settleOnGround(ground, bean, false, 0) !== "above" && this.velocity.y < 0) {
       this.velocity.y = 0;
     }
+  }
+
+  /** Stops the move at the edge of the ice, and keeps that edge if the body can climb out there. */
+  private meetsIce(ground: Ground, bean: AbstractMesh, canClimb: boolean): boolean {
+    const { move, velocity } = this;
+    this.edge = null;
+    const far = Math.hypot(move.x, move.z);
+    if (far === 0) return false;
+    const edge = iceEdgeAhead(ground, bean.position, move.x / far, move.z / far);
+    if (!edge) return false;
+    if (canClimb) this.edge = edge;
+    move.x = 0;
+    move.z = 0;
+    velocity.x = 0;
+    velocity.z = 0;
+    return true;
   }
 }
 
@@ -167,7 +195,7 @@ function strokeDirection(look: Look, keys: SwimKeys, upDown: number): typeof dir
 
 /** Where a body put down here stands: on the bed, or floating if the water is too deep to stand in. */
 export function feetPlacedAt(ground: Ground, x: number, z: number): number {
-  const bed = ground.heightAt(x, z);
+  const bed = restingAt(ground, x, z);
   if (ground.waterDepthAt(x, z) <= MAX_WADE_DEPTH) return bed;
   return Math.max(bed, ground.waterSurfaceAt(x, z) - FLOAT_DEPTH);
 }

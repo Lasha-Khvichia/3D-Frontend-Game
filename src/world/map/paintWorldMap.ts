@@ -1,8 +1,10 @@
 import type { Den } from "../creatures/boarDens";
 import type { CoarseGround } from "../terrain/coarseGround";
+import { landOverview } from "../terrain/landOverview";
 import type { Terrain } from "../terrain/Terrain";
 import { drawMapRoads } from "./drawMapRoads";
 import { drawMapDens } from "./drawMapDens";
+import { drawMapForests } from "./drawMapForests";
 import { drawMapSymbols } from "./drawMapSymbols";
 import { mapFrameOf, MAP_PIXELS } from "./mapFrame";
 import { mapLabels, type MapLabel } from "./mapLabels";
@@ -38,6 +40,7 @@ export function* paintWorldMap(
   if (!context) throw new Error("the browser gave no 2D canvas for the world map");
   const frame = mapFrameOf(terrain.grid.extent);
   yield* paintMapGround(context, terrain, frame, coarse);
+  yield* drawMapForests(context, frame, terrain.grid, landOverview(terrain.grid, coarse));
   // Under the houses and trees: a road runs past them, not over them.
   drawMapRoads(context, frame);
   drawMapSymbols(context, frame, terrain.rivers.bridges);

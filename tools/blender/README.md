@@ -97,6 +97,43 @@ bake, and simple for the game. It bakes colour and corner shade onto the simple
 one. There is one detail level, called `near`. Its outside size must match
 `src/world/bed/bedPlace.ts`.
 
+## build_floor_texture.py
+
+Paints the floorboards of the houses: `public/models/floor-colour.webp`, 20 KB. It needs
+no download, and takes about 2 seconds.
+
+```
+D:/Blender/blender.exe --background --factory-startup \
+    --python tools/blender/build_floor_texture.py
+```
+
+Seven oak boards one above the other, 2.56 m long and 19 cm wide, each going round along
+its length, and an eighth strip as dark as a gap. `src/world/houses/layFloorBoards.ts`
+cuts the planks out of these strips: the numbers in both must match.
+
+## build_woodyard.py
+
+Makes the things in the woodcutter's yard: `public/models/woodyard.glb` and its two
+pictures. It needs no download.
+
+```
+D:/Blender/blender.exe --background --factory-startup \
+    --python tools/blender/build_woodyard.py
+```
+
+One mesh each: `block`, `axe`, `log`, `half`, `pile` and `bench`. The names and sizes must
+match `src/world/people/yard/`. The axe stands on the butt of its handle, its edge
+towards the game's +z, because his hands are put on it by those numbers.
+
+## villager/
+
+Builds the woodcutter himself, in many steps. It has its own guide:
+[villager/README.md](villager/README.md). Two files here are used by it:
+
+- `sculpt_fields.py`: shapes made of distances. A shape says how far a point is
+  from its surface; shapes are melted together, cut, and turned into a mesh.
+- `villager_looks.py`: linen, wool, leather, felt and iron, painted in code.
+
 ## bake_model.py
 
 What every model script shares: a clean scene, a mesh builder (`Builder`), material

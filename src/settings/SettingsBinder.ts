@@ -6,9 +6,8 @@ import type { WorldStreaming } from "../world/WorldStreaming";
 import type { Sky } from "../world/sky/Sky";
 import type { SoundScape } from "../audio/SoundScape";
 import type { Weather } from "../world/weather/Weather";
-import type { Woodland } from "../world/trees/Woodland";
 import type { GroundDetail } from "../world/terrain/groundDetail/GroundDetail";
-import { SHADOW_RANGE } from "../world/trees/treeDetail";
+import { SHADOW_RANGE } from "../world/forest/treeTiers";
 import { FAR_SHADOW_REACH } from "../world/shadows/farSunShadows";
 import { MAX_PIXEL_RATIO } from "../core/createEngine";
 import { publishStats, subscribeToCommands } from "../ui/bridge";
@@ -16,6 +15,8 @@ import { readSettings, subscribeToSettings } from "./settingsStore";
 import type { GameSettings, ModelQuality } from "./gameSettings";
 
 export type SettingsTargets = {
+  /** How frames are drawn: reusing commands, and at an even pace. */
+  readonly drawing: { setFast(on: boolean): void; setSteady(on: boolean): void };
   readonly resolution: AutoResolution;
   readonly controller: PlayerController;
   readonly dayNight: DayNightCycle;
@@ -24,9 +25,12 @@ export type SettingsTargets = {
   readonly sky: Sky;
   readonly weather: Weather;
   readonly sound: SoundScape;
-  readonly woodland: Woodland;
+  /** Every tree: how far off they cast. */
+  readonly trees: { setShadowRange(metres: number): void };
   readonly groundDetail: GroundDetail;
-  /** Everything made in Blender, each drawn in as much detail as asked. */
+  readonly grass: { setThinner(on: boolean): void };
+  readonly miniMap: { setSlower(on: boolean): void; setFlat(flat: boolean): void };
+  /** Everything made in Blender, the trees among it, each drawn in as much detail as asked. */
   readonly models: readonly { setQuality(quality: ModelQuality): void }[];
   /** Brings everything the clock decides up to date at once: no step runs while paused. */
   readonly followClock: () => void;
@@ -93,10 +97,23 @@ export class SettingsBinder {
     dayNight.sunAndMoon.setGlareVisible(settings.sunEffects);
     dayNight.sunAndMoon.setShadowQuality(settings.shadowQuality);
     const far = settings.shadowQuality === "far";
-    this.targets.woodland.setShadowRange(far ? FAR_SHADOW_REACH : SHADOW_RANGE);
+    this.targets.trees.setShadowRange(far ? FAR_SHADOW_REACH : SHADOW_RANGE);
     sky.setQuality(settings.clouds);
     this.targets.groundDetail.setQuality(settings.groundDetail);
     for (const model of this.targets.models) model.setQuality(settings.modelDetail);
     dayNight.setClockFrozen(settings.clockFrozen);
+    this.applyFpsSavers(settings);
+  }
+
+  /** The menu's Performance section. */
+  private applyFpsSavers(settings: GameSettings): void {
+    const { drawing, dayNight, streaming, grass, miniMap } = this.targets;
+    drawing.setFast(settings.fastDrawing);
+    drawing.setSteady(settings.steadyPace);
+    dayNight.sunAndMoon.skipUnseenShadows(settings.skipUnseenShadows);
+    streaming.setSimplerHouses(settings.simplerHouses);
+    grass.setThinner(settings.thinnerGrass);
+    miniMap.setSlower(settings.slowerMiniMap);
+    miniMap.setFlat(settings.miniMapStyle === "2d");
   }
 }

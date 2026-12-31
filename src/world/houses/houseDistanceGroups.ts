@@ -6,26 +6,26 @@ import type { DistanceGroup } from "../ShownByDistance";
 import type { House } from "./buildHouse";
 
 /**
- * Past this a house keeps only its shape. A timber frame 20 cm wide is a
+ * Past `detail` a house keeps only its shape. A timber frame 20 cm wide is a
  * pixel at 150 m, and every house carries a dozen draw calls of such detail.
+ *
+ * Past `fittings` it loses its window bolts, their keepers and its door bars. A
+ * bolt 7 cm wide and 20 cm tall is a 1 by 4 pixel mark at 40 m on a 1080p
+ * screen, and the 94 windows carry two meshes each — up to 188 draw calls that
+ * were drawn at any distance.
  */
-export const HOUSE_DETAIL_RANGE = 150;
+export const HOUSE_RANGES = { detail: 150, fittings: 40 } as const;
 
-/**
- * Past this a house loses its fittings: window bolts, their keepers, door
- * bars. A bolt 7 cm wide and 20 cm tall is a 1 by 4 pixel mark at 40 m on a
- * 1080p screen, and the 94 windows carry two meshes each — up to 188 draw
- * calls that were drawn at any distance.
- */
-export const HOUSE_FITTINGS_RANGE = 40;
+/** The same for the menu's Simpler far houses, for more speed: here it can be seen. */
+export const SIMPLER_HOUSE_RANGES = { detail: 60, fittings: 8 } as const;
 
 /**
  * Each house split in three for hiding at a distance.
  *
  * The body — walls, roof, door and chimney — is the house's shape on the
  * skyline, and goes only past the render distance. The detail — stone and
- * timber, shutters — goes past `HOUSE_DETAIL_RANGE`, and the fittings — bolts
- * and bars — past `HOUSE_FITTINGS_RANGE`.
+ * timber, shutters — goes past `HOUSE_RANGES.detail`, and the fittings — bolts
+ * and bars — past `HOUSE_RANGES.fittings`.
  */
 export function houseDistanceGroups(
   houses: readonly House[],

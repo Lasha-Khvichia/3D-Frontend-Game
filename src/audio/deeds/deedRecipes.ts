@@ -12,6 +12,7 @@ export type Deed =
   | "kindle"
   | "sword"
   | "cut"
+  | "chop"
   | "hoe"
   | "scoop"
   | "toss"
@@ -25,6 +26,8 @@ export type Deed =
   | "sleep"
   | "mount"
   | "thump"
+  | "ignite"
+  | "boom"
   | "grunt"
   | "squeal"
   | "click";
@@ -173,6 +176,21 @@ export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
     ],
     tones: [{ delay: 0, from: 140, to: 55, decay: 0.13, gain: 0.6 }],
   },
+  chop: {
+    loud: -27,
+    made: 1.07,
+    reach: 75,
+    hits: [
+      // The blade in the wood, the log tearing open, and the block under it.
+      hit("bandpass", 1900, 1.4, 0, 0.0008, 0.022, 0.9),
+      hit("bandpass", 780, 2.2, 0.002, 0.001, 0.07, 1.1, 520),
+      hit("lowpass", 210, 0.9, 0.003, 0.002, 0.15, 1.1),
+      // The two halves coming down on either side.
+      hit("bandpass", 460, 2.6, 0.42, 0.002, 0.06, 0.32),
+      hit("bandpass", 390, 2.6, 0.53, 0.002, 0.07, 0.24),
+    ],
+    tones: [{ delay: 0.002, from: 190, to: 95, decay: 0.09, gain: 0.55 }],
+  },
   hoe: {
     loud: -31,
     made: 0.72,
@@ -304,6 +322,32 @@ export const DEED_RECIPES: Readonly<Record<Deed, DeedRecipe>> = {
     ],
     tones: [{ delay: 0, from: 105, to: 46, decay: 0.16, gain: 0.8 }],
     grains: { count: 14, over: 0.3, hit: hit("bandpass", 2300, 2, 0.03, 0.001, 0.02, 0.4) },
+  },
+  ignite: {
+    loud: -20,
+    made: 0.91,
+    recorded: 2.1,
+    reach: 60,
+    hits: [
+      // The breath drawn in, the flame catching, and the roar of it going up.
+      hit("bandpass", 500, 0.8, 0, 0.12, 0.08, 0.5, 1500),
+      hit("lowpass", 420, 0.9, 0.16, 0.006, 0.4, 1, 160),
+      hit("bandpass", 1100, 0.6, 0.18, 0.05, 0.6, 0.4, 420),
+    ],
+    tones: [{ delay: 0.16, from: 130, to: 48, decay: 0.3, gain: 0.8 }],
+  },
+  boom: {
+    loud: -14,
+    made: 2.1,
+    recorded: 1.95,
+    reach: 400,
+    hits: [
+      // Two cracks, nose and tail of the wave, and the long roll after them.
+      hit("lowpass", 1900, 0.7, 0, 0.002, 0.2, 1, 300),
+      hit("lowpass", 1600, 0.7, 0.13, 0.002, 0.26, 0.9, 220),
+      hit("lowpass", 170, 0.8, 0.14, 0.05, 1.5, 0.8, 60),
+    ],
+    tones: [{ delay: 0, from: 95, to: 30, decay: 0.45, gain: 0.55 }],
   },
   grunt: {
     loud: -28,

@@ -1,0 +1,83 @@
+{
+  "format": 2,
+  "savedAt": 1798036829754,
+  "playSeconds": 7,
+  "totalHours": 4573.124333333359,
+  "place": "Near Oxmead",
+  "sections": {
+    "player": { "version": 1, "data": { "x": 534, "z": -834, "yaw": 0 } },
+    "farm": { "version": 2, "data": { "tilled": [], "sown": [] } },
+    "carrying": {
+      "version": 2,
+      "data": {
+        "slots": [
+          { "id": "hoe", "count": 1 },
+          { "id": "sword", "count": 1 },
+          { "id": "shovel", "count": 1 },
+          { "id": "sickle", "count": 1 },
+          { "id": "water-bucket", "count": 12 },
+          { "id": "barley", "count": 12 },
+          { "id": "turnip-seed", "count": 12 },
+          { "id": "rye", "count": 12 },
+          { "id": "broom", "count": 1 },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          { "id": "lantern", "count": 1 }
+        ],
+        "chosen": 0,
+        "given": [
+          "hoe",
+          "sword",
+          "shovel",
+          "lantern",
+          "sickle",
+          "water-bucket",
+          "barley",
+          "turnip-seed",
+          "rye",
+          "broom"
+        ]
+      }
+    },
+    "boars": { "version": 1, "data": { "deaths": {} } },
+    "weather": {
+      "version": 2,
+      "data": {
+        "spells": [
+          { "kind": "clear", "from": 1426.0160000000033, "until": 4573.035000000007 },
+          { "kind": "fair", "from": 4573.035000000007, "until": 4573.040666666675 },
+          { "kind": "cloudy", "from": 4573.040666666675, "until": 4573.046333333343 },
+          { "kind": "fair", "from": 4573.046333333343, "until": null }
+        ]
+      }
+    },
+    "snow": {
+      "version": 1,
+      "data": { "filled": 0.00034407189054024484, "settled": 0.002852000000581004, "blocks": [] }
+    },
+    "fires": { "version": 1, "data": { "out": [] } },
+    "warmth": { "version": 1, "data": { "warmth": 0.5, "wet": 0.4 } }
+  }
+}

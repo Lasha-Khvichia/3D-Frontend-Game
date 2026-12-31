@@ -2,7 +2,7 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Effect } from "@babylonjs/core/Materials/effect";
 import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture";
 import type { Color3 } from "@babylonjs/core/Maths/math.color";
-import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { CameraBasis } from "./CameraBasis";
 import type { CloudTextures } from "./createCloudTextures";
 import type { CloudWeather } from "./CloudWeather";
@@ -29,6 +29,9 @@ export type CloudFrame = {
   readonly frame: [number, number];
   /** Pixels in the target being drawn. */
   readonly size: [number, number];
+  /** Where the eye was for the last frame, and how far it has come since. */
+  readonly eyeBefore: Vector3;
+  readonly moved: Vector3;
 };
 
 /** A fresh frame's worth of state, before anything has been traced. */
@@ -50,6 +53,8 @@ export function createCloudFrame(
     lighting,
     frame: [0, 0],
     size: [1, 1],
+    eyeBefore: camera.globalPosition.clone(),
+    moved: Vector3.Zero(),
   };
 }
 
@@ -68,6 +73,7 @@ export const CLOUD_UNIFORMS = [
   "skyHorizon",
   "weatherState",
   "frame",
+  "moved",
   "cloudDark",
 ] as const;
 
@@ -90,6 +96,7 @@ export function bindCloudUniforms(effect: Effect, state: CloudFrame): void {
   effect.setColor3("skyHorizon", lighting.horizon);
   effect.setFloat4("weatherState", weather.cover, weather.drift.x, weather.drift.z, weather.rise);
   effect.setFloat4("frame", state.frame[0], state.frame[1], state.size[0], state.size[1]);
+  effect.setVector3("moved", state.moved);
   effect.setFloat("cloudDark", weather.darkness);
   effect.setTexture("historySampler", state.history);
   effect.setTexture("shapeSampler", state.textures.shape);

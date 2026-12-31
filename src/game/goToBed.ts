@@ -31,5 +31,6 @@ function getUp(world: World): void {
   world.player.controller.teleportTo(beside.x, beside.z, NORTH);
   world.dayNight.wakeAt(MORNING);
   world.health.refill();
+  world.bodyWarmth.rest();
   world.streaming.prime(world.player.controller.bean.position);
 }

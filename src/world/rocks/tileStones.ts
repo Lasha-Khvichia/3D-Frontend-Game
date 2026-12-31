@@ -3,8 +3,9 @@ import { TILE_SAMPLES } from "../terrain/buildGroundTile";
 import type { Ground } from "../terrain/Ground";
 import type { GridExtent } from "../terrain/gridExtent";
 import { GRID_SPACING } from "../terrain/terrainConstants";
+import { treeMayStandNear } from "../forest/forestCells";
 import { SCATTER_HALF } from "./boulderLayout";
-import { ROCK_GAP, roomForRock } from "./roomForRock";
+import { ROCK_GAP, roomForRock, TREE_GAP } from "./roomForRock";
 import { growRock, ROCK_REACH, type RockShape } from "./rockShape";
 
 /** Metres along each side of a tile of ground. */
@@ -52,6 +53,8 @@ export function* scatterTileStones(
     if (Math.max(Math.abs(x), Math.abs(z)) < PAST_ISLAND) continue;
     const name = `stone-${column}-${row}-${placed.length}`;
     const stone = growRock(name, x, z, ground.heightAt(x, z));
+    // The forests stand here already. Only today's island was strewn before they were planted.
+    if (treeMayStandNear(x, z, stone.reach + TREE_GAP)) continue;
     if (roomForRock(stone, placed, ground)) placed.push(stone);
   }
   return placed;

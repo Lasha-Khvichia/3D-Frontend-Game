@@ -1,10 +1,11 @@
-import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { FINE_DETAIL_LAYER } from "../../../fineDetailLayer";
-import { insideFootprint, type Footprint } from "../../../footprint";
+import { insideFootprint } from "../../../footprint";
+import { FLOOR_TOP } from "../../../houses/layFloorBoards";
 import { createSnowLump } from "../deep/createSnowLump";
+import { IN_A_FROST, meltShare, shineOn, type Room } from "./floorWarmth";
 
 /** The most pieces lying at once, in every house together: past it the oldest go. */
 const MOST = 1600;
@@ -14,9 +15,6 @@ const SUBDIVISIONS = 3;
 const LASTS = 15;
 const LASTS_PER_METRE = 2.2;
 const UNEVEN = 0.25;
-/** How many times longer with the fire out: in a frost, and in a thaw. */
-const IN_A_FROST = 20;
-const IN_A_THAW = 4;
 /** The share of its life from which a piece visibly shrinks. */
 const SHRINKS_FROM = 0.5;
 /** Seconds of melting beside a fire between two redraws: the eye cannot follow a tenth. */
@@ -36,13 +34,13 @@ export type Piece = {
   readonly lands: number;
 };
 
-/** A house, as snow on its floor knows it. */
-export type Room = {
-  readonly floor: Footprint;
-  readonly hearth: { readonly isLit: boolean; readonly firePoint: Vector3 };
-};
-
-type Lying = { readonly piece: Piece; readonly room: number; readonly lasts: number } & {
+type Lying = {
+  readonly piece: Piece;
+  readonly room: number;
+  readonly lasts: number;
+  /** Metres from the fire. */
+  readonly away: number;
+} & {
   /** 1 as it lands, 0 melted. */
   left: number;
   lands: number;
@@ -50,8 +48,8 @@ type Lying = { readonly piece: Piece; readonly room: number; readonly lasts: num
 
 /**
  * Snow lying on the floors of houses: pressed off the player's boots, and
- * blown in at an open door. A burning fire melts it in a quarter of a minute;
- * with the fire out it lies for minutes.
+ * blown in at an open door. The air on the floor melts it: in a warm room in
+ * a quarter of a minute, and by a door left open to the frost not at all.
  *
  * All of it is one mesh and one draw call, and that mesh is drawn even with
  * nothing on any floor. Switched on by the first step indoors, its shaders
@@ -67,7 +65,6 @@ export class FloorSnow {
   constructor(
     scene: Scene,
     private readonly rooms: readonly Room[],
-    private readonly air: { readonly temperature: number },
   ) {
     this.mesh = createSnowLump(scene, "floor-snow", SUBDIVISIONS);
     this.mesh.receiveShadows = true;
@@ -94,7 +91,7 @@ export class FloorSnow {
     for (const piece of pieces) {
       const away = Math.hypot(piece.x - fire.x, piece.z - fire.z);
       const lasts = (LASTS + LASTS_PER_METRE * away) * (1 + UNEVEN * Math.random());
-      this.lying.push({ piece, room, lasts, left: 1, lands: piece.lands });
+      this.lying.push({ piece, room, lasts, away, left: 1, lands: piece.lands });
     }
     if (this.lying.length > MOST) this.lying.splice(0, this.lying.length - MOST);
     this.fresh = true;
@@ -103,15 +100,16 @@ export class FloorSnow {
   /** Every step. */
   update(seconds: number): void {
     if (this.lying.length === 0) return;
-    const cold = this.air.temperature < 1 ? IN_A_FROST : IN_A_THAW;
-    let quickest = 1 / cold;
+    const byAir = this.rooms.map(({ airOnFloor }) => meltShare(airOnFloor()));
+    let quickest = IN_A_FROST;
     for (const one of this.lying) {
       if (one.lands > 0) {
         one.lands -= seconds;
         this.fresh = true;
         continue;
       }
-      const warm = this.rooms[one.room]!.hearth.isLit ? 1 : 1 / cold;
+      const shone = this.rooms[one.room]!.hearth.isLit ? shineOn(one.away) : 0;
+      const warm = Math.max(byAir[one.room]!, shone);
       quickest = Math.max(quickest, warm);
       one.left -= (seconds * warm) / one.lasts;
     }
@@ -144,8 +142,9 @@ export class FloorSnow {
     places[at + 5] = high;
     places[at + 8] = towardX * long;
     places[at + 10] = towardZ * long;
-    // Every house stands on ground laid level at nought.
+    // Every house stands on ground laid level at nought, and its boards on that.
     places[at + 12] = x;
+    places[at + 13] = FLOOR_TOP;
     places[at + 14] = z;
     places[at + 15] = 1;
   }

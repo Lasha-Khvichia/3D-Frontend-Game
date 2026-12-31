@@ -1,4 +1,4 @@
-import type { Light } from "@babylonjs/core/Lights/light";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import type { Scene } from "@babylonjs/core/scene";
 import { AMBIENT_LIGHT_NAME } from "../scenes/createEmptyScene";
 import { applyAmbientLight } from "./ambientLight";
@@ -27,7 +27,8 @@ import {
 export class SceneLighting {
   /** The sky's colours and the sun's light, weather included. Read only. */
   readonly palette: TimeOfDayLighting = createTimeOfDayLighting();
-  private readonly ambientLight: Light;
+  /** The flat fill. Read only. */
+  readonly ambientLight: HemisphericLight;
   /** What the weather does to the sky: grey, dark, purple, misty. */
   private readonly weather: SkyWeather = createSkyWeather();
   /** Lightning lighting the sky this instant, 0 to 1. */
@@ -38,8 +39,10 @@ export class SceneLighting {
     private readonly sunAndMoon: SunAndMoon,
   ) {
     const ambientLight = scene.getLightByName(AMBIENT_LIGHT_NAME);
-    if (!ambientLight) {
-      throw new Error(`SceneLighting needs a light named "${AMBIENT_LIGHT_NAME}" in the scene`);
+    if (!(ambientLight instanceof HemisphericLight)) {
+      throw new Error(
+        `SceneLighting needs a hemispheric light named "${AMBIENT_LIGHT_NAME}" in the scene`,
+      );
     }
     this.ambientLight = ambientLight;
   }

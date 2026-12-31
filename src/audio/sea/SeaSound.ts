@@ -14,6 +14,8 @@ export type HeardSea = {
   readonly height: number;
   /** Where the wash is on its way up the beach and down again, in radians. */
   readonly wash: number;
+  /** Share of the water near them that is open: ice keeps it quiet. */
+  readonly open: number;
 };
 
 /** Metres inland a flat calm is heard, and how much further for every metre of wave. */
@@ -81,7 +83,7 @@ export class SeaSound {
         ? Math.max(0, 1 - away / reach) ** 2
         : 1 - (1 - OPEN_SHARE) * Math.min(1, -away / OPEN_FROM);
     const rough = Math.sqrt(Math.min(1, height / ALL_BREAKERS));
-    const loud = near * levelFor(CALM + (STORM - CALM) * rough) * (indoors ? 0.35 : 1);
+    const loud = near * sea.open * levelFor(CALM + (STORM - CALM) * rough) * (indoors ? 0.35 : 1);
     this.level.gain.setTargetAtTime(loud, now, 0.4);
     // In the water it is all round.
     const right = away > 0 ? sea.right * Math.min(1, away / 8) : 0;

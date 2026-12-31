@@ -7,6 +7,8 @@ export type ItemKind = {
   readonly name: string;
   /** How many fit in one slot. A tool is one; seeds and what grows from them stack. */
   readonly maxStack: number;
+  /** Kilograms of one of it: what the player carries presses them into the snow. */
+  readonly kilos: number;
   /** Health it gives back when eaten. Absent for what nobody would eat. */
   readonly food?: number;
   /** The hand it is drawn in. A hoe is swung, a lantern is carried. */
@@ -26,6 +28,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "hoe",
     name: "Hoe",
     maxStack: 1,
+    kilos: 1.8,
     hand: "main",
     mark: "HOE",
     tint: "#5a3a20",
@@ -34,6 +37,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "sword",
     name: "Sword",
     maxStack: 1,
+    kilos: 1.4,
     hand: "main",
     mark: "SWD",
     tint: "#3d4650",
@@ -42,6 +46,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "shovel",
     name: "Snow shovel",
     maxStack: 1,
+    kilos: 1.6,
     hand: "main",
     mark: "SHV",
     tint: "#4a5a66",
@@ -50,6 +55,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "broom",
     name: "Broom, to fly on",
     maxStack: 1,
+    kilos: 1,
     hand: "main",
     mark: "BRM",
     tint: "#5b3f66",
@@ -58,6 +64,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "lantern",
     name: "Lantern",
     maxStack: 1,
+    kilos: 1.1,
     hand: "off",
     mark: "LMP",
     tint: "#94681f",
@@ -66,6 +73,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "sickle",
     name: "Sickle",
     maxStack: 1,
+    kilos: 0.5,
     hand: "main",
     mark: "SKL",
     tint: "#5c5f3a",
@@ -74,15 +82,17 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "bucket",
     name: "Empty bucket",
     maxStack: 1,
+    kilos: 1.4,
     hand: "main",
     mark: "BKT",
     tint: "#6b4a2a",
   },
-  // The count is the squares there is water left for.
+  // The count is the squares there is water left for: each weighs its share of the water and the bucket.
   "water-bucket": {
     id: "water-bucket",
     name: "Bucket of water",
     maxStack: BUCKET_HOLDS,
+    kilos: 0.95,
     hand: "main",
     mark: "WTR",
     tint: "#2f5f7a",
@@ -91,6 +101,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "barley",
     name: "Barley, to sow or to eat",
     maxStack: 99,
+    kilos: 0.05,
     food: 6,
     hand: "main",
     mark: "BLY",
@@ -100,6 +111,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "rye",
     name: "Rye, to sow or to eat",
     maxStack: 99,
+    kilos: 0.05,
     food: 6,
     hand: "main",
     mark: "RYE",
@@ -109,6 +121,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "turnip",
     name: "Turnip",
     maxStack: 99,
+    kilos: 0.2,
     food: 25,
     hand: "main",
     mark: "TNP",
@@ -118,6 +131,7 @@ export const ITEM_KINDS: Record<string, ItemKind> = {
     id: "turnip-seed",
     name: "Turnip seed",
     maxStack: 99,
+    kilos: 0.003,
     hand: "main",
     mark: "TSD",
     tint: "#4d6b3a",

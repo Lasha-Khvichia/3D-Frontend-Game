@@ -9,6 +9,7 @@ import { insideFootprint } from "../world/footprint";
 import { GroundSurfaces } from "../world/GroundSurfaces";
 import { isUnderWater } from "../world/UnderwaterFog";
 import { nearestSea } from "../world/water/nearestSea";
+import { openSeaAt } from "../world/water/shoreRules";
 import { waterField } from "../world/water/waterField";
 import type { House } from "../world/houses/buildHouse";
 import type { Land } from "./buildLand";
@@ -39,7 +40,7 @@ export function buildSound(
   const shore = { away: 0, towardX: 0, towardZ: 1 };
   const { camera } = player.controller;
   const sound = new SoundScape(scene, {
-    weather: weather.weather.state,
+    weather: weather.weather.aloft,
     dayNight: land.dayNight,
     listener: { position: eye, rotation: player.controller.camera.rotation },
     trees,
@@ -52,10 +53,13 @@ export function buildSound(
     sea: () => {
       nearestSea(land.terrain, eye.x, eye.z, shore);
       const right = rightOf(shore.towardX, shore.towardZ, camera.rotation.y);
-      return { away: shore.away, right, height: water.waves.height, wash: waterField.swashPhase };
+      const open = openSeaAt(water.waves.depthAt(eye.x, eye.z));
+      const { height } = water.waves;
+      return { away: shore.away, right, height, wash: waterField.swashPhase, open };
     },
     ploughing: () => weather.snow.pushed,
     airSpeed: () => player.controller.airSpeed,
+    rocket: () => player.controller.flight.burning,
     indoors: () => shelter.covers(eye.x, eye.z, eye.y),
     insideHouse: () =>
       feet() < ON_THE_FLOOR && floors.some((floor) => insideFootprint(floor, eye.x, eye.z)),
@@ -65,7 +69,15 @@ export function buildSound(
   weather.lightning.onStrike((strike) => sound.thunder(strike));
   water.splashes.onSound((heard) => sound.water(heard));
 
-  const ground = new GroundSurfaces(scene, land.terrain, land.winterGround, weather.snow, floors);
+  const ground = new GroundSurfaces(
+    scene,
+    land.terrain,
+    land.winterGround,
+    weather.snow,
+    shelter,
+    floors,
+    player.controller.bean,
+  );
   const strides = new StrideTracker(player.controller, (stride) => {
     if (sound.listening) sound.footstep(ground.at(eye.x, eye.z, feet()), stride);
     // Heard first: the print it leaves would make the snow sound trodden.

@@ -9,13 +9,14 @@ import type { House } from "../houses/buildHouse";
 import { loadModel } from "../models/loadModel";
 import { modelTexture } from "../models/modelTexture";
 import { createRockCollider } from "../rocks/createRockCollider";
+import type { HouseName } from "../houses/houseShapes";
 import { bedPlaceIn, HOME, type BedPlace } from "./bedPlace";
 
 /** Metres from the eye the bed can be got into. */
 const REACH = 2.4;
 
 /**
- * The player's bed, in the cottage that is theirs.
+ * A bed: the player's, in the cottage that is theirs, or a villager's in his own.
  *
  * The mesh is there from the start and its shape arrives later, so the fire's
  * shadows can be told of it when they are built. If it never arrives, the
@@ -29,9 +30,9 @@ export class Bed {
   private readonly block: Mesh;
   private arrived = false;
 
-  constructor(scene: Scene, houses: readonly House[]) {
-    const home = houses.find((house) => house.blueprint.name === HOME);
-    if (!home) throw new Error(`The village has no house called ${HOME}`);
+  constructor(scene: Scene, houses: readonly House[], owner: HouseName = HOME) {
+    const home = houses.find((house) => house.blueprint.name === owner);
+    if (!home) throw new Error(`The village has no house called ${owner}`);
     this.place = bedPlaceIn(home);
     this.block = createBlock(scene, this.place);
     this.mesh = new Mesh("bed", scene);

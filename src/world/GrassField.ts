@@ -9,7 +9,9 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { BLADE_HEIGHT, createGrassBlade } from "./createGrassBlade";
 import type { GrassBlockerGrid } from "./GrassBlockerGrid";
 import { createBladeShape, shapeForCell, type GrassLayout } from "./grassLayout";
+import { GrassMoves } from "./GrassMoves";
 import { GrassSlots } from "./grassSlots";
+import { NARROWER_IN_SHADE } from "./grassTintCode";
 
 /**
  * The ground the grass grows in: how high it is, and whether anything grows
@@ -18,6 +20,8 @@ import { GrassSlots } from "./grassSlots";
 export type GrassSoil = {
   heightAt(x: number, z: number): number;
   growsAt(x: number, z: number): boolean;
+  /** How deep in the shade of a forest it is there, 0 in the open to 1. */
+  shadeAt(x: number, z: number): number;
 };
 
 type Pusher = {
@@ -38,6 +42,13 @@ const RECOVER_SECONDS = 0.5;
  */
 const LIFT_CLEARANCE = BLADE_HEIGHT;
 const FLOATS_PER_MATRIX = 16;
+/** In a deep forest's shade: the share of blades that are missing, and how much shorter the rest are. */
+const GONE_IN_SHADE = 0.66;
+const SHORTER_IN_SHADE = 0.35;
+/** Milliseconds a step that moving blades to new ground may take. At least one block always moves. */
+const MOVES_BUDGET_MS = 2;
+/** Metres above the furthest a blade is seen from at which the patch begins to be laid out for coming down. */
+const READY_ABOVE = 15;
 
 /**
  * A patch of grass that follows the player.
@@ -48,8 +59,11 @@ const FLOATS_PER_MATRIX = 16;
  *
  * The patch is a torus. A blade's slot is its world cell modulo the patch
  * width, so sliding the patch only rewrites the blocks that genuinely entered
- * it. Rebuilding the whole field instead cost 6.7 ms at half this density,
- * which is a dropped frame every time you move a metre.
+ * it, a few a step and the nearest first (`GrassMoves`). Rebuilding the whole
+ * field at once takes 150 ms.
+ *
+ * Where no blade can be seen, from high above or at a rocket's speed, the
+ * patch rests: not drawn, and not following.
  *
  * Blades lean away from anything registered as a pusher. The ground is not one,
  * and nothing becomes one by accident: it has to be added by name.
@@ -58,6 +72,10 @@ export class GrassField {
   readonly mesh: Mesh;
 
   private readonly slots: GrassSlots;
+  private readonly moves: GrassMoves;
+  /** Metres from the eye past which no blade is drawn. */
+  private readonly sees: number;
+  private resting = false;
   private readonly matrices: Float32Array;
   private readonly lean: Float32Array;
   private readonly leanX: Float32Array;
@@ -86,9 +104,10 @@ export class GrassField {
     private readonly soil: GrassSoil,
   ) {
     // Short of the edge by one slide, so the square's own edge is never seen.
-    const slide = grass.recentreStepCells * grass.cellSize;
-    this.mesh = createGrassBlade(scene, grass.reach - slide);
+    this.sees = grass.reach - grass.recentreStepCells * grass.cellSize;
+    this.mesh = createGrassBlade(scene, this.sees);
     this.slots = new GrassSlots(grass.patchCells, grass.recentreStepCells);
+    this.moves = new GrassMoves(grass.patchCells / grass.recentreStepCells);
     this.matrices = new Float32Array(grass.bladeCount * FLOATS_PER_MATRIX);
     this.lean = new Float32Array(grass.bladeCount);
     this.leanX = new Float32Array(grass.bladeCount);
@@ -148,8 +167,16 @@ export class GrassField {
     }
   }
 
-  update(seconds: number, focus: Vector3): void {
-    this.followFocus(focus);
+  /** Every step. `shown` is the share of the grass that can be made out at this speed. */
+  update(seconds: number, focus: Vector3, shown: number): void {
+    const above = focus.y - this.soil.heightAt(focus.x, focus.z);
+    const wasResting = this.resting;
+    this.resting = shown <= 0 || above > this.sees + READY_ABOVE;
+    if (this.resting !== wasResting) this.mesh.setEnabled(!this.resting);
+    if (this.resting) return;
+    // Out of a rest nothing is in view yet, so even a whole patch can take its time.
+    this.followFocus(focus, wasResting);
+    this.moveBlocks(MOVES_BUDGET_MS);
     this.applyPushers();
     this.relax(seconds);
     this.slots.flush(this.sendChanged);
@@ -162,46 +189,40 @@ export class GrassField {
     this.mesh.thinInstancePartialBufferUpdate("matrix", run, from);
   };
 
+  /** Lays the whole patch out round a point at once, for the first frame. */
+  prime(focus: Vector3): void {
+    this.followFocus(focus, false);
+    this.moveBlocks(Infinity);
+    this.slots.flush(this.sendChanged);
+  }
+
   /** Slides the patch along with the player, in whole steps of several cells. */
-  private followFocus(focus: Vector3): void {
+  private followFocus(focus: Vector3, unseen: boolean): void {
     const half = this.grass.patchCells / 2;
     const step = this.grass.recentreStepCells;
     const wantedX = Math.round(Math.floor(focus.x / this.grass.cellSize) / step) * step - half;
     const wantedZ = Math.round(Math.floor(focus.z / this.grass.cellSize) / step) * step - half;
     if (wantedX === this.originCellX && wantedZ === this.originCellZ) return;
 
-    this.slideTo(wantedX, wantedZ);
+    const jumped = Math.max(
+      Math.abs(wantedX - this.originCellX),
+      Math.abs(wantedZ - this.originCellZ),
+    );
+    this.originCellX = wantedX;
+    this.originCellZ = wantedZ;
+    this.moves.slideTo(wantedX / step, wantedZ / step);
+    // Put down somewhere else entirely, with the eyes open: the grass must be there at once.
+    if (jumped >= this.grass.patchCells && !unseen) this.moveBlocks(Infinity);
   }
 
-  /** Rewrites only the slots whose world cell changed. */
-  private slideTo(nextX: number, nextZ: number): void {
-    const shiftX = nextX - this.originCellX;
-    const shiftZ = nextZ - this.originCellZ;
-    const previousX = this.originCellX;
-    const previousZ = this.originCellZ;
-    this.originCellX = nextX;
-    this.originCellZ = nextZ;
-
-    // A jump longer than the patch replaces all of it anyway.
-    if (Math.abs(shiftX) >= this.grass.patchCells || Math.abs(shiftZ) >= this.grass.patchCells) {
-      for (let index = 0; index < this.grass.bladeCount; index += 1) this.refreshSlot(index);
-      return;
-    }
-
-    const firstColumn = shiftX > 0 ? previousX : nextX;
-    for (let step = 0; step < Math.abs(shiftX); step += 1) {
-      const column = wrapSlot(firstColumn + step, this.grass.patchCells);
-      for (let row = 0; row < this.grass.patchCells; row += 1) {
-        this.refreshSlot(this.slots.slotOf(column, row));
-      }
-    }
-
-    const firstRow = shiftZ > 0 ? previousZ : nextZ;
-    for (let step = 0; step < Math.abs(shiftZ); step += 1) {
-      const row = wrapSlot(firstRow + step, this.grass.patchCells);
-      for (let column = 0; column < this.grass.patchCells; column += 1) {
-        this.refreshSlot(this.slots.slotOf(column, row));
-      }
+  /** Moves blocks to the ground they should stand on, the nearest first, for this long. */
+  private moveBlocks(budgetMs: number): void {
+    const started = performance.now();
+    const { bladesPerBlock } = this.slots;
+    for (let block = this.moves.next(); block !== null; block = this.moves.next()) {
+      const first = block * bladesPerBlock;
+      for (let blade = first; blade < first + bladesPerBlock; blade += 1) this.refreshSlot(blade);
+      if (performance.now() - started > budgetMs) return;
     }
   }
 
@@ -283,9 +304,15 @@ export class GrassField {
     const z = cellZ * this.grass.cellSize + this.shape.offsetZ;
     this.scratchPosition.set(x, this.soil.heightAt(x, z), z);
     const left = this.soil.growsAt(x, z) ? (this.blockers?.grassLeftAt(x, z) ?? 1) : 0;
+    const shade = left > 0 ? this.soil.shadeAt(x, z) : 0;
+    // Under trees most blades are missing, by a hash of their own out of the yaw's last digits.
+    const missing = shade > 0 && (this.shape.yaw * 512) % 1 < shade * GONE_IN_SHADE;
     // A stub a few centimetres tall reads as a speck, not grass: gone instead.
-    const shown = left >= 0.15 ? 1 : 0;
-    this.scratchScale.set(shown, shown * this.shape.height * left, shown);
+    const shown = left >= 0.15 && !missing ? 1 : 0;
+    // The shader darkens a blade by how narrow it is: there is no room in the buffer for its shade.
+    const wide = shown * (1 - shade * NARROWER_IN_SHADE);
+    const tall = shown * this.shape.height * left * (1 - shade * SHORTER_IN_SHADE);
+    this.scratchScale.set(wide, tall, shown);
 
     const push = this.lean[index] ?? 0;
     const lean = push * MAX_LEAN;

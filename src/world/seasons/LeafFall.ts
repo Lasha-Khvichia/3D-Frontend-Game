@@ -6,8 +6,9 @@ import "@babylonjs/core/Meshes/thinInstanceMesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { FINE_DETAIL_LAYER } from "../fineDetailLayer";
 import { createLeafBlade } from "../trees/createLeafBlade";
-import type { Tree } from "../trees/Tree";
-import { createFalling, dropLeaf, giveToTree, type Falling } from "./fallingLeaf";
+import { EVERGREEN } from "./leafColours";
+import type { TreeSpeciesName } from "../trees/treeSpecies";
+import { createFalling, dropLeaf, giveToTree, type Falling, type LeafTree } from "./fallingLeaf";
 import { leafColourAt } from "./leafColours";
 import type { SeasonLook } from "./seasonLook";
 
@@ -19,6 +20,8 @@ const TURNS = 1.6;
 const SIZE = 0.32;
 /** The list of trees near the player is gathered again after this many metres. */
 const WALKED = 6;
+
+type SheddingTree = LeafTree & { readonly species: TreeSpeciesName };
 
 /**
  * Leaves coming down in autumn, from the trees they come off.
@@ -38,12 +41,13 @@ export class LeafFall {
   private readonly size = new Vector3(SIZE, SIZE, SIZE);
   private readonly placed = new Matrix();
   private readonly gathered = new Vector3(Infinity, 0, Infinity);
-  private near: Tree[] = [];
+  private near: LeafTree[] = [];
   private clock = 0;
 
   constructor(
     scene: Scene,
-    private readonly trees: readonly Tree[],
+    /** The trees near the player: the same list always, refilled as they move. */
+    private readonly trees: readonly SheddingTree[],
   ) {
     this.material = new StandardMaterial("falling-leaf", scene);
     this.material.specularColor = Color3.Black();
@@ -88,7 +92,8 @@ export class LeafFall {
     if (Math.hypot(eye.x - this.gathered.x, eye.z - this.gathered.z) < WALKED) return;
     this.gathered.copyFrom(eye);
     this.near = this.trees.filter(
-      (tree) => Math.hypot(tree.centreX - eye.x, tree.centreZ - eye.z) < REACH,
+      (tree) =>
+        !EVERGREEN[tree.species] && Math.hypot(tree.centreX - eye.x, tree.centreZ - eye.z) < REACH,
     );
   }
 }

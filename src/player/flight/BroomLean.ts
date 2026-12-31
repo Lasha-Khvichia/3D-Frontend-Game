@@ -11,6 +11,14 @@ const NOSES = 5;
 /** The share of the look's tilt the broom follows, and what Space and Shift add to it. */
 const NOSE_FOLLOWS = 0.8;
 const NOSE_LIFTS = 0.18;
+/** Metres a second past which a turn leans it no further: at a rocket's pace every twitch would throw it over. */
+const LEANS_UP_TO = 40;
+/** Radians it shakes either way with the rocket at full push, and how fast, in radians a second. */
+const SHAKES = 0.007;
+/** Times harder it shakes on going through the speed of sound, and how quickly that dies away, per second. */
+const JOLTS = 6;
+const JOLT_DIES = 4;
+const SHAKINGS = [71, 113] as const;
 
 /**
  * How the broom lies in the air: leaned into a turn, its nose up in a climb
@@ -22,7 +30,16 @@ export class BroomLean {
   /** Radians the broom points down; negative is up. */
   nose = 0;
   private yaw = 0;
+  /** The lean without the rocket's shaking. */
+  private leaned = 0;
+  private seconds = 0;
+  private jolted = 0;
   private readonly was = { roll: 0, nose: 0 };
+
+  /** Through the speed of sound: a hard shake that dies away. */
+  jolt(): void {
+    this.jolted = JOLTS;
+  }
 
   /** Faces a new way without leaning into it. */
   face(yaw: number, pitch: number): void {
@@ -38,13 +55,20 @@ export class BroomLean {
     strafe: number,
     upDown: number,
     thrown: number,
+    thrust: number,
   ): void {
     this.keep();
+    this.seconds += seconds;
     const turning = (look.yaw - this.yaw) / seconds;
     this.yaw = look.yaw;
-    const turned = -turning * pace * INTO_A_TURN - strafe * INTO_A_DRIFT;
+    const felt = Math.min(pace, LEANS_UP_TO);
+    const turned = -turning * felt * INTO_A_TURN - strafe * INTO_A_DRIFT;
     const wanted = Math.min(MOST, Math.max(-MOST, turned)) + thrown;
-    this.roll += (wanted - this.roll) * (1 - Math.exp(-LEANS * seconds));
+    this.leaned += (wanted - this.leaned) * (1 - Math.exp(-LEANS * seconds));
+    const [quick, quicker] = SHAKINGS;
+    const shaken = Math.sin(this.seconds * quick) + Math.sin(this.seconds * quicker);
+    this.jolted *= Math.exp(-JOLT_DIES * seconds);
+    this.roll = this.leaned + (shaken / 2) * SHAKES * (thrust + this.jolted);
     const nose = look.pitch * NOSE_FOLLOWS - upDown * NOSE_LIFTS;
     this.nose += (nose - this.nose) * (1 - Math.exp(-NOSES * seconds));
   }
@@ -52,8 +76,9 @@ export class BroomLean {
   /** Off the broom: upright again, not at once. */
   rest(seconds: number): void {
     this.keep();
-    this.roll *= Math.exp(-LEANS * seconds);
-    if (Math.abs(this.roll) < 1e-4) this.roll = 0;
+    this.leaned *= Math.exp(-LEANS * seconds);
+    if (Math.abs(this.leaned) < 1e-4) this.leaned = 0;
+    this.roll = this.leaned;
   }
 
   /** The roll `progress` of the way between the last two steps, and the nose. */

@@ -43,14 +43,16 @@ export function createCloudTargets(
   const type = scene.getEngine().getCaps().textureHalfFloatRender
     ? Constants.TEXTURETYPE_HALF_FLOAT
     : Constants.TEXTURETYPE_UNSIGNED_BYTE;
-  return [0, 1].map(
-    (index) =>
-      new RenderTargetTexture(`clouds-${index}`, { width, height }, scene, {
-        type,
-        samplingMode: Constants.TEXTURE_BILINEAR_SAMPLINGMODE,
-        generateDepthBuffer: false,
-      }),
-  );
+  return [0, 1].map((index) => {
+    const target = new RenderTargetTexture(`clouds-${index}`, { width, height }, scene, {
+      type,
+      samplingMode: Constants.TEXTURE_BILINEAR_SAMPLINGMODE,
+      generateDepthBuffer: false,
+    });
+    // Left to repeat, the top row reads the bottom one: white, seen from over the clouds.
+    target.wrapU = target.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+    return target;
+  });
 }
 
 /** The march and its two targets at a quality, sized for the screen. */

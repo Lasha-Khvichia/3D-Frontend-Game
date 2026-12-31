@@ -19,7 +19,8 @@ other folder connects one system to another.
    gives the waves to the ground the player walks on.
 2. `buildVillage` makes every house, with its doors, shutters, fire and
    chimney, the lanterns, the barrels, and the player's bed.
-3. The woods, stones, streaming by distance and the world's edge are made.
+3. The stones, forests, streaming by distance and the world's edge are made.
+   The forests come after the stones, because no tree stands in one.
    The edge is given the grid's extent: it turns a swimmer back 100 m before
    the ground ends, never at a distance from the coast. A flier meets a wind
    there that blows them back in.
@@ -32,12 +33,14 @@ other folder connects one system to another.
 4. `buildWeather` makes the weather and hands its state to every system that
    follows it.
    Its snow is handed to the boars, who stand on it, and to the player's ground.
+   The boars get the forests' trunks too, to go round them (`Boars.settleIn`).
    `buildFarm` comes after it, because crops grow by the weather: the soil,
    the crops in it, and the plants that are drawn.
    `buildIndoorSnow` then joins it to the houses: boots bring it in, and it
    blows in at an open door.
+   `buildWarmth` makes the air round the player and what is seen of it.
 5. `buildSound` wires every sound to what it hears, splashes and the sea included
-   (`hearDeeds` adds doors, fires, boars, broken ground and thrown snow), and tells
+   (`hearDeeds` adds doors, fires, boars, an axe, broken ground and thrown snow), and tells
    the sound when the camera is under water.
 6. All of it comes back as one flat `World`.
 
@@ -52,19 +55,20 @@ system is called in a fixed order:
    the sea's waves, the player's own movement, what it does to the water, and
    the world's edge. The waves come before the player, who floats on them.
 3. What follows the player: streaming by distance, the sky, the mini-map, the
-   god rays, fires, the snow on the floors, lamps, wind, trees, barrels, the
-   fields, and last the grass.
+   god rays, fires, the air and the player's warmth (`feelTheAir`), the snow on the
+   floors, lamps, wind, trees, barrels, the fields, and last the grass.
 
 **The `E` key** (`workTheGround`) asks one thing after another, and the first
 that can use it takes it:
 
-1. the fire the player is looking at (`tendFire`);
-2. the bed they are looking at (`goToBed`);
-3. a window's shutters;
-4. a river or a barrel, with a bucket in hand (`fillBucket`);
-5. the square of field they are aiming at (`workTheField`).
+1. the villager the player is looking at (`talkToVillager`);
+2. the fire they are looking at (`tendFire`);
+3. the bed they are looking at (`goToBed`);
+4. a window's shutters;
+5. a river or a barrel, with a bucket in hand (`fillBucket`);
+6. the square of field they are aiming at (`workTheField`).
 
-**One press does one thing.** Each of the first four answers its line on the press
+**One press does one thing.** Each of the first five answers its line on the press
 too, not an empty string: that is how the next one knows the press is taken. When
 the bucket answered nothing, one press filled it at a barrel and then watered the
 crop beside the barrel.
@@ -74,17 +78,35 @@ left click is for the hands: the sword, the shovel (`shovelSnow`), and eating
 what is held (`eatHeld`).
 
 **The broom** (`rideBroom.ts`). `B` or a click takes off and gets off. It runs before
-the player's own step, which flies it, and gives the flight its wind. `broomWords`
+the player's own step, which flies it, and gives the flight its wind and the warm air
+that lifts it. `broomWords`
 are the lines on the screen: the keys on the first flight, and warnings for
 lightning, for a wind stronger than the broom, and for the edge of the world.
 `aimShadows` keeps the sky light's shadows on the ground below a flier. How the
 broom moves is in `src/player/flight/README.md`.
 
+**Warm and cold** (`feelTheAir.ts`), each step, after the fires.
+
+1. Every house's air is moved on to the clock (`HouseAir`), then the air where the player
+   is (`AirHere`).
+2. `warmTheBody` gathers what warms and cools them: wind, their own speed, sun, fire,
+   rain, water, and how hard they run.
+3. `sufferCold.ts` does what being cold does, and tells the overlay.
+4. The dust, the mist and the breath are told where to be.
+
+`showOpeningWorld` and the menu's clock call it with 0 seconds: everything is brought up
+to the hour, and nobody gets colder.
+
+**The villagers** (`buildPeople.ts`, `liveTheirDay.ts`, `talkToVillager.ts`). `buildPeople`
+gathers what they walk among: walls, hearths, beds, barrels, posts, trunks and the woodyard.
+`liveTheirDay` runs after the fires, which know the house the player is in, and `presentWorld`
+draws them between steps. The guide is in `src/world/people/README.md`.
+
 **Going to bed** (`goToBed.ts`).
 
 1. The line shows when the player looks at the bed from at most 2.4 m.
 2. `E` darkens the screen, at any hour of the day.
-3. In the dark the clock moves on to the next 07:00. The player is healed and
+3. In the dark the clock moves on to the next 07:00. The player is healed, warm and dry, and
    stands beside the bed.
 4. Nothing else is told. The weather, the snow and the crops are worked out
    from the clock, so they follow it.
@@ -93,8 +115,19 @@ The clock moves while the screen is black, 0.8 s before the light comes back
 (`Blackout`). The one long frame it costs, 130 ms, is over by then.
 
 **Filling the bucket** (`fillBucket.ts`). At a river, or at any barrel by a
-house, because the nearest river is 500 m from the village. The sea and a
-frozen river are refused, and the line says why.
+house, because the nearest river is 500 m from the village. The sea, frozen or
+open, and a frozen river are refused, and the line says why.
+
+**What the player weighs** (`weighDown.ts`), at the start of each step, before they move.
+
+1. 75 kg of body, every item's `kilos` (`src/items/itemKinds.ts`), and the snow on the
+   shovel. The first kit makes 95 kg.
+2. `SnowFooting.bear` gets the weight, and the strength left: the root of 75 over the
+   weight, times what the cold leaves (`vigourLeft`).
+3. Pushing for 0.6 s at snow that does not give shows a message with the reason.
+
+**What the winter tells** (`tellWinter.ts`), after the player has moved: the snow's depth
+and growth, and the ice, for the stats panel. It warns on thin ice.
 
 A new system is a line in its builder and a line here.
 
@@ -105,7 +138,7 @@ moment. It is for the picture only: nothing the game decides belongs there.
 **The opening frame** (`showOpeningWorld`). The game opens paused, so no step
 has run. This brings everything up to the opening moment, then draws it:
 anything the first step would change on screen (the mini-map's place, the
-hoe's aiming mark, which hearths burn, which trees cast shadows) is done
+hoe's aiming mark, feet and eyes put on top of deep snow, which hearths burn, which trees cast shadows) is done
 here, or the menu shows it wrong and Resume builds its shaders all at once.
 On a bigger world `main.ts` first has the workers grow the tiles round the
 player (`WorldStreaming.growAround`), so the opening's ground is not grown on
@@ -122,7 +155,8 @@ paint (`enterStage`). After the world is built, `openWhenReady`:
 3. waits for every material to compile, then draws the view four ways round
    with the sun's shafts on and off, one frame each. The bed is drawn too, though it
    stands behind walls, or the first look at it would stutter. The mini-map draws the
-   whole world in these frames, and the fire's shadow map draws a house;
+   whole world in these frames, the sky's shadow map draws every caster
+   (`drawEveryShadow`), and the fire's shadow map draws a house;
 4. waits for the graphics card to finish (one pixel read back), then fades
    the screen.
 

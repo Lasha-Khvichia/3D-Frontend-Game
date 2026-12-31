@@ -10,12 +10,14 @@ import { ShovelledSnow } from "./deep/ShovelledSnow";
 import { SnowBed, type Roofs } from "./deep/SnowBed";
 import { SnowCrumbs } from "./deep/SnowCrumbs";
 import { MOST_HELD } from "./deep/snowSizes";
-import { paceThrough } from "./deep/snowPace";
+import type { Snowpack } from "./deep/snowBearing";
+import { SnowFooting } from "./deep/SnowFooting";
 import { SnowTread, type BootListener } from "./deep/SnowTread";
 import { StandingSnow } from "./deep/StandingSnow";
 import { ThrownSnow } from "./deep/ThrownSnow";
 import { snowDepthAt } from "./snowCover";
-import { depthAtHeight, SnowTrail, type HeldDuring } from "./snowDepth";
+import { atSeaDepth, SEA_DEPTHS } from "./ice/iceHour";
+import { depthAtHeight, SnowTrail, type HeldDuring, type Winter } from "./snowDepth";
 import { snowField } from "./snowField";
 
 /** Metres an hour blown into every hole on a still day, for each metre a second of wind, and in the heaviest snowfall. */
@@ -27,11 +29,13 @@ const SETTLES = 0.003;
 const MELTS = 0.02;
 /** Metres up and down a hill the snow within sight may lie on. */
 const HILL = 18;
+/** Metres off at which nothing drawn round the player is left: the far ground's snow is then raised everywhere. */
+const OUT_OF_SIGHT = 5000;
 
 type HeapListener = (at: { readonly x: number; readonly y: number; readonly z: number }) => void;
 
 /**
- * The winter on the ground: snow lying, ice on the rivers, and everything the
+ * The winter on the ground: snow lying, ice on the rivers and the sea, and everything the
  * player has done to the snow.
  *
  * Snow and ice are functions of time like the weather (`snowDepth.ts`), so
@@ -41,6 +45,8 @@ type HeapListener = (at: { readonly x: number; readonly y: number; readonly z: n
 export class SnowGround implements WeatherListener {
   readonly pressed = new PressedSnow();
   readonly standing: StandingSnow;
+  /** How it carries the player, by their weight. */
+  readonly footing: SnowFooting;
   /** Snow on its way through the air, off a shovel. */
   readonly thrown: ThrownSnow;
   private readonly shovelled: ShovelledSnow;
@@ -49,6 +55,8 @@ export class SnowGround implements WeatherListener {
   private readonly map: PressMap;
   private readonly bed: SnowBed;
   private readonly trail = new SnowTrail();
+  private winter: Winter | null = null;
+  private readonly pack: Snowpack = { loose: 0, firm: 0, chill: 0 };
   /** Metres of snow that have fallen where the player stands: the grass is buried in it. */
   private underFoot = 0;
   private filling = FILLS;
@@ -68,7 +76,10 @@ export class SnowGround implements WeatherListener {
     const lying = {
       liesAt: (x: number, z: number) => this.liesAt(x, z),
       bedAt: (x: number, z: number) => this.bed.heightAt(x, z),
+      packAt: (x: number, z: number, lies: number) => this.packAt(x, z, lies),
+      restsAt: (x: number, z: number) => this.footing.restsAt(x, z),
     };
+    this.footing = new SnowFooting(this.pressed, lying);
     this.crumbs = new SnowCrumbs(scene);
     this.tread = new SnowTread(this.pressed, lying, this.crumbs);
     this.shovelled = new ShovelledSnow(this.pressed, lying);
@@ -85,6 +96,11 @@ export class SnowGround implements WeatherListener {
 
   get depthUnderFoot(): number {
     return this.underFoot;
+  }
+
+  /** Metres of snow where it lies deepest in all the land. */
+  get deepest(): number {
+    return Math.max(...snowField.deep, snowField.cap.depth) * MOST_HELD;
   }
 
   /** Metres of loose snow the player is pushing through right now. */
@@ -137,16 +153,28 @@ export class SnowGround implements WeatherListener {
     return depthAtHeight(snowField.ice, height);
   }
 
-  /** Whether the snow here has been trodden firm. */
-  packedAt(x: number, z: number): boolean {
-    const lies = this.liesAt(x, z);
-    return lies > 0 && this.pressed.at(x, z).gone > lies * 0.5;
+  /** Metres of ice on the sea, and degrees of its water, where it is this deep. */
+  seaIceAt(depth: number): number {
+    return atSeaDepth(snowField.seaIce, depth);
   }
 
-  /** Share of normal speed a body with its feet this high is left, going this way. */
-  paceAt(x: number, z: number, towardX: number, towardZ: number, feet: number): number {
-    if (this.underFoot <= 0 && this.pressed.size === 0) return 1;
-    return paceThrough(this.tread, this.bed, x, z, towardX, towardZ, feet);
+  seaWaterAt(depth: number): number {
+    return atSeaDepth(snowField.seaWater, depth);
+  }
+
+  /** Metres of snow this game hour brings where the player stands, below 0 for what it takes. */
+  get growthUnderFoot(): number {
+    return depthAtHeight(snowField.growth, this.bed.heightAt(this.eye.x, this.eye.z));
+  }
+
+  /** Whether there is any snow about for the player to stand in. */
+  get isLying(): boolean {
+    return this.underFoot > 0 || this.pressed.size > 0;
+  }
+
+  /** Whether the snow here is firm underfoot: trodden, or a crust that holds. */
+  packedAt(x: number, z: number): boolean {
+    return this.footing.isFirmAt(x, z);
   }
 
   /** One of the player's strides, as it is heard: the print it leaves. */
@@ -161,32 +189,56 @@ export class SnowGround implements WeatherListener {
     this.thrown.update(seconds);
   }
 
-  /** Every step: snow and ice at every height, and what has become of the trail. */
-  update(totalHours: number): void {
+  /**
+   * Every step: snow and ice at every height, and what has become of the
+   * trail. `close` says whether what lies near can be made out at this speed:
+   * the shape of the snow round the player is only worked out if it can, and
+   * if there is any.
+   */
+  update(totalHours: number, close: boolean): void {
     const winter = this.trail.at(totalHours, this.weather.heldDuring);
+    this.winter = winter;
     for (let band = 0; band < winter.deep.length; band += 1) {
       snowField.deep[band] = winter.deep[band]!;
       snowField.ice[band] = winter.ice[band]!;
+      snowField.growth[band] = winter.growth[band]!;
+    }
+    for (let at = 0; at < SEA_DEPTHS.length; at += 1) {
+      snowField.seaIce[at] = winter.seaIce[at]!;
+      snowField.seaWater[at] = winter.seaWater[at]!;
     }
     const { x, z } = this.eye;
-    this.bed.follow(x, z);
     const floor = this.bed.heightAt(x, z);
     const lay = this.underFoot;
     this.underFoot = this.depthAt(x, z, floor);
     this.age(totalHours, lay - this.underFoot);
     snowField.filled = this.pressed.filled;
     snowField.settled = this.pressed.settled;
-    snowField.middle.x = x;
+    snowField.middle.x = close ? x : x + OUT_OF_SIGHT;
     snowField.middle.z = z;
     this.map.update(x, z);
     const near = Math.max(this.depthAt(x, z, floor - HILL), this.depthAt(x, z, floor + HILL));
-    this.standing.follow(x, z, Math.max(near, this.underFoot) > 0.01 || this.pressed.size > 0);
+    const lying = close && (Math.max(near, this.underFoot) > 0.01 || this.pressed.size > 0);
+    if (lying) this.bed.follow(x, z);
+    this.standing.follow(x, z, lying);
   }
 
   /** Metres that lie on this spot if nobody has touched it. */
   private liesAt(x: number, z: number): number {
     const hold = this.bed.holdAt(x, z);
     return hold > 0 ? hold * this.depthAt(x, z, this.bed.heightAt(x, z)) : 0;
+  }
+
+  /** How much of the snow here is loose: a cap that outlasts the summer is firm all through. */
+  private packAt(x: number, z: number, lies: number): Readonly<Snowpack> {
+    const { pack, winter } = this;
+    const height = this.bed.heightAt(x, z);
+    const deep = this.depthAt(x, z, height);
+    const loose = winter && deep > 0 ? Math.min(1, depthAtHeight(winter.loose, height) / deep) : 0;
+    pack.loose = lies * loose;
+    pack.firm = lies - pack.loose;
+    pack.chill = winter ? depthAtHeight(winter.chill, height) : 0;
+    return pack;
   }
 
   /** Lets the wind and the thaw work on the trail for the time that has passed. */

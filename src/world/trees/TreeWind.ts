@@ -1,4 +1,3 @@
-import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import type { Material } from "@babylonjs/core/Materials/material";
 import { WorldEntity } from "../../core/WorldEntity";
 import { WindMaterialPlugin, type WindField, type WindStrength } from "./WindMaterialPlugin";
@@ -24,26 +23,15 @@ export const LEAF_WIND: WindStrength = { ...WOOD_WIND, flutter: 0.022 };
  * One clock and one heading, handed to every tree material, so the whole wood
  * moves as one weather rather than as a dozen unrelated effects. Each tree
  * still has its own phase, taken in the shader from where it stands.
- *
- * **Nothing happens on WebGPU.** The shader code injected here is GLSL, and a
- * WebGPU engine needs WGSL. Rather than break every tree material on a machine
- * that picks WebGPU, the wind quietly stays off there and the trees stand still.
  */
 export class TreeWind extends WorldEntity {
   private readonly field: WindField = { time: 0, directionX: 1, directionZ: 0, strength: 1 };
-  readonly supported: boolean;
-
-  constructor(engine: AbstractEngine) {
-    super();
-    this.supported = !engine.isWebGPU;
-  }
 
   get id(): string {
     return "tree-wind";
   }
 
   applyTo(material: Material, strength: WindStrength): void {
-    if (!this.supported) return;
     new WindMaterialPlugin(material, strength, this.field);
   }
 

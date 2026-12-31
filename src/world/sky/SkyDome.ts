@@ -8,6 +8,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { CameraBasis } from "./CameraBasis";
 import type { StarSky } from "./StarSky";
 import { bindSkyPaint, SKY_UNIFORMS } from "./bindSkyPaint";
+import { CLOUDS_BEFORE, CLOUDS_BEHIND } from "./seeThroughOrder";
 import { createDome } from "./createDomeMaterial";
 import {
   SKY_FRAGMENT_GLSL,
@@ -16,6 +17,11 @@ import {
   VEIL_RADIUS,
 } from "./shaders/skyShadersGlsl";
 import { SKY_FRAGMENT_WGSL, VEIL_FRAGMENT_WGSL } from "./shaders/skyShadersWgsl";
+
+/** Metres above the sea from which the clouds are nearer than the land: over every peak, under every cloud. */
+const CLOUDS_IN_FRONT = 1000;
+/** Metres from the eye they are then laid at: nothing solid is that near so high up. */
+const NEAR_VEIL = 500;
 
 /** The colours the sky is painted with. Held by reference and updated in place. */
 export type SkyPaint = {
@@ -70,14 +76,26 @@ export class SkyDome {
     this.veilMaterial.alphaMode = Constants.ALPHA_PREMULTIPLIED;
     this.veilMaterial.disableDepthWrite = true;
     // First of everything see-through, so the sea and the smoke blend over the sky and not under it.
-    this.veil.alphaIndex = 0;
+    this.veil.alphaIndex = CLOUDS_BEHIND;
     this.veil.setEnabled(false);
   }
 
-  /** Lays this frame's clouds into the veil, or hides it when there are none. */
-  showClouds(clouds: BaseTexture | null, view: CameraBasis): void {
+  /**
+   * Which side of the land the clouds are on. From below they are behind all
+   * of it; from among them or above they are in front, nearer than the
+   * highest peak and drawn after the far land.
+   */
+  private placeVeil(height: number): void {
+    const above = height > CLOUDS_IN_FRONT;
+    this.veil.alphaIndex = above ? CLOUDS_BEFORE : CLOUDS_BEHIND;
+    this.veilMaterial.setFloat("radius", above ? NEAR_VEIL : VEIL_RADIUS);
+  }
+
+  /** Lays this frame's clouds into the veil, or hides it when there are none. `height` is the eye's above the sea. */
+  showClouds(clouds: BaseTexture | null, view: CameraBasis, height: number): void {
     this.veil.setEnabled(clouds !== null);
     if (!clouds) return;
+    this.placeVeil(height);
     this.veilMaterial.setTexture("cloudSampler", clouds);
     this.veilMaterial.setVector3("camRight", view.right);
     this.veilMaterial.setVector3("camUp", view.up);

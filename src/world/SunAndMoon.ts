@@ -1,3 +1,4 @@
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
@@ -63,6 +64,16 @@ export class SunAndMoon extends SkyPlaces {
     this.focus = point;
   }
 
+  /** The menu: leave out of the shadow map what cannot reach it. */
+  skipUnseenShadows(on: boolean): void {
+    this.light.shadows.filter.enabled = on;
+  }
+
+  /** For the loading frames: every caster into the map, so that its shader is built then. */
+  drawEveryShadow(on: boolean): void {
+    this.light.shadows.filter.everything = on;
+  }
+
   /** Keeps the shadows round this point, held and never copied. */
   setShadowFocus(point: Vector3): void {
     this.light.shadows.setFocus(point);
@@ -75,6 +86,11 @@ export class SunAndMoon extends SkyPlaces {
 
   removeShadowCaster(mesh: AbstractMesh): void {
     this.light.shadows.removeCaster(mesh);
+  }
+
+  /** The one light of the sky, for what is drawn with a shader of its own. Read only. */
+  get skyLight(): DirectionalLight {
+    return this.light.light;
   }
 
   /** Lights the world from where `place` put them, in this step's colours; `moonlight` is the share the weather leaves. */

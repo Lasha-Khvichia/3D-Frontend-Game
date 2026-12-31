@@ -1,3 +1,4 @@
+import { woodShareAt } from "../forest/woodShare";
 import type { CoarseGround } from "../terrain/coarseGround";
 import { landOverview } from "../terrain/landOverview";
 import type { Terrain } from "../terrain/Terrain";
@@ -11,6 +12,7 @@ const PAPER: Rgb = [0.93, 0.86, 0.7];
 const SEA_INK: Rgb = [0.5, 0.63, 0.64];
 const RIVER_INK: Rgb = [0.38, 0.53, 0.6];
 const MEADOW: Rgb = [0.8, 0.8, 0.58];
+const WOODLAND: Rgb = [0.6, 0.64, 0.4];
 const SAND: Rgb = [0.9, 0.8, 0.58];
 const SEPIA: Rgb = [0.45, 0.32, 0.2];
 const COAST_INK: Rgb = [0.3, 0.2, 0.12];
@@ -72,6 +74,7 @@ export function* paintMapGround(
       } else {
         mix(MEADOW, 0.35);
         if (depth > -1.3) mix(SAND, 0.55);
+        else if (depth > -78) mix(WOODLAND, 0.55 * Math.sqrt(woodShareAt(x, z)));
         const relief = blend(shade, gx, gz);
         mix(SEPIA, Math.min(0.5, Math.max(0, -relief) * 0.8));
         mix(HIGHLIGHT, Math.min(0.6, Math.max(0, relief) * 1.1));

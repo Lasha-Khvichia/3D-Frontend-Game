@@ -45,9 +45,9 @@ function atWater({ barrels, terrain, winterGround, eye }: World, facing: Vector3
   if (barrel && squarelyAt(eye, facing, barrel) > FACING_IT) return "";
   const aim = lookAtGround(eye, facing, terrain, BANK_REACH, bank);
   if (!aim || terrain.waterDepthAt(aim.x, aim.z) < DEEP_ENOUGH) return null;
-  if (terrain.waterSurfaceAt(aim.x, aim.z) < SEA_LEVEL + FRESH_ABOVE) {
-    return "Sea water would kill the crops";
+  const isSea = terrain.waterSurfaceAt(aim.x, aim.z) < SEA_LEVEL + FRESH_ABOVE;
+  if (winterGround.heightAt(aim.x, aim.z) > terrain.heightAt(aim.x, aim.z)) {
+    return isSea ? "The sea is frozen" : "The river is frozen";
   }
-  const frozen = winterGround.heightAt(aim.x, aim.z) > terrain.heightAt(aim.x, aim.z);
-  return frozen ? "The river is frozen" : "";
+  return isSea ? "Sea water would kill the crops" : "";
 }

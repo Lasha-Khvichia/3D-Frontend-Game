@@ -1,7 +1,8 @@
+import { SEA_ICE_WGSL } from "../weather/snow/ice/iceShaders";
 import { SEA_WAVES } from "./waveSpectrum";
 import { LOOK } from "./waterLook";
 
-const SEA_SHARED = `
+const SEA_SHARED = `${SEA_ICE_WGSL}
 var waterBedSampler: sampler;
 var waterBed: texture_2d<f32>;
 fn seaDepthAt(at: vec2f) -> f32 {
@@ -9,7 +10,7 @@ fn seaDepthAt(at: vec2f) -> f32 {
 }
 fn seaShareAt(depth: f32) -> f32 {
   let most = ${LOOK.breaksAt} * max(depth, 0.0);
-  return most / sqrt(most * most + uniforms.seaForm.x * uniforms.seaForm.x + 0.000001);
+  return seaOpenAt(depth) * most / sqrt(most * most + uniforms.seaForm.x * uniforms.seaForm.x + 0.000001);
 }
 `;
 
@@ -37,7 +38,7 @@ for (var i = 0; i < ${SEA_WAVES}; i++) {
   let sideways = lean.xy * sin(cycle) * drawn;
   worldPos = worldPos + vec4f(-sideways.x, wave.w * cos(cycle) * drawn, -sideways.y, 0.0);
 }
-worldPos.y += uniforms.seaForm.y * sin(uniforms.seaBed.w + seaRest.x * ${LOOK.washX} - seaRest.y * ${LOOK.washZ}) * exp(-max(seaDepth, 0.0) / ${LOOK.washDepth});
+worldPos.y += uniforms.seaForm.y * sin(uniforms.seaBed.w + seaRest.x * ${LOOK.washX} - seaRest.y * ${LOOK.washZ}) * exp(-max(seaDepth, 0.0) / ${LOOK.washDepth}) * seaOpenAt(seaDepth);
 #endif
 `,
   },
@@ -87,8 +88,8 @@ let seaBore = fract((seaTurn + waterWide.w * 3.0) / 6.283185 + uniforms.seaBed.w
 let seaRoll = smoothstep(0.0, 0.08, seaBore) * (1.0 - seaBore) * (1.0 - seaBore);
 let seaEdge = (1.0 - smoothstep(0.0, 0.07, seaOver)) * 0.62;
 waterFoam = max(waterFoam, max(seaCaps, max(seaSurf * (0.3 + 0.62 * seaRoll), seaEdge)));
-diffuseColor = mix(mix(vec3f(${LOOK.trough}), vec3f(${LOOK.crest}), smoothstep(-0.8, 1.0, seaRise)), vec3f(${LOOK.storm}), uniforms.seaForm.z * 0.7);
-alpha = mix(0.12, 0.88, 1.0 - exp(-max(seaOver, 0.0) * 1.7));
+diffuseColor = mix(diffuseColor, mix(mix(vec3f(${LOOK.trough}), vec3f(${LOOK.crest}), smoothstep(-0.8, 1.0, seaRise)), vec3f(${LOOK.storm}), uniforms.seaForm.z * 0.7), waterOpen);
+alpha = mix(1.0, mix(0.12, 0.88, 1.0 - exp(-max(seaOver, 0.0) * 1.7)), waterOpen);
 #endif
 let waterRing = clamp(dot(poolSlope, uniforms.waterSun.xy) * -2.4, -0.4, 0.6) * waterOpen;
 alpha = min(1.0, alpha + abs(waterRing) * 0.5);

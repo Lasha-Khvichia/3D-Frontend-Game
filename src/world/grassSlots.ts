@@ -14,7 +14,7 @@
  */
 export class GrassSlots {
   private readonly blocksPerSide: number;
-  private readonly bladesPerBlock: number;
+  readonly bladesPerBlock: number;
   /** Per block, the lowest and highest changed blade, counted within the block. */
   private readonly lowest: Int32Array;
   private readonly highest: Int32Array;

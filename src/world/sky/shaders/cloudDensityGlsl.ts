@@ -73,6 +73,21 @@ float exitDistance(float y, float rayY, float altitude) {
   return -c / (b + sqrt(max(b * b - c, 0.0)));
 }
 
+// Where a ray enters the layer and where it leaves it. From inside, it starts at the eye;
+// a ray that misses the layer from above starts further off than anything is drawn.
+vec2 layerSpan(float y, float rayY) {
+  if (y < CLOUD_BASE) return vec2(exitDistance(y, rayY, CLOUD_BASE), exitDistance(y, rayY, CLOUD_TOP));
+  float b = rayY * (PLANET_RADIUS + y);
+  float overTop = (y - CLOUD_TOP) * (2.0 * PLANET_RADIUS + y + CLOUD_TOP);
+  float overBase = (y - CLOUD_BASE) * (2.0 * PLANET_RADIUS + y + CLOUD_BASE);
+  float meetsTop = b * b - overTop;
+  float meetsBase = b * b - overBase;
+  if (overTop > 0.0 && (b >= 0.0 || meetsTop < 0.0)) return vec2(1e9);
+  float start = overTop > 0.0 ? overTop / (sqrt(meetsTop) - b) : 0.0;
+  float end = b < 0.0 && meetsBase > 0.0 ? overBase / (sqrt(meetsBase) - b) : sqrt(max(meetsTop, 0.0)) - b;
+  return vec2(start, end);
+}
+
 // Height above the sea at distance t along the ray: straight up, plus the drop of the curved Earth.
 float altitudeAt(float y, float rayY, float t) {
   return y + t * rayY + t * t * (1.0 - rayY * rayY) / (2.0 * PLANET_RADIUS);

@@ -25,6 +25,8 @@ export type GltfJson = {
     readonly rotation?: readonly number[];
     readonly scale?: readonly number[];
   }[];
+  /** A body's bones, as places in `nodes`. */
+  readonly skins?: readonly { readonly joints: readonly number[] }[];
   readonly meshes: readonly {
     readonly primitives: readonly {
       readonly attributes: Readonly<Record<string, number>>;
@@ -33,6 +35,9 @@ export type GltfJson = {
   }[];
   readonly accessors: readonly Accessor[];
   readonly bufferViews: readonly {
+    readonly buffer: number;
+    readonly byteOffset?: number;
+    readonly byteStride?: number;
     readonly extensions?: { readonly EXT_meshopt_compression?: PackedView };
   }[];
 };

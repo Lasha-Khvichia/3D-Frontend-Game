@@ -1,5 +1,5 @@
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { publishNotice } from "../ui/bridge";
+import { showNotice } from "../ui/notices";
 import { clamp01 } from "./blend";
 import type { Ground } from "./terrain/Ground";
 import { extentSpan, type GridExtent } from "./terrain/gridExtent";
@@ -16,8 +16,20 @@ const MOST_STEPS = 400;
 /** Metres before that line at which a wind begins to turn a flier back, and its metres a second on the line. */
 const TURNS_BACK_OVER = 80;
 const TURNS_BACK_BY = 60;
+/**
+ * High up the sky goes on past the end of the ground, or most clouds could
+ * never be reached: metres further out, all of it from the second height and
+ * none of it under the first, metres above the sea's zero.
+ */
+export const OPEN_SKY = 5000;
+const OPENS_FROM = 500;
+const OPENS_ALL = 900;
+/** Metres under the open sky's floor at which somebody is falling into the empty sea there. */
+const FALLEN_OUT = 40;
 const NOTICE = "You are too far from Land";
 const NOTICE_SECONDS = 3.5;
+
+type Place = { readonly x: number; readonly y: number; readonly z: number };
 
 type Traveller = {
   readonly bean: { readonly position: Vector3 };
@@ -27,14 +39,15 @@ type Traveller = {
 /**
  * The edge of the world: swim out to where the world's ground ends and you
  * are put back on the nearest beach, facing the land, and told why. Whoever
- * flies there meets a wind that blows them in again (`windAt`).
+ * flies there meets a wind that blows them in again (`windAt`). High up the
+ * sky is open for kilometres more, over a floor of air that rises with the
+ * distance (`floorAt`): there is no ground out there to come down to.
  *
  * Measured from the end of the height grid and never from the coast: any
  * limit on the distance from land would close the water between two islands.
  */
 export class WorldEdge {
   private readonly wind = { x: 0, z: 0 };
-  private noticeLeft = 0;
   private readonly west: number;
   private readonly east: number;
   private readonly south: number;
@@ -52,20 +65,35 @@ export class WorldEdge {
   }
 
   /** The wind that keeps a flier in, metres a second: none until near the line, then harder and harder. */
-  windAt(x: number, z: number): Readonly<{ x: number; z: number }> {
-    this.wind.x = blowsIn(x - this.west) - blowsIn(this.east - x);
-    this.wind.z = blowsIn(z - this.south) - blowsIn(this.north - z);
+  windAt({ x, y, z }: Place): Readonly<{ x: number; z: number }> {
+    const more = openSky(y);
+    this.wind.x = blowsIn(x - this.west + more) - blowsIn(this.east - x + more);
+    this.wind.z = blowsIn(z - this.south + more) - blowsIn(this.north - z + more);
     return this.wind;
   }
 
-  update(seconds: number, traveller: Traveller): void {
-    if (this.noticeLeft > 0) {
-      this.noticeLeft -= seconds;
-      if (this.noticeLeft <= 0) publishNotice("");
-    }
+  /** The lowest a flier can come down to here, metres: no floor at all over the ground and its sea. */
+  floorAt({ x, z }: Place): number {
+    const out = Math.max(this.west - x, x - this.east, this.south - z, z - this.north);
+    if (out <= 0) return -Infinity;
+    return OPENS_FROM + (OPENS_ALL - OPENS_FROM) * clamp01(out / OPEN_SKY);
+  }
 
+  /** Metres from here to the line, going this way: what a rocket has left to fly. */
+  roomAhead({ x, y, z }: Place, towardX: number, towardZ: number): number {
+    const length = Math.hypot(towardX, towardZ);
+    if (length < 1) return Infinity;
+    const more = openSky(y);
+    const acrossX = (towardX > 0 ? this.east - x : x - this.west) + more;
+    const acrossZ = (towardZ > 0 ? this.north - z : z - this.south) + more;
+    const wayX = (acrossX / Math.abs(towardX)) * length;
+    const wayZ = (acrossZ / Math.abs(towardZ)) * length;
+    return Math.max(0, Math.min(wayX, wayZ));
+  }
+
+  update(traveller: Traveller): void {
     let { x, z } = traveller.bean.position;
-    if (x > this.west && x < this.east && z > this.south && z < this.north) return;
+    if (traveller.bean.position.y > this.floorAt(traveller.bean.position) - FALLEN_OUT) return;
 
     // Up the slope of the distance to the coast, which leads straight to the
     // nearest beach whatever the shape of the land, until the ground is a
@@ -85,9 +113,13 @@ export class WorldEdge {
     }
     // Facing inland: forward is (sin yaw, cos yaw).
     traveller.teleportTo(x, z, facing);
-    publishNotice(NOTICE);
-    this.noticeLeft = NOTICE_SECONDS;
+    showNotice(NOTICE, NOTICE_SECONDS);
   }
+}
+
+/** How much further out the sky goes on at this height, metres. */
+function openSky(height: number): number {
+  return OPEN_SKY * clamp01((height - OPENS_FROM) / (OPENS_ALL - OPENS_FROM));
 }
 
 /** The wind this many metres before the line. */

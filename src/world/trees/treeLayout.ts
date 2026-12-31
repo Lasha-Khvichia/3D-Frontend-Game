@@ -1,6 +1,6 @@
 import { createSeededRandom, seedFromText } from "../houses/seededRandom";
 import { awayFromRoad } from "../roads/offTheRoad";
-import { TREE_SPECIES, type TreeSpeciesName } from "./treeSpecies";
+import type { TreeSpeciesName } from "./treeSpecies";
 
 export type TreePlacement = {
   readonly name: string;
@@ -24,7 +24,8 @@ const SPACING = 9;
 /** Give up rather than loop forever if the ground runs out. */
 const ATTEMPTS = 4000;
 
-const SPECIES = Object.keys(TREE_SPECIES) as TreeSpeciesName[];
+/** In this order: the dice pick by place, and the wood must stay the same wood. */
+const SPECIES: readonly TreeSpeciesName[] = ["oak", "birch", "pine", "willow"];
 
 /**
  * Where the trees stand, scattered rather than listed.

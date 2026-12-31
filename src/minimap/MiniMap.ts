@@ -2,6 +2,7 @@ import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { createMiniMapCamera } from "./createMiniMapCamera";
+import { FlatMap } from "./FlatMap";
 import { MiniMapPicture } from "./MiniMapPicture";
 import { blendPose, createPose, POSE_TRANSITION_SECONDS } from "./miniMapPoses";
 import { drawMiniMapDecor, type MiniMapDecor } from "./drawMiniMapDecor";
@@ -10,6 +11,9 @@ import type { SunAndMoon } from "../world/SunAndMoon";
 
 export { MINI_MAP_SIZE_CSS } from "./miniMapCorner";
 
+/** Milliseconds between redraws, 20 a second; and with the menu's Slower mini-map, 8 a second. */
+const REDRAW_MS = 50;
+const SLOWER_REDRAW_MS = 125;
 /** Metres of air under a flier at which the map goes overhead by itself, and at which it comes back. */
 const OVERHEAD_ABOVE = 15;
 const OVERHEAD_UNTIL = 10;
@@ -29,11 +33,17 @@ const LOWEST = -90;
  * from high enough nothing at all.
  *
  * Either way the camera's yaw is your yaw, so the map is always player-up.
+ *
+ * The menu can put the 2D map in its place (`FlatMap`): a piece of the painted world map,
+ * for which nothing of the world is drawn.
  */
 export class MiniMap {
   readonly camera: TargetCamera;
 
   private readonly picture: MiniMapPicture;
+  private readonly flatMap: FlatMap;
+  private shown = true;
+  private flat = false;
   private readonly pose = createPose();
   private blend = 0;
   private high = false;
@@ -51,11 +61,31 @@ export class MiniMap {
     this.camera = createMiniMapCamera(scene);
     this.picture = new MiniMapPicture(scene, this.camera);
     this.picture.onRedraw = () => drawMiniMapDecor(readMiniMapCanvas(), this.decor);
+    this.flatMap = new FlatMap(scene);
+    this.setSlower(false);
   }
 
   /** The fly camera (`C`) has no mini-map. */
   setShown(shown: boolean): void {
-    this.picture.setShown(shown);
+    this.shown = shown;
+    this.showOne();
+  }
+
+  /** The menu: the painted 2D map, or the world drawn small in 3D. */
+  setFlat(flat: boolean): void {
+    this.flat = flat;
+    this.showOne();
+  }
+
+  /** True while the 2D map is chosen: it needs the painted world map. */
+  get isFlat(): boolean {
+    return this.flat;
+  }
+
+  /** The menu: redrawn less often. */
+  setSlower(on: boolean): void {
+    this.picture.wait = on ? SLOWER_REDRAW_MS : REDRAW_MS;
+    this.flatMap.wait = this.picture.wait;
   }
 
   /** For the loading frames: see `MiniMapPicture.drawEverything`. */
@@ -64,6 +94,12 @@ export class MiniMap {
   }
 
   dispose(): void {}
+
+  private showOne(): void {
+    this.picture.setShown(this.shown && !this.flat);
+    this.flatMap.shown = this.shown && this.flat;
+    if (!this.flat) this.flatMap.forget();
+  }
 
   /** 0 over the shoulder, 1 straight overhead. */
   get overheadBlend(): number {
@@ -81,6 +117,7 @@ export class MiniMap {
     this.high = aloft > (this.high ? OVERHEAD_UNTIL : OVERHEAD_ABOVE);
     this.advanceBlend(seconds, wantsOverhead || this.high);
     const pitch = this.placeCamera(player, aloft);
+    this.flatMap.follow(player.position.x, player.position.z, player.rotation.y, this.blend);
     this.updateDecor(player.rotation.y, pitch, sky);
   }
 

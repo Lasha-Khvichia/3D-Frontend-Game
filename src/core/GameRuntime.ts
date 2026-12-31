@@ -2,9 +2,12 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import type { Scene } from "@babylonjs/core/scene";
 import { createEngine, type RenderBackend } from "./createEngine";
 import type { RenderFrame, SimulationStep } from "./FixedStepLoop";
+import { FramePacer } from "./FramePacer";
 import { FrameRunner } from "./FrameRunner";
+import { neverKeepParticles } from "./keptDrawing";
 import { StatsReporter } from "./StatsReporter";
 import { AutoResolution } from "./AutoResolution";
+import { setFastDrawing } from "./setFastDrawing";
 import { toggleInspector } from "./toggleInspector";
 import { publishStats, subscribeToCommands, type OverlayCommand } from "../ui/bridge";
 
@@ -15,6 +18,7 @@ export class GameRuntime {
   private activeScene: Scene | null = null;
   private readonly stats: StatsReporter;
   private readonly frames: FrameRunner;
+  private readonly pacer: FramePacer;
   /** Lowers the resolution while frames run slow; the menu's setting is its ceiling. */
   readonly resolution: AutoResolution;
   private unsubscribeCommands: (() => void) | null = null;
@@ -34,6 +38,7 @@ export class GameRuntime {
     readonly backend: RenderBackend,
   ) {
     this.stats = new StatsReporter(engine);
+    this.pacer = new FramePacer(engine);
     this.resolution = new AutoResolution(engine);
     this.frames = new FrameRunner(engine, this.stats, this.resolution);
   }
@@ -53,6 +58,7 @@ export class GameRuntime {
     this.activeScene?.dispose();
     const scene = factory(this.engine);
     this.activeScene = scene;
+    neverKeepParticles(scene);
     this.stats.watch(scene);
     this.frames.reset();
     return scene;
@@ -71,6 +77,16 @@ export class GameRuntime {
    */
   setFrameUpdate(update: RenderFrame): void {
     this.frames.update = update;
+  }
+
+  /** WebGPU only: reuses drawing commands from frame to frame. */
+  setFast(on: boolean): void {
+    setFastDrawing(this.engine, on);
+  }
+
+  /** On a screen faster than 60 Hz, lets some refreshes go by, always the same number. */
+  setSteady(on: boolean): void {
+    this.pacer.setSteady(on);
   }
 
   start(): void {

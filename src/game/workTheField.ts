@@ -10,6 +10,8 @@ import type { World } from "./buildWorld";
 
 /** In these hands nobody is farming: a growing crop is not talked about. */
 const NOT_FARMING = new Set(["sword", "shovel", "lantern"]);
+/** Metres round a trunk that are all root. A forest is planted as far as this from any broken ground. */
+const ROOTS = 2.9;
 /** Damper than this it needs no water. */
 const WELL_WATERED = 0.85;
 
@@ -31,6 +33,10 @@ export function workTheField(world: World, facing: Vector3, pressed: boolean): s
     return "";
   }
   if (!square.tilled && held === "hoe") {
+    if (world.forest.trunkWithin(square.x, square.z, ROOTS)) {
+      farming.mark(square, false);
+      return "Too close to a tree: its roots are in the way";
+    }
     const line = farming.hoe(square, pressed, eye);
     if (pressed && line === "") carrying.dip();
     return line;

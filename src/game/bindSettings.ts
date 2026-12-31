@@ -1,12 +1,13 @@
-import type { AutoResolution } from "../core/AutoResolution";
+import type { GameRuntime } from "../core/GameRuntime";
 import { SettingsBinder } from "../settings/SettingsBinder";
 import type { World } from "./buildWorld";
 import { showWorldNow } from "./stepWorld";
 
 /** Hands the settings binder every system the menu's settings reach. */
-export function bindSettings(world: World, resolution: AutoResolution): SettingsBinder {
+export function bindSettings(world: World, runtime: GameRuntime): SettingsBinder {
   return new SettingsBinder({
-    resolution,
+    resolution: runtime.resolution,
+    drawing: runtime,
     controller: world.player.controller,
     dayNight: world.dayNight,
     godRays: world.godRays,
@@ -14,9 +15,11 @@ export function bindSettings(world: World, resolution: AutoResolution): Settings
     sky: world.sky,
     weather: world.weather,
     sound: world.sound,
-    woodland: world.woodland,
+    trees: world.forest,
     groundDetail: world.terrain.groundDetail,
-    models: [world.barrels, world.cropPlants],
+    grass: world.grass,
+    miniMap: world.miniMap,
+    models: [world.barrels, world.cropPlants, world.villagers, world.forest],
     followClock: () => showWorldNow(world),
   });
 }

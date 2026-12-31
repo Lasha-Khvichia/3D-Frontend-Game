@@ -11,9 +11,6 @@ import type { Scene } from "@babylonjs/core/scene";
 import { miniMapCorner } from "./miniMapCorner";
 import { ViewBoxFilter } from "./ViewBoxFilter";
 
-/** Real milliseconds between redraws: 20 a second, whatever the screen's rate. */
-const REDRAW_MS = 50;
-
 /**
  * The mini-map's picture: drawn into its own texture 20 times a second and
  * laid into the bottom-left corner of every frame, in one draw. As a second
@@ -27,6 +24,8 @@ export class MiniMapPicture {
   private readonly copy: EffectWrapper;
   private lastDrawn = -Infinity;
   private shown = true;
+  /** Real milliseconds between redraws, whatever the screen's rate. */
+  wait = 0;
   private readonly filter: ViewBoxFilter;
   /** Called whenever a new picture is ordered, to repaint what sits on top of it. */
   onRedraw: () => void = () => {};
@@ -55,7 +54,7 @@ export class MiniMapPicture {
     scene.onAfterRenderObservable.add(() => this.layIn());
   }
 
-  /** Hidden while the fly camera is out: no picture drawn, nothing laid in. */
+  /** Hidden while the fly camera or the 2D map is out: no picture drawn, nothing laid in. */
   setShown(shown: boolean): void {
     this.shown = shown;
   }
@@ -71,12 +70,12 @@ export class MiniMapPicture {
 
   private orderRedraw(): void {
     const now = performance.now();
-    const due = now - this.lastDrawn >= REDRAW_MS || this.filter.everywhere;
-    if (!this.shown || !this.target || !due) return;
+    const due = this.shown && now - this.lastDrawn >= this.wait;
+    if (!this.target || !(due || this.filter.everywhere)) return;
     this.lastDrawn = now;
     this.filter.update();
     this.target.resetRefreshCounter();
-    this.onRedraw();
+    if (this.shown) this.onRedraw();
   }
 
   private layIn(): void {

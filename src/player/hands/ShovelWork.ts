@@ -38,7 +38,8 @@ export class ShovelWork {
         if (this.time >= DIG) this.begin(this.load > 0 ? "loaded" : "rest");
         return passes(BITE) ? "bite" : null;
       case "throw":
-        if (this.time >= THROW) this.begin("rest");
+        // Snow still on it was never let go of: it has to be thrown again.
+        if (this.time >= THROW) this.begin(this.load > 0 ? "loaded" : "rest");
         return passes(RELEASE) ? "release" : null;
     }
   }

@@ -51,10 +51,15 @@ export class BoarHerd {
     this.body.thinInstanceSetBuffer("matrix", this.bodies, 16, false);
     this.tusks.thinInstanceSetBuffer("matrix", this.tuskPairs, 16, false);
     this.leg.thinInstanceSetBuffer("matrix", this.legs, 16, false);
-    for (const mesh of this.meshes) mesh.thinInstanceCount = 0;
+    this.draw([]);
   }
 
-  /** Draws the boars given, and nothing else. */
+  /**
+   * Draws the boars given, and nothing else. With none, one of no size is
+   * drawn: at a count of 0 Babylon draws the parts plain, at the middle of the
+   * world, and builds their real shader when the first boar comes near, which
+   * held one frame for 70 ms.
+   */
   draw(boars: readonly Boar[]): void {
     const count = Math.min(boars.length, MOST);
     for (let index = 0; index < count; index += 1) {
@@ -78,9 +83,11 @@ export class BoarHerd {
         leg.copyToArray(this.legs, (index * 4 + foot) * 16);
       });
     }
-    this.body.thinInstanceCount = count;
-    this.tusks.thinInstanceCount = count;
-    this.leg.thinInstanceCount = count * 4;
+    if (count === 0)
+      for (const part of [this.bodies, this.tuskPairs, this.legs]) part.fill(0, 0, 16);
+    this.body.thinInstanceCount = Math.max(1, count);
+    this.tusks.thinInstanceCount = Math.max(1, count);
+    this.leg.thinInstanceCount = Math.max(1, count * 4);
     for (const mesh of this.meshes) mesh.thinInstanceBufferUpdated("matrix");
   }
 }

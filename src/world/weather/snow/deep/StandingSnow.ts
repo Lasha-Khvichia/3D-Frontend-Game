@@ -2,6 +2,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { setDrawnCorners } from "../../../../core/keptDrawing";
 import { FINE_DETAIL_LAYER } from "../../../fineDetailLayer";
 import { createSnowRings } from "./createSnowRings";
 import type { SnowBed } from "./SnowBed";
@@ -40,6 +41,6 @@ export class StandingSnow {
   follow(x: number, z: number, lying: boolean): void {
     this.mesh.position.x = Math.round(x / RING_JUMP) * RING_JUMP;
     this.mesh.position.z = Math.round(z / RING_JUMP) * RING_JUMP;
-    this.mesh.subMeshes[0]!.indexCount = lying ? this.corners : NEXT_TO_NOTHING;
+    setDrawnCorners(this.mesh, lying ? this.corners : NEXT_TO_NOTHING);
   }
 }

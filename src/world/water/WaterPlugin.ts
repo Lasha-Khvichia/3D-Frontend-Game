@@ -38,8 +38,8 @@ function fineWaterOf(scene: Scene): BaseTexture {
  * makes, foam, and the sky mirrored at a low angle. The sea adds the waves,
  * the wash up the beach and the shallows' clear edge.
  *
- * It runs after `RiverIcePlugin` (180): ice hides water by its alpha, and
- * that is how much of all this a frozen river still shows.
+ * It runs after `IcePlugin` (180): ice hides water by its alpha, and that is
+ * how much of all this frozen water still shows.
  */
 class WaterPlugin extends MaterialPluginBase {
   private readonly fine: BaseTexture;

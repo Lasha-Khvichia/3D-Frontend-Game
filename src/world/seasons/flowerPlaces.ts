@@ -8,6 +8,8 @@ export const FLOWER_CELL = 1.4;
 export const FLOWER_REACH = 26;
 /** At the height of summer, this share of the cells has a flower in it. */
 const THICKEST = 0.5;
+/** Share of them missing in a deep forest. */
+const GONE_IN_SHADE = 0.95;
 
 /** What grows here: a meadow's worth of white, yellow, blue, pink and poppy red. */
 const PETALS: readonly Color3[] = [
@@ -53,6 +55,8 @@ export function fillFlowers(
       const x = cellX * FLOWER_CELL + (hash(cellX, cellZ, 0x2f9b) - 0.5) * FLOWER_CELL;
       const z = cellZ * FLOWER_CELL + (hash(cellX, cellZ, 0x7b41) - 0.5) * FLOWER_CELL;
       if (!soil.growsAt(x, z) || grassLeftAt(x, z) < 0.9) continue;
+      // They need the light: hardly any stand under a closed roof of trees.
+      if (chance > THICKEST * open * (1 - soil.shadeAt(x, z) * GONE_IN_SHADE)) continue;
       if (count * 16 >= matrices.length) return count;
       at.set(x, soil.heightAt(x, z) + FLOWER_HEIGHT, z);
       Quaternion.RotationYawPitchRollToRef(hash(cellX, cellZ, 0x11c7) * Math.PI, 0, 0, turn);

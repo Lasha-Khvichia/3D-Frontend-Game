@@ -7,13 +7,18 @@ import type { Scene } from "@babylonjs/core/scene";
 import { FINE_DETAIL_LAYER } from "../fineDetailLayer";
 
 const CAPACITY = 180;
-/** Every chimney leans the same way, which is what makes it read as wind. */
+/** How hard smoke climbs in mild air, and how much more for each degree colder: it is the warmer of the two. */
+const CLIMBS = 0.32;
+const MILD = 10;
+const CLIMBS_IN_COLD = 0.009;
+/** On a still, clear night warmer air lies over the roofs: smoke stops under it and spreads. */
+const HELD_DOWN = -0.34;
 /**
  * Which way every chimney's smoke drifts: the weather's wind, one vector
  * shared by them all. A particle system reads its gravity each frame, so
  * setting this moves every plume at once.
  */
-const drift = new Vector3(0.42, 0.32, 0.2);
+const drift = new Vector3(0.42, CLIMBS, 0.2);
 
 /** Follows the weather: in a 5 m/s wind smoke leans away at about 0.45 m/s. */
 export const smokeWind: WeatherListener = {
@@ -22,6 +27,12 @@ export const smokeWind: WeatherListener = {
     drift.z = Math.cos(weather.heading) * 0.09 * weather.wind;
   },
 };
+
+/** How every plume climbs: `stillness` is the night air's (`coldPool.ts`). */
+export function liftSmoke(outside: number, stillness: number): void {
+  const climbs = CLIMBS + CLIMBS_IN_COLD * Math.min(25, Math.max(-10, MILD - outside));
+  drift.y = climbs + (HELD_DOWN - climbs) * stillness;
+}
 
 /**
  * The smoke leaving a chimney.

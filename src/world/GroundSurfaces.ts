@@ -6,8 +6,10 @@ import { isTilled } from "./farm/tilledField";
 import { insideFootprint, type Footprint } from "./footprint";
 import type { GrassSoil } from "./GrassField";
 import { roadUnderfoot } from "./roads/roadUnderfoot";
+import { restingAt } from "./terrain/Ground";
 import type { Terrain } from "./terrain/Terrain";
 import { terrainSoil } from "./terrain/terrainSoil";
+import type { Shelter } from "./weather/precipitation/Shelter";
 import { HOLDS_A_PRINT } from "./weather/snow/snowCover";
 import type { SnowGround } from "./weather/snow/SnowGround";
 import type { WinterGround } from "./weather/snow/WinterGround";
@@ -18,7 +20,7 @@ export type Surface = "grass" | "dirt" | "sand" | "stone" | "wood" | "snow" | "i
 /** What the feet stand on: the surface, whether rain has soaked it, and whether snow is trodden firm. */
 export type Underfoot = { surface: Surface; wet: boolean; packed: boolean };
 
-/** Feet this far above the ground stand on something built: a bridge, a stone, a roof. */
+/** Feet this far over the ground, and over the snow on it, stand on something built: a bridge, a stone, a roof. */
 const ON_SOMETHING = 0.3;
 /** Metres of water that splash rather than squelch. */
 const WADING = 0.05;
@@ -28,8 +30,6 @@ const SHORE = 1;
 const ROCKY = 0.7;
 /** How soaked the ground must be for a step to squelch. */
 const SOAKED = 0.5;
-
-const solid = (mesh: AbstractMesh): boolean => mesh.checkCollisions && mesh.isEnabled();
 
 /**
  * What the ground under a point is made of, for footsteps: asked only when a
@@ -42,6 +42,9 @@ export class GroundSurfaces {
   private readonly soil: GrassSoil;
   private readonly ray = new Ray(new Vector3(), new Vector3(0, -1, 0), 1);
   private readonly slope = { x: 0, z: 0 };
+  /** The player's own body is solid too, and nearer to their feet than anything they stand on. */
+  private readonly solid = (mesh: AbstractMesh): boolean =>
+    mesh.checkCollisions && mesh.isEnabled() && mesh !== this.body;
   private readonly found: Underfoot = { surface: "grass", wet: false, packed: false };
 
   constructor(
@@ -49,7 +52,9 @@ export class GroundSurfaces {
     private readonly terrain: Terrain,
     private readonly ground: WinterGround,
     private readonly snow: SnowGround,
+    private readonly shelter: Shelter,
     private readonly floors: readonly Footprint[],
+    private readonly body: AbstractMesh,
   ) {
     this.soil = terrainSoil(terrain);
   }
@@ -62,9 +67,9 @@ export class GroundSurfaces {
     const frozen = this.ground.heightAt(x, z) > height;
     this.found.wet = wetField.wet > SOAKED;
     this.found.packed = false;
-    if (feet - height > ON_SOMETHING && !frozen) {
+    if (feet - restingAt(this.ground, x, z) > ON_SOMETHING && !frozen) {
       const built = this.builtUnder(x, z, feet);
-      if (built) return this.is(built);
+      if (built) return this.is(this.snowedOver(x, z, feet) ? "snow" : built);
     }
     if (this.floors.some((floor) => insideFootprint(floor, x, z))) return this.is("wood");
     if (frozen) return this.is("ice");
@@ -87,9 +92,15 @@ export class GroundSurfaces {
   private builtUnder(x: number, z: number, feet: number): Surface | null {
     this.ray.origin.set(x, feet + ON_SOMETHING, z);
     this.ray.length = ON_SOMETHING * 3;
-    const name = this.scene.pickWithRay(this.ray, solid)?.pickedMesh?.name;
+    const name = this.scene.pickWithRay(this.ray, this.solid)?.pickedMesh?.name;
     if (!name) return null;
     return /stone|rock|hearth|walls/.test(name) ? "stone" : "wood";
+  }
+
+  /** Whether snow lies on what is built here: on a roof, a stone or a bridge as on the ground. */
+  private snowedOver(x: number, z: number, feet: number): boolean {
+    if (this.shelter.covers(x, z, feet + ON_SOMETHING)) return false;
+    return this.snow.depthAt(x, z, feet) >= HOLDS_A_PRINT;
   }
 
   private is(surface: Surface): Readonly<Underfoot> {

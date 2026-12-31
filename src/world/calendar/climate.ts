@@ -45,6 +45,17 @@ export function airTemperature(
   return dayMean + offset + daySwing * dayRange * dayCurve(totalHours) - height;
 }
 
+/** The sea and the rivers: their year is milder than the air's, and runs a month behind it. */
+const WATER_MEAN = 12;
+const WATER_SWING = 7;
+const WATER_BEHIND = 28;
+
+/** Degrees Celsius of open water at this date. It hardly notices one warm day. */
+export function waterTemperature(totalHours: number): number {
+  const turn = (totalHours / HOURS_PER_DAY - WARMEST_DAY - WATER_BEHIND) / DAYS_PER_YEAR;
+  return WATER_MEAN + WATER_SWING * Math.cos(turn * Math.PI * 2);
+}
+
 /**
  * −1 at sunrise, the coldest moment, climbing to +1 in mid-afternoon and
  * falling back through the night. Half a cosine each way, so it never jumps.

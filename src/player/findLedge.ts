@@ -18,7 +18,7 @@ import {
   TOP_PROBE,
   VAULT_CLEARANCE,
 } from "./ledgeLimits";
-import type { Ground } from "../world/terrain/Ground";
+import { restingAt, type Ground } from "../world/terrain/Ground";
 
 export type Ledge = {
   /** Where the player's middle ends up when the climb finishes. */
@@ -88,7 +88,7 @@ export function findLedge(
   // under the landing spot, or the ground itself — is where the feet go.
   const landing = scene.pickWithRay(new Ray(landFrom, down, MAX_DROP), solid);
   const meshFloor = landing?.hit && landing.pickedPoint ? landing.pickedPoint.y : -Infinity;
-  const floorY = Math.max(meshFloor, ground.heightAt(landFrom.x, landFrom.z));
+  const floorY = Math.max(meshFloor, restingAt(ground, landFrom.x, landFrom.z));
   if (topY - floorY > MAX_DROP) return null;
 
   const isPlatform = topY - floorY < PLATFORM_DROP;

@@ -4,7 +4,7 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { NORMAL_BIAS } from "./nearSunShadows";
 
-/** Metres from the eye the Far shadows reach. Trees within this cast too (`Woodland.setShadowRange`). */
+/** Metres from the eye the Far shadows reach. Trees within this cast too (`Forest.setShadowRange`). */
 export const FAR_SHADOW_REACH = 150;
 const MAP_SIZE = 1024;
 const CASCADES = 3;

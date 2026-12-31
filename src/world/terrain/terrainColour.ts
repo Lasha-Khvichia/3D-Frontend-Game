@@ -10,6 +10,8 @@ const WET_SAND: Rgb = [0.55, 0.52, 0.4];
 /** Shared with the flat sea floor beyond the grid, or the join shows as steps. */
 export const DEEP: Rgb = [0.16, 0.24, 0.25];
 const ROCK: Rgb = [0.47, 0.45, 0.42];
+/** Last year's leaves and needles, under a closed roof of trees. */
+const FOREST_FLOOR: Rgb = [0.2, 0.185, 0.11];
 /** Earth pressed bare and hard by everyone who has walked it. */
 const ROAD: Rgb = [0.44, 0.35, 0.24];
 
@@ -29,6 +31,8 @@ const ROCK_TO = 0.95;
  * `speckle` is a small per-vertex variation, between -1 and 1, that stops the
  * bands being ruled lines.
  *
+ * `wood` is how much of a forest's floor lies here (`forestFloorAt`).
+ *
  * `road` is how much of a road runs over this spot, 0 to 1: pressed dirt
  * laid over whatever the ground would otherwise be.
  */
@@ -37,6 +41,7 @@ export function terrainColour(
   water: number,
   steepness: number,
   speckle: number,
+  wood: number,
   road: number,
   out: number[],
 ): void {
@@ -51,6 +56,7 @@ export function terrainColour(
     colour = SAND;
   } else {
     colour = blend(GRASS, HIGH_GRASS, smoothStep(35, 80, height));
+    if (wood > 0) colour = blend(colour, FOREST_FLOOR, wood * (0.8 + speckle * 0.12));
   }
 
   colour = blend(colour, ROCK, rockShare(steepness));

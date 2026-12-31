@@ -73,6 +73,11 @@ export class Boulders {
     this.grass = { blockers, meadow };
   }
 
+  /** Every stone known from the start: the forests are planted round them. */
+  get known(): readonly RockShape[] {
+    return this.shapes;
+  }
+
   /** Where grass must not grow — every stone's, built or not. */
   get grassBlockers(): GrassBlocker[] {
     return this.shapes.map(rockGrassBlocker);

@@ -5,6 +5,7 @@ import { eatHeld } from "./eatHeld";
 import { fillBucket } from "./fillBucket";
 import { goToBed } from "./goToBed";
 import { shovelSnow } from "./shovelSnow";
+import { talkToVillager } from "./talkToVillager";
 import { tendFire } from "./tendFire";
 import { workTheField } from "./workTheField";
 
@@ -13,8 +14,8 @@ const FORWARD = Vector3.Forward();
 const NO_KEYS = { open: false, lock: false };
 
 /**
- * What the player's hands are doing to the world: a fire, a bed or a shutter
- * within reach, the square of field they are aiming at, or the snow on it.
+ * What the player's hands are doing to the world: a villager to talk to, a fire, a bed or a
+ * shutter within reach, the square of field they are aiming at, or the snow on it.
  *
  * On the broom, or falling, there is nothing in reach: only the broom has
  * something to say (`broomWords`).
@@ -36,15 +37,20 @@ export function workTheGround(world: World, seconds: number): string {
     world.farming.mark(null, false);
     return inTheAir;
   }
-  // One press does one thing: the fire or the bed looked at has it, not the shutters beside it.
-  const indoors = tendFire(world, facing, keys.open) || goToBed(world, facing, keys.open);
+  // The shovel is worked by the mouse, not by a key: a door or a fire within reach is
+  // no reason to miss the moment the snow leaves its blade, or it never does.
+  const shovelling = blackout.out ? "" : shovelSnow(world);
+  // One press does one thing: whoever is looked at has it, then the fire or the bed, not the shutters beside it.
+  const indoors =
+    talkToVillager(world, facing, keys.open) ||
+    tendFire(world, facing, keys.open) ||
+    goToBed(world, facing, keys.open);
   const left = { open: keys.open && !indoors, lock: keys.lock };
   const atAnOpening = world.openings.update(seconds, eye, left);
   if (indoors || atAnOpening || blackout.out) {
     world.farming.mark(null, false);
     return blackout.out ? "" : indoors || atAnOpening;
   }
-  const shovelling = shovelSnow(world);
   const eating = eatHeld(world);
   const filling = fillBucket(world, facing, keys.open);
   // At the water's edge the press fills the bucket; it does not water the bank too.

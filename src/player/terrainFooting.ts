@@ -1,6 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Ground } from "../world/terrain/Ground";
+import { restingAt, type Ground } from "../world/terrain/Ground";
 import { PLAYER_HEIGHT } from "./createPlayerBean";
 
 /** Steepest ground that can be walked up: 48 degrees, as rise per metre. */
@@ -31,7 +31,8 @@ export type Footing = "above" | "onMesh" | "walkable" | "steep";
  * The ground is never a collision mesh. It is read here, straight from the
  * height grid, and the player is lifted onto it. That is what removed the
  * creases, lips and invisible walls: Babylon's solver never has to resolve
- * the player against the ground and a rock at the same time.
+ * the player against the ground and a rock at the same time. Snow that carries
+ * the feet is ground as well (`footingAt`).
  *
  * `glued` keeps the feet down walking downhill. Without it the player walks
  * off the brow of every hill into a tiny fall, because gravity cannot pull
@@ -45,8 +46,8 @@ export function settleOnGround(
   travelled: number,
 ): Footing {
   const { x, z } = bean.position;
-  const floor = ground.heightAt(x, z);
   const feet = bean.position.y - PLAYER_HEIGHT / 2;
+  const floor = ground.footingAt?.(x, z, feet) ?? ground.heightAt(x, z);
   const below = feet - floor;
 
   const lift = below < 0;
@@ -84,4 +85,15 @@ export function slideDownhill(
   const rise = Math.hypot(slope.x, slope.z) || 1;
   velocity.x -= (slope.x / rise) * SLIDE * seconds;
   velocity.z -= (slope.z / rise) * SLIDE * seconds;
+}
+
+/** Lifts feet that are under what carries them here straight up onto it. False if they were not. */
+export function liftOntoGround(ground: Ground, bean: AbstractMesh): boolean {
+  const { x, y, z } = bean.position;
+  const missing = restingAt(ground, x, z) - (y - PLAYER_HEIGHT / 2);
+  if (missing <= 0) return false;
+  bean.computeWorldMatrix(true);
+  settle.set(0, missing, 0);
+  bean.moveWithCollisions(settle);
+  return true;
 }

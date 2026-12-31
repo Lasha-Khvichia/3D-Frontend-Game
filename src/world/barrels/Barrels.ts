@@ -24,7 +24,7 @@ import { BARREL_LEVELS, BARREL_RADIUS } from "./barrelShape";
  * too, so nobody walks into a barrel that cannot be seen.
  */
 export class Barrels {
-  private readonly places: readonly BarrelPlace[];
+  readonly places: readonly BarrelPlace[];
   readonly grassBlockers: readonly GrassBlocker[];
   /** The blocks to bump into, a settlement at a time, for `WorldStreaming` to switch. */
   readonly groups: readonly DistanceGroup[];

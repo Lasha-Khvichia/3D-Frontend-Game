@@ -60,6 +60,19 @@ fn exitDistance(y: f32, rayY: f32, altitude: f32) -> f32 {
   return -c / (b + sqrt(max(b * b - c, 0.0)));
 }
 
+fn layerSpan(y: f32, rayY: f32) -> vec2f {
+  if (y < CLOUD_BASE) { return vec2f(exitDistance(y, rayY, CLOUD_BASE), exitDistance(y, rayY, CLOUD_TOP)); }
+  let b = rayY * (PLANET_RADIUS + y);
+  let overTop = (y - CLOUD_TOP) * (2.0 * PLANET_RADIUS + y + CLOUD_TOP);
+  let overBase = (y - CLOUD_BASE) * (2.0 * PLANET_RADIUS + y + CLOUD_BASE);
+  let meetsTop = b * b - overTop;
+  let meetsBase = b * b - overBase;
+  if (overTop > 0.0 && (b >= 0.0 || meetsTop < 0.0)) { return vec2f(1e9); }
+  let start = select(0.0, overTop / (sqrt(max(meetsTop, 0.0)) - b), overTop > 0.0);
+  let end = select(sqrt(max(meetsTop, 0.0)) - b, overBase / (sqrt(max(meetsBase, 0.0)) - b), b < 0.0 && meetsBase > 0.0);
+  return vec2f(start, end);
+}
+
 fn altitudeAt(y: f32, rayY: f32, t: f32) -> f32 {
   return y + t * rayY + t * t * (1.0 - rayY * rayY) / (2.0 * PLANET_RADIUS);
 }

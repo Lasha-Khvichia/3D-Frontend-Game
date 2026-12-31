@@ -17,7 +17,9 @@ The game's source: a Babylon.js world with a React menu over it.
    saved game's hour.
 4. `settings/SettingsBinder.ts` pushes the saved settings into the world
    (`game/bindSettings.ts`). That is also what fetches the ground textures,
-   for the chosen quality.
+   for the chosen quality. It is given the whole `GameRuntime`, because some
+   settings belong to the engine and not to the world: the resolution, fast
+   drawing and the pace of the frames.
 5. The save's sections are put back (`save/attachSave.ts`). Then the
    workers grow the ground's tiles round the place the player stands
    (`WorldStreaming.growAround`), and the opening world is built there
@@ -49,14 +51,14 @@ The menu talks to the game only through `ui/bridge.ts` and the settings store.
 
 | Folder      | What it holds                                         |
 | ----------- | ----------------------------------------------------- |
-| `core/`     | engine, fixed-step loop, frame stats                  |
+| `core/`     | engine, fixed-step loop, frame pace, fast drawing     |
 | `game/`     | the world built, wired and stepped                    |
 | `save/`     | the saved game: slots, sections, upgrades, export     |
 | `world/`    | everything in the world: ground, sky, weather, houses |
 | `player/`   | the player, camera, controls, collisions              |
 | `items/`    | what the player carries                               |
 | `audio/`    | every sound: a recording, or made in code             |
-| `minimap/`  | the corner map                                        |
+| `minimap/`  | the corner map, in 3D or 2D                           |
 | `ui/`       | the React overlay and the bridge                      |
 | `settings/` | the settings store and its binder                     |
 | `scenes/`   | the scene factory                                     |

@@ -33,6 +33,15 @@ export class Health {
     if (this.value > 0) this.value = Math.min(FULL_HEALTH, this.value + amount);
   }
 
+  /**
+   * Worn down, by the cold: never past `least`, so it puts nobody down by
+   * itself, and nothing heals while it goes on.
+   */
+  wear(amount: number, least: number): void {
+    if (this.value > least) this.value = Math.max(least, this.value - amount);
+    this.unhurt = 0;
+  }
+
   update(seconds: number): void {
     this.unhurt += seconds;
     if (this.value > 0 && this.unhurt >= HEAL_AFTER) {

@@ -5,7 +5,8 @@ import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines"
 import type { Scene } from "@babylonjs/core/scene";
 import type { SubMesh } from "@babylonjs/core/Meshes/subMesh";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer";
-import { WIND_VERTEX_CODE } from "./windVertexCode";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage";
+import { WIND_VERTEX_GLSL, WIND_VERTEX_WGSL } from "./windVertexCode";
 
 /** How hard each of the three motions pushes, for one material. */
 export type WindStrength = {
@@ -47,19 +48,27 @@ export class WindMaterialPlugin extends MaterialPluginBase {
     return "WindMaterialPlugin";
   }
 
+  /** Without this it silently does not attach on WebGPU. */
+  override isCompatible(language: ShaderLanguage): boolean {
+    return language === ShaderLanguage.GLSL || language === ShaderLanguage.WGSL;
+  }
+
   override prepareDefines(defines: MaterialDefines): void {
     defines["TREEWIND"] = true;
   }
 
-  override getUniforms() {
+  override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
+    const ubo = [
+      { name: "windTime", size: 1, type: "float" },
+      { name: "windBend", size: 1, type: "float" },
+      { name: "windSway", size: 1, type: "float" },
+      { name: "windFlutter", size: 1, type: "float" },
+      { name: "windDirection", size: 2, type: "vec2" },
+    ];
+    // WGSL reads them off the uniform block, which is already declared.
+    if (language === ShaderLanguage.WGSL) return { ubo };
     return {
-      ubo: [
-        { name: "windTime", size: 1, type: "float" },
-        { name: "windBend", size: 1, type: "float" },
-        { name: "windSway", size: 1, type: "float" },
-        { name: "windFlutter", size: 1, type: "float" },
-        { name: "windDirection", size: 2, type: "vec2" },
-      ],
+      ubo,
       vertex: `
         uniform float windTime;
         uniform float windBend;
@@ -83,8 +92,12 @@ export class WindMaterialPlugin extends MaterialPluginBase {
     uniformBuffer.updateFloat2("windDirection", this.field.directionX, this.field.directionZ);
   }
 
-  override getCustomCode(shaderType: string): { [name: string]: string } | null {
+  override getCustomCode(
+    shaderType: string,
+    language?: ShaderLanguage,
+  ): { [name: string]: string } | null {
     if (shaderType !== "vertex") return null;
-    return { CUSTOM_VERTEX_UPDATE_WORLDPOS: WIND_VERTEX_CODE };
+    const code = language === ShaderLanguage.WGSL ? WIND_VERTEX_WGSL : WIND_VERTEX_GLSL;
+    return { CUSTOM_VERTEX_UPDATE_WORLDPOS: code };
   }
 }

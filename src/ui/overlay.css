@@ -409,6 +409,17 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+.setting__about {
+  margin: -6px 0 4px;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+/* Buttons are taller than a tick box, so the line under them starts lower. */
+.setting:has(.setting__choices) + .setting__about {
+  margin-top: 0;
+}
+
 .setting__slider {
   width: 100%;
   accent-color: var(--brass-deep);
@@ -537,6 +548,33 @@
   letter-spacing: 0.05em;
   white-space: nowrap;
   animation: overlay-notice-in 0.35s ease-out;
+}
+
+/* What a villager says: their name in brass over the words, above the prompt. */
+.overlay__speech {
+  position: absolute;
+  bottom: 27%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, 80vw);
+  margin: 0;
+  padding: 10px 20px 12px;
+  border-radius: 9px;
+  background: rgb(18 13 8 / 62%);
+  color: rgb(255 250 238 / 95%);
+  font-family: Georgia, serif;
+  font-size: 18px;
+  line-height: 1.45;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+
+.overlay__speaker {
+  display: block;
+  margin-bottom: 2px;
+  color: #e2b763;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 @keyframes overlay-notice-in {
@@ -931,6 +969,55 @@
 
 .health[data-low="true"] .health__left {
   background: linear-gradient(180deg, #9c2412, #5e1408);
+}
+
+/* Warmth, over the health: there only in the cold, or in wet clothes. */
+.warmth {
+  position: absolute;
+  bottom: 97px;
+  left: 50%;
+  width: 236px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.warmth__feels {
+  margin: 0 0 3px;
+  color: #e4f1fb;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%);
+}
+
+.warmth__strip {
+  height: 7px;
+  border: 2px solid var(--walnut);
+  border-radius: 5px;
+  background: rgb(24 38 56 / 80%);
+  overflow: hidden;
+}
+
+/* As wide as the strip whatever is left, so its colour says how cold it is too. */
+.warmth__left {
+  height: 100%;
+  background: linear-gradient(90deg, #7fc4ef, #cfe3ea 38%, #f0b45c) 0 0 / 232px 100%;
+  transition: width 0.4s ease-out;
+}
+
+/* Frost at the edges of the view of somebody freezing. */
+.frost {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    rgb(206 230 250 / 32%) 78%,
+    rgb(232 244 255 / 78%) 100%
+  );
+  transition: opacity 1.2s linear;
+  /* A layer of its own for good: painted into the page as each fade ended, it froze the game for 140 ms. */
+  will-change: opacity;
+  pointer-events: none;
 }
 
 /* Going down: to black in 1.3 s, and back in 1.6 s once you wake. Over

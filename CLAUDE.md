@@ -103,8 +103,16 @@ its last two steps and draw between them, or it judders on any screen that is
 not exactly 60 Hz.
 
 The frame budget is **60 frames a second, 16.7 ms**. `AutoResolution` lowers the
-resolution to as little as 70% while frames run slow; README "Frame rate" has
-the measured costs of every pass.
+resolution to as little as 70% while frames run slow, and tries to climb back; README
+"Frame rate" has the measured costs of every pass. Most of a frame is JavaScript
+preparing draw calls, not the graphics card: fewer meshes drawn is the best saving.
+
+**The menu's Performance switches are not graphics settings** (`FpsSaver`,
+`applyFpsSavers`): no preset touches them, and each works at once. Fast drawing and Skip
+unseen shadows are on and must change no pixel: compare pictures with them on and off
+after changing how anything is drawn. A setting of the engine, not of the world, reaches it
+through the `GameRuntime` that `main.ts` gives `bindSettings`. **Never use Babylon's `maxFPS`**, which shakes on
+fast screens; `FramePacer` holds the pace.
 
 Pause is pointer lock: the game is paused whenever the browser does not have the
 mouse. The menu is a left drawer with **two levels**: big leaning names
@@ -114,11 +122,12 @@ leaning band behind it is wider than the drawer, which hides what runs past its
 sides; nothing readable leans except those names. **The game is called Ember
 Days**, written in three places: the tab title and the loading screen in
 `index.html`, and the head of the pause menu (`PauseMenu.tsx`). A rename
-changes all three. **A refused lock must never be silent** — the menu stays up either way,
+changes all three. The tab's icon is `public/ember-days-icon.svg`, a simple form of the
+logo made for 16 pixels. **A refused lock must never be silent** — the menu stays up either way,
 so `reportPause` publishes the browser's reason and the pause menu prints it
 under the title, above the fold. Swallowing it looks exactly like a game that
 will not start. **The world map is painted in idle slices after loading**
-(`paintInSlices`), never in one go, and React must be told when it arrives
+(`paintInSlices`; steadily while the 2D mini-map waits for it), never in one go, and React must be told when it arrives
 (`subscribeToWorldMap`): read once on opening, it left the first press of `M`
 on a paused game with nothing on screen. The world map (`M`) uses the same rule — it lets go of the mouse to
 pause, and hides the pause menu while it is open. Pausing freezes the simulation, keeps rendering, and resets the loop
@@ -170,6 +179,13 @@ grass sent 12.8 MB a step that way, 846 MB a second at a sprint, and it was the
 game's worst stutter. Store by blocks and send each changed block
 (`grassSlots.ts`).
 
+**Fast drawing plays kept commands again, and Babylon does not notice everything**
+(`src/core/keptDrawing.ts`, WebGPU only). A thin-instance buffer replaced by another while
+playing goes through `setInstances`, and a changed triangle count through
+`setDrawnCorners`. Never call `thinInstanceSetBuffer` a second time on a mesh, or write
+`indexCount`, yourself: WebGPU throws the whole frame away, or draws the old count with no
+error. Particles are never kept (`neverKeepParticles`), because they are drawn into two targets.
+
 **A render target culls nothing.** A `RenderTargetTexture` with no mesh list
 draws every enabled mesh on its camera's layers, however far outside its view.
 Give it a frustum-tested list through `getCustomRenderList` (`ViewBoxFilter`),
@@ -208,7 +224,7 @@ mesh at the origin: `hasThinInstances` turns false. Disable a mesh whose
 instances are all gone; never just set the count to 0 (`ModelInstances.redraw`).
 **With an `instanceColor` buffer keep the count at 1 even while disabled**: loading
 makes every mesh ready, and at 0 it asks for a shader that does not compile, then
-builds the real one while playing (`WindowGlow`, `Wildflowers`, `CropBatch`).
+builds the real one while playing (`WindowGlow`, `Wildflowers`, `CropBatch`, `BoarHerd`).
 
 **Babylon winds its front faces the opposite way to the usual right-handed
 rule.** Measured against `CreateBox`: on all twelve of its triangles the cross
@@ -226,8 +242,8 @@ WebGPU wherever the browser has it. Babylon can translate GLSL for WebGPU, but
 only by downloading two compilers from its servers at run time — so the sky's
 shaders exist in both languages, line for line alike, and a change to one is a
 change to both. A material plugin must also say it speaks WGSL
-(`isCompatible`), or on WebGPU it **silently does not attach**; the tree wind
-is GLSL-only and is off on WebGPU for exactly that reason.
+(`isCompatible`), or on WebGPU it **silently does not attach**; the trees
+stood still there until their wind was written in both.
 
 **A one-channel raw texture sampled black.** `RawTexture.CreateRTexture` for
 the footprint map gave 0 from every read, on WebGL, with no error from
@@ -248,6 +264,10 @@ Snow went white on the ground and stayed brown on every roof. Change
 unevenly scaled mesh a shader of its own, so one loaded at scale 1 and then stretched
 freezes the first frame it is seen (the bucket's water: 100 ms). Scale it evenly, or
 stretch it when it is made.
+
+**A material told to cut by hand never cuts by its picture.** Set
+`transparencyMode = MATERIAL_ALPHATEST` yourself and the cut reads the material's own
+alpha: brows and beard were solid sheets. It needs `useAlphaFromDiffuseTexture = true` too.
 
 **`RegisterMaterialPlugin` only reaches materials created after it.** The cloud
 shadows, mountain shade, lamp light and ground mist are registered at the top
@@ -279,7 +299,7 @@ one-sided: from inside, every way is out. Give a collider a material and that
 safety is gone, with no error.
 
 **Clone a colour before giving it to a material that is written to every step**
-(`treeMaterials.ts`). Babylon keeps the object itself: the season once wrote into the
+(`leafColours.ts`). Babylon keeps the object itself: the season once wrote into the
 kind's own summer colour, and every tree stood in autumn after a second of play.
 
 **Never set the player's height directly.** Anything that moves them up or down
@@ -299,29 +319,33 @@ set it.
 
 ## Systems worth knowing before you touch them
 
-**Trees** (`src/world/trees/`) are grown from code, not loaded. A `Leaf` and a
-`Branch` are entities but own no mesh: each is a handle onto one slot in a shared
-thin-instance buffer, which is what lets 53,600 leaves stay addressable while a
-canopy is one draw call. Ids are getters, never stored fields. Collision is one
-merged invisible shell per tree — upright boxes within reach, boxes lying along
-the wood above it, and never a tilted collider low down or the tree becomes a
-staircase.
+**Every tree is a tree of the forests** (`src/world/forest/`, guide there), the 44 round the
+village too (`villageTrees.ts`; their places are `treePlacements()`). The shapes, barks, leaf
+sheet and far pictures come from Blender (`tools/blender/trees/`, guide there): change `FORMS`
+and `FOREST_SHAPES` together. Look for another Blender render on the machine before starting one.
+Only trunks are solid.
 
-**Tree canopies have three detail tiers** (`src/world/trees/treeDetail.ts`) by
-distance. Thinning a canopy always scales the remaining leaves by 1/sqrt(share),
-or distant trees look bare rather than distant. A tier change rewrites the whole
-canopy, so `Woodland` allows only one per step. Only trees within 32 m are in the
-shadow map; the box is 48 m, so the rest cast nothing visible.
+**The leaf sheet is numbers, not a colour**: red and green the light, blue the bare twigs, alpha
+each leaf's turn to fall. `LeafSheetPlugin` cuts it (`leafSheetCode.ts`, GLSL and WGSL), so its
+material must stay `MATERIAL_OPAQUE`. The season raises the cut-off (`leavesLeft`). Any help for
+thin leaves far away must shrink with the share still hanging, or far trees keep them all winter.
 
-**Making a Babylon mesh is expensive.** Building geometry as many meshes and
-merging them cost 16 of the 23 ms a tree took. Stamp one template's vertices into
-raw arrays instead — see `collideTree.ts`.
+**Making a Babylon mesh is expensive.** Build one set of raw arrays, never many meshes to merge.
 
 **Tree wind is a material plugin** (`src/world/trees/WindMaterialPlugin.ts`) on
-the standard material, so lighting, shadows and fog keep working. It is GLSL, so
-it disables itself on a WebGPU engine rather than breaking every tree material.
-Leaf and wood strengths must keep the same bend and sway or leaves slide off
-their twigs.
+the standard material, so lighting, shadows and fog keep working. It is written in
+GLSL and WGSL (`windVertexCode.ts`): change both. Leaf and wood strengths must keep
+the same bend and sway or leaves slide off their twigs. **Each instance must be a whole tree**:
+its foot is `finalWorld[3]`.
+
+**The forests are a function of the place**, planted a 64 m plot at a time round the player and
+never stored. `woodShareAt` is the one rule
+of where they stand: the trees, the ground's colour, the grass, the flowers, the map and
+the picture from the air all ask it, so never work it out a second way. Trees are meshes
+to 60 m and pictures of themselves past it, one draw call a shape and level. **Two levels,
+not three**: draw calls cost more here than triangles. The 32 nearest trunks are solid
+(`TrunkBlocks`), and boars go round them. Anything new that stands or is built in the wild
+must ask `forest.trunkWithin`, or `treeMayStandNear` before the forests exist.
 
 **`WorldEntity`** (`src/core/WorldEntity.ts`) is the base every world object
 shares: an `id` getter and `dispose`, and deliberately **no `update`**. Every
@@ -346,7 +370,9 @@ there, never in the instance buffer, which would mean uploads.
 **The mini-map is not a camera on the list.** It draws into its own texture 20
 times a second (`MiniMapPicture`) and that picture is laid into the corner of
 every frame. `scene.activeCameras` holds only the view, and the code that
-means "the view" reads `activeCameras[0]`.
+means "the view" reads `activeCameras[0]`. **It can also be 2D** (`FlatMap`): a piece of
+the map `M` opens, north up, painted only when the player moves. The loading frames draw
+the 3D one whatever is chosen, or switching later builds its shaders while playing.
 
 **The scene has 3 lights, and a material takes 4.** Ambient, the sky's, and the single
 firelight that moves to whichever hearth the player is nearest — or the hearth
@@ -379,10 +405,12 @@ same switch with no word about it. Fill the list once and choose what is drawn t
 **The sun and the moon are one light with one shadow map** (`SkyLight`,
 `SkyShadows`). It changes hands only where its strength is 0, the sun 3 degrees under
 the horizon. With a light each, taking turns, the first nightfall froze WebGPU for 4 s.
-Never give them two again, and keep that strength at 0 where it turns. The map is
+Never give them two again, and keep that strength at 0 where it turns. What the map draws is
+chosen by `ShadowCasterFilter`: a mesh of many copies always counts, and in the loading
+frames everything does. The map is
 redrawn every frame while it lights anything; **never every second frame** — Nick turned that
 down. Far shadows are cascades out to 150 m (`src/world/shadows/`), and trees
-cast within whatever range the level has (`Woodland.setShadowRange`).
+cast within whatever range the level has (`Forest.setShadowRange`).
 
 **Mountains shade the valleys from a map, not a shadow map**
 (`src/world/light/`): a worker sweeps the height grid at 8 m for each cell's
@@ -395,7 +423,7 @@ glint) asks `TerrainShadeMap.lightAt`.
 (`src/world/seasons/`): `seasonLook(totalHours)` gives leaves, turn, blossom,
 fall, dryness, dormancy and flowers, all eased between dates so a clock jump
 never snaps. Leaf colour is **one material per kind** (`leafColours.ts`), a
-bare tree is **a smaller drawn count** on the same canopy buffer, the grass's
+bare tree is **fewer twigs drawn and a higher cut-off** (`leavesLeft`), the grass's
 colour is the **five vertices of the shared blade**, and wildflowers are
 **hashed from the square of ground** they stand on, like a grass blade. Frost
 is not on that curve: `frostAt` reads the temperature, the cloud and the sun,
@@ -567,7 +595,8 @@ rows of solid boxes with the openings left out. That shape is deliberate: boxes
 are thick enough that a sprinting player cannot cross one between two steps, and
 have no sloped face for the solver to slide the player up. Downloaded glTF
 houses failed on both counts, and that is why they were removed. Keep walls at
-least 0.2 m thick.
+least 0.2 m thick. The wooden floors are one mesh for all houses (`buildFloors`), 2 cm over
+the ground with no collision: what lies on a floor lies at `FLOOR_TOP`.
 
 **Sloped collision meshes are safe because of the slope limit.** The roof is a
 solid wedge behind a sheet that carries none, and stones are one smooth mesh
@@ -614,8 +643,8 @@ ring of cottages, which keeps them out of people's houses. The village
 street's cobbles are thin instances hashed from the ground, like the grass.
 **Anything scattered over the island asks `awayFromRoad` or `nearRoad`
 (`offTheRoad.ts`) and is placed after the roads** — trees, stones and dens
-do. `nearRoad` gives the same answer without measuring all 800 segments far
-from every road; use it in anything that asks often. The wood is worked out
+do. `nearRoad` gives the same answer from the few squares round the place, not
+from all 800 segments; use it in anything that asks often. The wood is worked out
 on the first call to `treePlacements()`, never when its file loads, for that
 reason: a scatter that runs at import time is told there are no roads, with no
 error.
@@ -640,6 +669,19 @@ blow moves the player through `PlayerController.knockBack`, which lifts them so
 the air physics carry the speed — never set the player's position for a shove.
 The save keeps boar deaths only; `topUpKit` gives an older save anything added
 to the starting kit since.
+
+**A villager's day is worked out, never stored** (`src/world/people/`, guide there).
+`taskAt` says what he does from the hour and the weather, first rule that fits; `Villager`
+walks him there over the village's own grid (`WalkGrid`: a new thing standing in the village
+goes into it in `buildPeople`, or he walks through it). After a clock jump, or 200 m off, he
+is simply there. He opens and bars only his own door, and who is outside is judged by the
+house's walls, never by the line of its door. **Everybody shares one skeleton**
+(`body/joints.json`, written with the model by `tools/blender/villager/`): no joint is
+turned at rest, so poses are plain turns, and an old `joints.json` beside a new model tears
+him apart. Every garment is a layer over linen that never comes off (`OUTFITS`): Nick's
+rule is that nobody is ever naked, and the beard is a part of its own because it is to
+grow and be trimmed. New movements put hands and feet where they belong with
+`Figure.reach`, and what a hand carries follows the hand, never a path of its own.
 
 **The clock never wraps, and nothing must be told that it moved.** Sleeping
 (`goToBed`, `DayNightCycle.wakeAt`) only moves the clock; the weather, the snow and
@@ -743,7 +785,8 @@ goes through `moveWithCollisions` and `settleOnGround` lays the bed under the
 feet. Shift dives, never Ctrl: Ctrl+W closes the tab and no page can stop it.
 The sea is waded for 25 m (`SHELF_WIDTH`), then swum. **The world's edge is
 100 m inside `grid.extent`, never a distance from the coast** (`WorldEdge`):
-a limit measured from land closes the water between two islands. Changing
+a limit measured from land closes the water between two islands. From 900 m up it is 5 km
+further out, over a floor of air. Changing
 the seabed also moves the river beds at their mouths by a few centimetres.
 **Under water is fog numbers only** (`src/world/UnderwaterFog.ts`): start, end
 and colour, swapped in for the view's draw and put back after it, plus in the
@@ -755,14 +798,42 @@ shaders or pipelines, and the dive freezes like the door did.
 **The broom replaces the legs, not the rules** (`B`, `src/player/flight/`, guide
 there). `BroomFlight` moves through `moveWithCollisions` and `settleOnGround`; the
 weather reaches it only as `air` (`blowOn`), a function of the clock. **The player can
-now be 240 m up**, so nothing may take their height for the ground's: the shadows
+now be 4,200 m up**, so nothing may take their height for the ground's: the shadows
 (`aimShadows`), the grass (`grassEye`), the wet ground and the mini-map each did.
-40 m/s is the most the ground keeps up with. Everything that costs health goes through
+Three gears (`broomSpeeds.ts`): W 13 m/s, Alt 40, Alt+Z or Alt+X the rocket at 340 (X
+because the NVIDIA overlay takes Alt+Z). At that speed the grass and the snow's shape fade
+out (`NearDetail`) and `airCushion` holds it over the ground: anything new laid out round the
+player must ask `NearDetail.shown` or work within a budget. Everything that costs health goes through
 `hurtPlayer`, which ends the flight; falls and crashes are `knockHarm`, on foot too. Lightning
 is moved to a flier over 45 m **before** it is told to the sky and the sound
 (`drawLightning`). `WorldEdge.windAt` turns a flier back before the swimmer's line.
 Set the field of view through `PlayerController.setFieldOfView`, never on the
 camera: speed widens it every frame.
+
+**The weather has two answers** (`weatherAloft`). `weather.state` is on the ground under the
+player, `weather.aloft` where they are: over the clouds no rain, no fog, half the wind.
+What belongs to the world registers with `addListener`; what the player sees, hears or
+feels with `addWatcher`. The wrong one snows on a flier over the clouds, or lets the
+grass stand still under a storm.
+
+**Clouds are flown into** (`sky/`). The veil has two places in the drawing order, behind the
+land from below and in front of it from above: every see-through mesh takes its
+`alphaIndex` from `seeThroughOrder.ts`. The clouds' targets must clamp. Nothing may differ
+from the old view under 240 m: Nick likes the sky as it is. The land below is a picture on
+a dome (`src/world/overview/`), because the real one ends at 1,200 m.
+
+**Warm air rises and cold air sinks** (`src/world/warmth/`, guide there). Each house has two
+layers of air (`RoomAir`), moved by its fire, door and shutters; `AirHere` is the air at the
+player's face and feet; `BodyWarmth` is what it does to them. Ask `airHere`, never
+`weather.temperature`, for how warm it is where the player stands. All of it is a function
+of the clock and is not saved, but for the player's own warmth. **The night's cold in the
+hollows is not in the weather on purpose**: put there, it would change every winter's
+snow. Cold never takes health under 20 (`Health.wear`), and does not go through
+`hurtPlayer`. A particle system with a colour of its own needs `color1` clear, or each
+particle is white for its first frame. Large messages go through `ui/notices.ts` only.
+
+**A resolution change comes before the drawing** (`FrameRunner`): after it, WebGPU throws the
+whole frame away.
 
 **The sea's waves are one formula in three places** (`src/world/water/`):
 `SeaWaves`, `waterGlsl.ts` and `waterWgsl.ts`. Change one and change all, or
@@ -845,7 +916,9 @@ that call — there is nothing to notice if it is missing.
 (`src/world/weather/snow/`): an hour at a time since the ground was last bare,
 at sixteen heights, so walking to a date and jumping to it agree exactly. A
 window of so many days does not: a hard winter never melts, and what fell
-before the window still counts. The two biggest ranges keep a cap all year
+before the window still counts. **Snow has no most** (`snowAndIceHour.ts`): it grows for as
+long as it falls, 10 m in a month of the heaviest. So nothing may take a depth for small:
+bounding boxes leave room through `snowRoom`, stored levels reach 32 m. The two biggest ranges keep a cap all year
 (`SNOWY_RANGES`). `SnowGroundPlugin` is attached **by hand** (`snowSurface`)
 to the ground, stones, houses and bridge timber; on the ground it must come
 **after** `WetGroundPlugin`, whose roof test and `wetAmount` it uses. Grass is
@@ -855,15 +928,24 @@ replayed from them: ask `weather.heldDuring(hour)`, never `held` for a past hour
 Snow lies on
 whichever side of a sheet faces the sky: the test flips the normal for a back
 face, because a roof's ceiling and a leaf's underside carry the same normal
-as their tops. Leaves pass `foliage` to `snowSurface` and take a dusting.
+as their tops. Leaves pass `foliage` to `snowSurface` and take a dusting. Roofs also
+carry a sheet of their own, as deep as the ground's (`snow/roofs/`), never switched off:
+with no snow it draws one triangle.
 
 **The player walks on `WinterGround`, not on `Terrain`.** It answers the
-terrain's own questions, except that a river frozen at least 10 cm thick is
-ground at its surface, and loose snow ahead of the feet slows walking through
-`Ground.paceAt`. The sea never freezes. River ice is
-replayed with the snow, and drawn by `RiverIcePlugin` from the same bands the
-footing reads. Anything else that should stand on ice must be given the
-`WinterGround`, or it will wade through a frozen river.
+terrain's own questions, except that a river or the sea frozen at least 10 cm thick is
+ground at its surface. Ice is replayed with the snow (`snow/ice/iceHour.ts`, the sea at
+four depths) and drawn by `IcePlugin` from the same numbers the footing reads. Bare ice's
+look alone is `bareIceShaders.ts`, in both languages. Anything
+else that should stand on ice must be given the `WinterGround`, or it will wade through a
+frozen river.
+
+**Snow carries the player by their weight** (`deep/snowBearing.ts`, `deep/SnowFooting.ts`).
+They walk on top of any depth, 36 cm deep in it at 75 kg, 49 cm at 148 kg. **`heightAt` is not where the
+feet stand**: ask `restingAt(ground, x, z)` for a place to put the player down, or they
+start inside the snow. Nick's rule: "can not get through" never means "can not walk on
+it". Only a wall far higher than the feet, or a load on a freezing body, stops anybody, and
+then a message says why (`weighDown.ts`). Every new item needs its `kilos`.
 
 **Snow has height, and what was done to it is stored** (`snow/deep/`, guide in
 `snow/README.md`). Four places must agree on how high it stands: `standsOn`
@@ -879,7 +961,8 @@ no number, every comparison is false, and a heap grows without end. The hoe and
 the boars ask the snow too; anything new that stands on the ground must decide
 whether it stands on the snow.
 
-**Snow indoors is pieces, not a depth** (`snow/indoors/`): boot prints and what
+**Snow indoors is pieces, not a depth** (`snow/indoors/`), but for what a shovel throws
+there, a heap that `HeapMelt` melts: boot prints and what
 blows in at a door, one thin-instance mesh drawn from the first frame even when
 empty, or the door would build its shaders and freeze the game. Anything else
 that should know where a foot landed listens through `SnowGround.onBoot`.
@@ -899,7 +982,8 @@ suspended, which holds scheduled sounds too. Footsteps are the exception to
 real time: `StrideTracker` hears them in `stepWorld` and `GroundSurfaces`
 names the ground for them. **Anything new laid on the ground needs its line in
 `GroundSurfaces.at`, before the soil is asked**: `growsAt` says yes under a road,
-and every road sounded like grass. Nothing plays until the player clicks or presses a
+and every road sounded like grass. **Any ray down from the player must leave out their own
+body** (`mesh !== bean`): it is solid too, and deep snow and stones sounded like wood. Nothing plays until the player clicks or presses a
 key — browsers keep an `AudioContext` suspended until then. Every sound goes through
 its group's channel (`SoundMixer`), `UnderwaterHearing`, the master gain and then the
 limiter; one connected straight to the destination escapes the volume settings and can
@@ -954,7 +1038,9 @@ the code that reads them.
 
 **Settings are one-way**: the menu writes `settingsStore`, `SettingsBinder` pushes
 into the running game, nothing writes back. Bump `STORAGE_KEY` when a default
-changes in a way a saved file must not override.
+changes in a way a saved file must not override. Anything new with detail levels goes
+into `models` in `bindSettings.ts`: left out,
+it ignores the menu with no error.
 
 **The saved game is a separate channel from the settings** (`src/save/`,
 IndexedDB, three slots): the game writes it, the game reads it at boot. It
@@ -976,7 +1062,7 @@ so it can never disagree with the weather that arrives.
 ## Layout
 
 ```
-src/core/      engine, fixed-step loop, stats, inspector
+src/core/      engine, fixed-step loop, frame pace, fast drawing, stats, inspector
 src/scenes/    scene factories
 src/world/     grass, clock, day/night, sun and moon, shadows, the world's edge
 src/world/terrain/  the island's height grid, sea, and rivers/
@@ -988,7 +1074,9 @@ src/world/weather/  the weather: what each day brings, and what it does to the s
 src/world/weather/precipitation/  rain, sleet, hail and snow falling, and the roofs that keep it off
 src/world/weather/wet/  what the rain leaves: wet ground, puddles and their rings
 src/world/weather/snow/  snow that builds and melts, on the ground, roofs and stones
-src/world/weather/snow/deep/  snow with height: prints, trenches, the shovel, and how they are drawn
+src/world/weather/snow/deep/  snow with height: prints, trenches, the shovel, what it carries, how it is drawn
+src/world/weather/snow/roofs/  the snow on the roofs, as deep as on the ground
+src/world/weather/snow/ice/  ice on the rivers and the sea: its growing, its thaw, its shader
 src/world/weather/snow/indoors/  snow in the houses: off the boots, in at the door, and its melting
 src/world/weather/storm/  lightning: when and where it strikes, the flash and the bolt
 src/world/water/    the sea's waves, the player's rings and splashes, and the water shader
@@ -996,6 +1084,10 @@ src/world/rocks/    loose stones
 src/world/models/   models made in Blender: the GLB reader, detail levels, thin instances
 src/world/barrels/  the barrels by the houses: where they stand, their blocks, their material
 src/world/bed/      the player's bed: its place in the cottage, its block, its model
+src/world/people/   the villagers: their day, their paths, their bodies and movements, the woodyard
+src/world/warmth/   the air in the rooms, the valleys and the rising columns; dust, mist, breath
+src/world/overview/ the whole land as seen from the clouds: a picture on a dome
+src/world/forest/   every tree of both maps: where they stand, near trees and far pictures
 src/world/farm/     broken ground; crops/ is what is sown, how it grows and how it is drawn
 src/world/roads/    the roads between settlements, and the village's cobbles
 src/world/seasons/  the growing year: leaf colour, bare winter, falling leaves, flowers, frost
@@ -1007,12 +1099,13 @@ src/audio/     every sound, recorded or made in code with Web Audio; footsteps/ 
                underfoot, deeds/ for doors, tools and boars, sea/ for the beach, recorded/ for
                the recordings: cutting, looping, the list of files
 src/player/    the bean, its camera, controls, collisions, footing, head bob
-src/player/flight/  the broom: how it flies, the wind and lightning on it, its two models
-src/minimap/   the second camera and its overlay decorations
+src/player/flight/  the broom: how it flies, its rocket, the wind and lightning on it, its two models
+src/player/warmth/  how warm and how wet the player is, and what it feels like
+src/minimap/   the mini-map: a second camera and its decorations, or a piece of the painted map
 src/ui/        React overlay + the bridge
 src/settings/  settings store and the binder into the game
 src/save/      the saved game: slots in IndexedDB, sections, upgrades, export
-tools/blender/ Blender scripts that build the game's art files, run headless
+tools/blender/ Blender scripts that build the game's art files, run headless; villager/ makes a person
 public/textures/  what those scripts build, served as files
 ```
 

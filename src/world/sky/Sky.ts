@@ -52,7 +52,7 @@ export class Sky {
       this.paint.stars.setPixelAngle((2 * Math.tan(view().fov / 2)) / height);
       if (!this.pass) return;
       this.pass.render();
-      this.dome.showClouds(this.pass.output, this.pass.view);
+      this.dome.showClouds(this.pass.output, this.pass.view, view().globalPosition.y);
     });
     // Now, not on the first step: the game opens paused, behind the menu.
     this.repaint();

@@ -17,9 +17,11 @@ const f = (value: number): string => value.toFixed(4);
  * forward-leaning phase gives the silver lining when you look toward the sun.
  *
  * Each frame starts every ray at a different jittered offset and blends into
- * the last frame, turned to follow the camera — clouds are far enough away
- * that turning is all that moves them on screen — so a few dozen steps a
- * frame add up to a smooth result over several.
+ * the last frame, found where the eye's own move puts it, so a few dozen steps
+ * a frame add up to a smooth result over several.
+ *
+ * The eye may be under the layer, in it or over it (`layerSpan`). Under
+ * `reachedFrom` nothing differs from a sky that is only ever looked up at.
  */
 export const CLOUD_MARCH_GLSL = `
 ${CLOUD_DECLARATIONS_GLSL}${CLOUD_DENSITY_GLSL}
@@ -40,22 +42,39 @@ float lightDepth(vec3 p, float altitude) {
   return depth * ${f(CLOUD_LOOK.extinction)};
 }
 
-vec4 march(vec3 ray) {
-  if (ray.y < -0.02) return vec4(0.0);
-  float start = exitDistance(cameraPos.y, ray.y, CLOUD_BASE);
+// The cloud along one ray, and in "far" how far off the most of it is.
+vec4 march(vec3 ray, out float far) {
+  far = ${f(CLOUD_LOOK.farthest)};
+  if (cameraPos.y < CLOUD_BASE && ray.y < -0.02) return vec4(0.0);
+  vec2 span = layerSpan(cameraPos.y, ray.y);
+  float start = span.x;
   if (start > ${f(CLOUD_LOOK.farthest)}) return vec4(0.0);
-  float end = min(exitDistance(cameraPos.y, ray.y, CLOUD_TOP), start + ${f(CLOUD_LOOK.longestPath)});
-  float stride = (end - start) / float(STEPS);
+  float reached = smoothstep(${f(CLOUD_LOOK.reachedFrom)}, ${f(CLOUD_LOOK.reachedBy)}, cameraPos.y);
+  // 0 for even steps; toward 1 the steps grow with distance, short ones at the eye.
+  float bunched = reached * exp(-start / ${f(CLOUD_LOOK.nearCloud)});
+  float path = min(span.y - start, ${f(CLOUD_LOOK.longestPath)} * (1.0 + 2.0 * bunched));
   float noise = fract(52.9829189 * fract(dot(floor(vUV * frame.zw), vec2(0.06711056, 0.00583715))));
-  float t = start + stride * fract(noise + frame.x);
+  float offset = fract(noise + frame.x);
   float mu = dot(ray, lightDir);
   float through = 1.0;
   vec3 gathered = vec3(0.0);
+  float farSum = 0.0;
   for (int i = 0; i < STEPS; i++) {
+    float share = (float(i) + offset) / float(STEPS);
+    float t = start + path * mix(share, share * share, bunched);
+    float stride = path / float(STEPS) * mix(1.0, 2.0 * share, bunched);
     vec3 p = cameraPos + ray * t;
     float altitude = altitudeAt(cameraPos.y, ray.y, t);
     float density = cloudDensity(p, altitude, true);
     if (density > 0.002) {
+      // Round the eye a cloud is thick and white: what it looks like from outside is too thin to be inside of.
+      float near = reached * exp(-t / ${f(CLOUD_LOOK.whiteWithin)});
+      density *= 1.0 + ${f(CLOUD_LOOK.thickerNear)} * near;
+      float wisp = 0.5;
+      if (t < ${f(CLOUD_LOOK.wispsWithin)}) {
+        wisp = textureLod(detailSampler, vec3(p.x + weatherState.y, altitude - weatherState.w, p.z + weatherState.z) / ${f(CLOUD_LOOK.wispSize)}, 0.0).r;
+        density *= mix(1.0, 0.25 + 1.5 * wisp, reached * (1.0 - t / ${f(CLOUD_LOOK.wispsWithin)}));
+      }
       float depth = lightDepth(p, altitude);
       float scatter = 0.0;
       float strength = 1.0;
@@ -66,28 +85,38 @@ vec4 march(vec3 ray) {
       }
       float h = clamp((altitude - CLOUD_BASE) / (CLOUD_TOP - CLOUD_BASE), 0.0, 1.0);
       vec3 ambient = mix(skyHorizon * 0.8, skyZenith * 1.1, h) * ${f(CLOUD_LOOK.ambient)} * (1.0 - ${f(CLOUD_LOOK.stormAmbient)} * cloudDark * (1.0 - exp(-depth * 0.05))) + lightColour * ${f(CLOUD_LOOK.scatteredSun)} * mix(0.55, 1.0, h) * exp(-depth * 0.03);
+      ambient = mix(ambient, vec3(dot(ambient, vec3(0.3, 0.55, 0.15)) * ${f(CLOUD_LOOK.whiteGlow)}), 0.85 * near);
       vec3 glow = lightColour * scatter * ${f(CLOUD_LOOK.sunStrength)} + ambient;
+      // Its wisps are lighter and darker too, or the inside of a cloud would be one flat white.
+      glow *= mix(1.0, 0.62 + 0.76 * wisp, near);
       float kept = exp(-density * ${f(CLOUD_LOOK.extinction)} * stride);
       gathered += through * glow * (1.0 - kept);
+      farSum += through * t * (1.0 - kept);
       through *= kept;
       if (through < 0.02) break;
     }
-    t += stride;
   }
   float alpha = 1.0 - through;
-  float haze = 1.0 - exp(-start / ${f(CLOUD_LOOK.hazeDistance)});
+  if (alpha > 0.001) far = farSum / alpha;
+  float haze = 1.0 - exp(-mix(start, far, reached) / ${f(CLOUD_LOOK.hazeDistance)});
   gathered = mix(gathered, skyHorizon * alpha, haze);
-  return vec4(gathered, alpha) * smoothstep(-0.02, 0.07, ray.y);
+  // Their sunlit tops, seen from over them, would be burnt white: held back as an eye does.
+  float over = smoothstep(CLOUD_BASE, mix(CLOUD_BASE, CLOUD_TOP, 0.35), cameraPos.y);
+  if (alpha > 0.001) gathered = mix(gathered, (1.0 - exp(-${f(CLOUD_LOOK.topsHeld)} * gathered / alpha)) * alpha, over);
+  return vec4(gathered, alpha) * mix(smoothstep(-0.02, 0.07, ray.y), 1.0, reached);
 }
 
 void main() {
   vec2 ndc = vUV * 2.0 - 1.0;
   vec3 ray = normalize(camForward + ndc.x * tanHalf.x * camRight + ndc.y * tanHalf.y * camUp);
-  vec4 current = march(ray);
-  float ahead = dot(ray, prevForward);
-  vec2 before = vec2(dot(ray, prevRight), dot(ray, prevUp)) / max(ahead, 0.0001) / tanHalf * 0.5 + 0.5;
+  float far;
+  vec4 current = march(ray, far);
+  // Where this cloud stood in the last frame's view: the eye may have turned, and moved.
+  vec3 then = ray + moved / max(far, 1.0);
+  float ahead = dot(then, prevForward);
+  vec2 before = vec2(dot(then, prevRight), dot(then, prevUp)) / max(ahead, 0.0001) / tanHalf * 0.5 + 0.5;
   bool seen = ahead > 0.0 && before.x >= 0.0 && before.x <= 1.0 && before.y >= 0.0 && before.y <= 1.0;
   vec4 history = texture2D(historySampler, before);
-  gl_FragColor = mix(current, history, seen ? frame.y : 0.0);
+  gl_FragColor = mix(current, history, seen ? frame.y * exp(-6.0 * length(moved) / max(far, 1.0)) : 0.0);
 }
 `;

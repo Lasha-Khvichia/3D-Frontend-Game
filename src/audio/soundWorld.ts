@@ -14,6 +14,7 @@ export type SoundWorld = {
   };
   /** The player's ears: where they are, and the camera's turn, whose `y` is which way they face. */
   readonly listener: { readonly position: Vector3; readonly rotation: Vector3 };
+  /** The trees near the player: the same list always, refilled as they move. */
   readonly trees: readonly RustlingTree[];
   readonly fires: readonly HeardFire[];
   /** The sea from here. */
@@ -22,6 +23,8 @@ export type SoundWorld = {
   ploughing(): number;
   /** Metres a second of air past the ears: on the broom, or falling. */
   airSpeed(): number;
+  /** How hard the broom's rocket burns: 0 with it out, 1 at full push. */
+  rocket(): number;
   /** Under a roof: rain on the tiles, and everything outside muffled. */
   indoors(): boolean;
   /** Within a house's walls, where its timbers are heard. */

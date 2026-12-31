@@ -33,7 +33,7 @@ water, the sea, deep snow.
 ## The files, and what to ask ElevenLabs for
 
 Model `eleven_text_to_sound_v3`, and `eleven_text_to_sound_v2` for `door`, `shut`,
-`douse`, `rush`, `mount` and `thump`: v3 was refused for this region on 22 December 2026. A file with no length set
+`douse`, `rush`, `mount`, `thump`, `rocket`, `ignite` and `boom`: v3 was refused for this region on 22 December 2026. A file with no length set
 cost 17 credits that day, and a set length about 3.3 credits a second. Loops are
 asked for with `loop: true`. The free plan often answers "busy", or keeps a file
 waiting: try again later.
@@ -74,6 +74,12 @@ waiting: try again later.
 | `mount`      | 9       | Broom of dry birch twigs swept up quickly through the air, one soft rising whoosh with a light rustle of twigs, five separate times with a full second of silence between each, close-mic, dry, no music, no voice                      |
 | `thump`      | 8       | Body in heavy clothes hitting hard ground after a fall, one dull heavy thud with a short rattle of dry twigs, four separate falls with a full second of silence between each, close-mic, dry, no voice, no music                        |
 
+| File     | Seconds | In these words                                                                                                                                                                                                               |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rocket` | 15      | Rocket engine burning at full thrust, heard from right behind it, deep constant roaring flame with a rough crackle on top, even loudness all the way, no launch, no fade, no alarm, no music, no voice (loop)                |
+| `ignite` | 9       | Rocket engine igniting, short hiss of gas then a sudden heavy whoomp of flame bursting out, about one and a half seconds, three separate ignitions with a full second of silence between each, close-mic, no music, no voice |
+| `boom`   | 6       | Sonic boom of a jet passing the speed of sound, one hard double crack followed by a deep low rolling rumble that fades away completely, open countryside, no engine, no music, no voice                                      |
+
 **Still to be made.** The code plays these as made sounds until a file is there.
 Loops are marked.
 
@@ -88,6 +94,7 @@ Loops are marked.
 | `kindle`   | 9       | Flint struck once on steel, then dry kindling catches fire with a soft whoosh and a few small crackles, about two seconds, then a full second of silence, repeated three times, close-mic, dry room, no music, no voice |
 | `sword`    | 6       | Sword swung fast through the air, one short whoosh, six separate swings with silence between, no metal ring                                                                                                             |
 | `cut`      | 5       | Sword blade hitting thick hide, short dull chop, five separate hits with silence between, no voice                                                                                                                      |
+| `chop`     | 9       | Axe splitting a dry log on a wooden block, one sharp crack and the two halves falling, five separate blows with silence between, outdoors, no voices                                                                    |
 | `hoe`      | 8       | Garden hoe biting into dry soil, thud and crumbling earth, six separate strikes with silence between, close-mic                                                                                                         |
 | `scoop`    | 8       | Snow shovel pushed into deep snow and lifted, soft crunch, six separate scoops with silence between, close-mic                                                                                                          |
 | `toss`     | 5       | Loose snow thrown off a shovel, soft airy swish, five separate throws with silence between                                                                                                                              |
@@ -124,6 +131,10 @@ and 4.33 s.
 low hum at 300 Hz. The middle of this one is dull, so only 9.75 to 14.97 s and then 0.03
 to 3.9 s are used, joined over 0.08 s and levelled. `mount` had a hum under it (`highpass` at
 350 Hz, twice), and gives eight sweeps. `thump` had a rumble (70 Hz, twice), and gives three.
+
+Of `rocket` only 9.75 to 15 s and then 0 to 2.6 s are used, joined over 0.08 s: the middle
+swelled. `ignite` is its first flame only, 0.35 to 2.4 s, with a fall of its own from 0.7 s
+(`exp(-2.6*(t-0.7))`). `boom` is as it came.
 
 ## Before a new file is used
 

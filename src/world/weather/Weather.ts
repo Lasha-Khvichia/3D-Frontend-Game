@@ -6,6 +6,7 @@ import { wandering } from "./weatherNoise";
 import { blendLooks } from "./blendLooks";
 import { HeldWeather, type HeldSpell } from "./HeldWeather";
 import { kindAt, mistAt, type WeatherMoment } from "./sampleWeather";
+import { weatherAloft } from "./weatherAloft";
 import { weatherTemperature } from "./weatherTemperature";
 import { windAt } from "./weatherWind";
 import { SkyLead } from "./skyLead";
@@ -17,6 +18,8 @@ import {
   type WeatherState,
 } from "./weatherState";
 
+/** Metres over the ground up to which the player is standing in the weather, and not flying over it. */
+const STANDING = 3;
 /** Where the wind usually blows towards: east, off the westerlies. */
 const PREVAILING_HEADING = Math.PI / 2;
 
@@ -27,8 +30,12 @@ const PREVAILING_HEADING = Math.PI / 2;
  * them), and the look eases across them (`blendLooks`).
  */
 export class Weather {
+  /** On the ground, or the sea, where the player is or under them: what everything there lives by. */
   readonly state: WeatherState = createWeatherState();
+  /** Where the player's eyes are: the same until they fly (`weatherAloft`). */
+  readonly aloft: WeatherState = createWeatherState();
   private readonly listeners: WeatherListener[] = [];
+  private readonly watchers: WeatherListener[] = [];
   /** The kinds at four hour marks round now: the hour before, this, the next, the one after. */
   private readonly marks: WeatherMoment[] = [0, 1, 2, 3].map(() => ({
     kind: "clear",
@@ -39,14 +46,21 @@ export class Weather {
   private readonly holds = new HeldWeather();
   private hours = 0;
   private shownName = "";
-  private shownTemperature = Number.NaN;
 
-  /** `eye` is where the player stands: the temperature, and so rain or snow, is taken there. */
-  constructor(private readonly eye: Vector3) {}
+  /** `eye` is where the player is: the temperature, and so rain or snow, is taken there or on `ground` under it. */
+  constructor(
+    private readonly eye: Vector3,
+    private readonly ground: { heightAt(x: number, z: number): number },
+  ) {}
 
-  /** Everything that follows the weather gets every step's. */
+  /** Everything in the world that follows the weather gets every step's, as it is on the ground. */
   addListener(listener: WeatherListener): void {
     this.listeners.push(listener);
+  }
+
+  /** For what the player sees and hears round them: the weather at their own height. */
+  addWatcher(watcher: WeatherListener): void {
+    this.watchers.push(watcher);
   }
 
   /** For testing from the menu: hold one kind of weather, or null to let it run. */
@@ -93,25 +107,28 @@ export class Weather {
     state.heading = PREVAILING_HEADING + 1.1 * wandering(totalHours / 40, 2);
     // Ground mist lies low (`HeightMistPlugin`), so it does not shorten the view over it.
     state.mist = forced ? 0 : mistAt(totalHours);
-    const altitude = this.eye.y - SEA_LEVEL;
-    state.temperature = weatherTemperature(totalHours, altitude, state.cover, state.precipitation);
+    const { x, y, z } = this.eye;
+    const clearance = y - Math.max(this.ground.heightAt(x, z), SEA_LEVEL);
+    const altitude = y - SEA_LEVEL;
+    const low = altitude - Math.max(0, clearance - STANDING);
+    state.temperature = weatherTemperature(totalHours, low, state.cover, state.precipitation);
     state.form = formOf(state);
     // Falling snow hides far more than rain does, and a blizzard nearly everything.
     if (state.form === "snow") {
       state.visibility = Math.min(state.visibility, 1400 - 1100 * state.precipitation);
       if (state.wind >= 10 && state.precipitation > 0.4) state.visibility = 120;
     }
+    weatherAloft(state, { altitude, clearance }, totalHours, this.aloft);
     for (const listener of this.listeners) listener.setWeather(state);
+    for (const watcher of this.watchers) watcher.setWeather(this.aloft);
     this.report();
   }
 
-  /** Tells the overlay only when the name or the whole degree changes. */
+  /** Tells the overlay only when the name changes. How warm it is, `feelTheAir` tells it. */
   private report(): void {
-    const name = weatherName(this.state);
-    const temperature = Math.round(this.state.temperature);
-    if (name === this.shownName && temperature === this.shownTemperature) return;
+    const name = weatherName(this.aloft);
+    if (name === this.shownName) return;
     this.shownName = name;
-    this.shownTemperature = temperature;
-    publishStats({ weather: name, airTemperature: this.state.temperature });
+    publishStats({ weather: name });
   }
 }

@@ -1,7 +1,7 @@
 # src/settings
 
-The player's settings and the game's save. Settings are written only by the
-menu and read only by the game.
+The player's settings: what they are, where they are kept, and how they reach
+the running game. Only the menu writes them, and the game only reads them.
 
 ## Main flows
 
@@ -11,9 +11,36 @@ menu and read only by the game.
 2. The store saves to `localStorage` and tells its listeners.
 3. `SettingsBinder` pushes every value into the running game: camera, sound,
    render distance, resolution, shadows, clouds, ground detail, model detail.
-   Model detail goes to everything in `models`: the barrels and the crops. A new model
-   with detail levels is added to that list in `src/game/bindSettings.ts`.
 4. Nothing in the game writes back.
+
+**Two settings go to a list, not to one system.** Both lists are in
+`src/game/bindSettings.ts`. Something new that is missing from its list ignores the
+setting, with no error.
+
+- **Model detail** goes to `models`: the barrels, the crops, the villagers and the
+  forests. Each has a `setQuality`. In the forests it decides how far off a tree is
+  still a mesh and not a picture.
+- **Shadows** go to `trees`: the forests, which draw every tree. They have a
+  `setShadowRange`, the distance within which trees cast a shadow. On Far it is
+  longer.
+
+**The Performance switches** (`FpsSaver` in `gameSettings.ts`, `applyFpsSavers` in
+`SettingsBinder.ts`). Each turns one saving on or off, at once, with no reload. They are
+not graphics settings: no preset changes them, and changing one does not make the preset
+"custom".
+
+| Setting             | From the start | Reaches                                      |
+| ------------------- | -------------- | -------------------------------------------- |
+| `fastDrawing`       | on             | the engine (`setFastDrawing`)                |
+| `skipUnseenShadows` | on             | the sky's shadow map (`ShadowCasterFilter`)  |
+| `steadyPace`        | off            | `FramePacer`                                 |
+| `simplerHouses`     | off            | the houses' trim distance (`WorldStreaming`) |
+| `thinnerGrass`      | off            | the blades each patch draws (`Meadow`)       |
+| `slowerMiniMap`     | off            | how often the 3D mini-map is drawn           |
+| `miniMapStyle`      | 3D             | `MiniMap.setFlat`                            |
+
+The two that are on change no pixel. **A new switch must not change a material's shader
+settings while playing**, or it freezes the game like the doors once did.
 
 **What the player's settings do on the broom.** The binder gives them all to
 `PlayerController`, which also flies.

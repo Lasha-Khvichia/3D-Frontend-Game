@@ -1,3 +1,4 @@
+import { forestFloorAt } from "../forest/forestFloor";
 import type { GrassSoil } from "../GrassField";
 import type { Ground } from "./Ground";
 
@@ -21,6 +22,7 @@ const slope = { x: 0, z: 0 };
 export function terrainSoil(ground: Ground): GrassSoil {
   return {
     heightAt: (x, z) => ground.heightAt(x, z),
+    shadeAt: (x, z) => forestFloorAt(x, z, ground.heightAt(x, z)),
     growsAt: (x, z) => {
       const height = ground.heightAt(x, z);
       if (height - ground.waterSurfaceAt(x, z) < ABOVE_WATER || height > TREE_LINE) return false;

@@ -11,6 +11,11 @@ export const snowField = {
   deep: new Array<number>(SNOW_BANDS).fill(0),
   /** Metres of ice on a river at each height band. */
   ice: new Array<number>(SNOW_BANDS).fill(0),
+  /** Metres of ice on the sea, and degrees of its water, over each depth (`SEA_DEPTHS`). */
+  seaIce: [0, 0, 0, 0] as [number, number, number, number],
+  seaWater: [0, 0, 0, 0] as [number, number, number, number],
+  /** Metres of snow this game hour brings or takes at each height band. */
+  growth: new Array<number>(SNOW_BANDS).fill(0),
   /** The cap that never melts: where it starts, how far it fades in, how deep it lies. */
   cap: { line: PERMANENT_LINE, edge: PERMANENT_EDGE, depth: PERMANENT_DEPTH },
   ranges,

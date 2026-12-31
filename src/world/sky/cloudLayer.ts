@@ -14,6 +14,13 @@ export const CLOUD_TOP = 3600;
  */
 export const SHADOW_HEIGHT = 0.3;
 export const SHADOW_ALTITUDE = CLOUD_BASE + SHADOW_HEIGHT * (CLOUD_TOP - CLOUD_BASE);
+/**
+ * Share of a cloud's shade that still lies over a point at this height: all of
+ * it up to where shadows are taken from, then less and less, none over the tops.
+ */
+export function cloudLeftOver(height: number): number {
+  return Math.min(1, Math.max(0, (CLOUD_TOP - height) / (CLOUD_TOP - SHADOW_ALTITUDE)));
+}
 /** The Earth's. Clouds bend down to the horizon with it instead of running flat to infinity. */
 export const PLANET_RADIUS = 6_360_000;
 /** One repeat of the map of where clouds grow. */

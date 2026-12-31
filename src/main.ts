@@ -53,7 +53,7 @@ const opened = await opening;
 const world = await buildWorld(scene, canvas, opened.game?.file.totalHours ?? null);
 
 await enterStage("place");
-const settings = bindSettings(world, runtime.resolution);
+const settings = bindSettings(world, runtime);
 
 // Where the player left off, before the first frame is drawn (src/save/).
 const save = attachSave(world, opened);

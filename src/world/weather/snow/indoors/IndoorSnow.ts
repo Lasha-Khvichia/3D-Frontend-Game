@@ -5,10 +5,13 @@ import { PLAYER_HEIGHT } from "../../../../player/createPlayerBean";
 import type { VillageOpenings } from "../../../openings/VillageOpenings";
 import type { WeatherState } from "../../weatherState";
 import { SnowCrumbs } from "../deep/SnowCrumbs";
+import type { PressedSnow } from "../deep/PressedSnow";
 import type { Foot } from "../deep/SnowTread";
 import { HOLDS_A_PRINT } from "../snowCover";
 import { DoorDraught } from "./DoorDraught";
-import { FloorSnow, type Room } from "./FloorSnow";
+import { FloorSnow } from "./FloorSnow";
+import type { Room } from "./floorWarmth";
+import { HeapMelt } from "./HeapMelt";
 import { offTheSole } from "./offTheSole";
 
 /** Share of its load a boot takes up from the snow at each step, and more the deeper. */
@@ -28,12 +31,14 @@ const FLAKES = { gravity: -1.3, shortest: 0.8, longest: 1.7 };
 
 /**
  * The winter brought into the house: snow on the boots that comes off print by
- * print, and what blows in at the door. None of it is saved, like the plain
- * footprints outside.
+ * print, and what blows in at the door. None of that is saved, like the plain
+ * footprints outside. What a shovel threw in is kept with the snow outside,
+ * and melts by the room's warmth (`HeapMelt`).
  */
 export class IndoorSnow {
   private readonly floor: FloorSnow;
   private readonly draught: DoorDraught;
+  private readonly heaps: HeapMelt;
   /** How much snow the boots hold, 0 to 1. */
   private carried = 0;
 
@@ -44,8 +49,10 @@ export class IndoorSnow {
     weather: Readonly<WeatherState>,
     private readonly eye: Vector3,
     lyingAt: (x: number, z: number) => number,
+    pressed: PressedSnow,
   ) {
-    this.floor = new FloorSnow(scene, rooms, weather);
+    this.heaps = new HeapMelt(pressed, rooms);
+    this.floor = new FloorSnow(scene, rooms);
     const flakes = new SnowCrumbs(scene, "door-flakes", FLAKES);
     this.draught = new DoorDraught(openings.doors, this.floor, flakes, weather, lyingAt);
   }
@@ -73,7 +80,8 @@ export class IndoorSnow {
   }
 
   /** Every step, once the player has moved. `inside` is the house they stand in, or -1. */
-  update(seconds: number, inside: number): void {
+  update(seconds: number, totalHours: number, inside: number): void {
+    this.heaps.update(totalHours);
     if (this.rooms[inside]?.hearth.isLit) this.carried *= Math.exp(-seconds / DRIES);
     this.draught.update(seconds, this.eye, inside);
     this.floor.update(seconds);

@@ -19,11 +19,13 @@ weather, the clock, the trees, the hearths and the player's place.
 3. `UnderwaterHearing` is told whether the player's eyes are under water.
 4. `AmbientSounds` updates rain, wind, leaves, the sea, birds, crickets, creaks,
    the nearest fire, deep snow being pushed through and the air rushing past a
-   flier (`RushSound`), each into its group's channel.
+   flier (`RushSound`) and the rocket's roar (`RocketSound`), each into its group's
+   channel.
 
 **Events.** A lightning strike plays thunder when its sound would arrive, and
 the weather bus dips to half under it. Footsteps come from `StrideTracker` in
-the simulation step, with the ground named by `GroundSurfaces`. Falling into
+the simulation step, with the ground named by `GroundSurfaces`. Its ray must leave out the
+player's own body, or every built thing, and deep snow, sounds like wood. Falling into
 water and swimming strokes come from `PlayerInWater`, also in the step
 (`SoundScape.water`, `playWater.ts`).
 
@@ -45,8 +47,8 @@ resonances. Keep them under about 25 a second. Faster, the ear stops hearing
 ticks and hears one low note: the first door was a 42 Hz buzz.
 
 **The sea** (`sea/SeaSound.ts`) follows `SoundWorld.sea()`: metres to the water's
-edge, its side, the waves' height, and where the wash is on its way up the
-beach.
+edge, its side, the waves' height, where the wash is on its way up the
+beach, and how much of the water is open: under ice it is quiet.
 
 **The menu's click** (`listenForMenuClicks.ts`) has an audio clock of its own: the
 game's is stopped while the menu is open.
@@ -66,7 +68,7 @@ its channel escapes its slider.
 | water     | Sea and water   | beach waves, splashes, strokes, the murmur under water |
 | animals   | Animals         | birds, crickets, boars                                 |
 | houses    | Doors and fire  | doors, shutters, bolts, creaks, hearths, steam, bed    |
-| tools     | Tools and sword | sword, cuts, hoe, shovel, all farm work, eating        |
+| tools     | Tools and sword | sword, cuts, hoe, shovel, farm work, eating, rocket    |
 | (none)    | Menu clicks     | the menu's click, which has an audio clock of its own  |
 
 A group can have several ways in: the sea goes through the weather bus, a splash
@@ -119,6 +121,8 @@ hiss is far louder than a click of the same peak. At full volume:
 | Menu click                  | −38           |
 | Air in flight, 13 to 26 m/s | −34 to −23    |
 | Take off, a hard knock      | −33, −27      |
+| Rocket: lit, burning        | −20, −20      |
+| Rocket: the sonic boom      | −14           |
 | Thunder at its loudest      | −14           |
 | Gale                        | −20           |
 | Fire, right beside it       | −32           |

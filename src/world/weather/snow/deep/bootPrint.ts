@@ -8,9 +8,6 @@ const WAIST = 0.036;
 const HEEL = 0.042;
 /** Metres from the toe a print is felt: its hole, its sloped sides and its rim. */
 export const PRINT_REACH = 0.46;
-/** What loose snow comes to under a boot, and the most of it that is left. */
-const PRESSED_SHARE = 0.22;
-const MOST_LEFT = 0.05;
 /** Rise per metre of a hole's sides, and the least metres they take from top to floor. */
 const SIDES = 6;
 const NARROWEST_SIDE = 0.06;
@@ -34,6 +31,8 @@ export type Print = {
   readonly towardZ: number;
   /** Metres of snow that stood where the boot came down. */
   readonly stood: number;
+  /** Metres of it that are left under the sole, by the weight on it (`SnowFooting`). */
+  readonly rests: number;
 };
 
 /** Metres of snow standing on a texel, `lies` having fallen there. */
@@ -51,7 +50,7 @@ export function lowerTo(texel: SnowTexel, lies: number, height: number): void {
 
 /**
  * One boot on its way down, `share` of the way: the snow under the sole
- * packed to a fifth, the sides of the hole sloping out, and a broken rim
+ * packed as far as the weight on it goes, the sides of the hole sloping out, and a broken rim
  * pushed up round it.
  */
 export function pressBoot(texel: SnowTexel, lies: number, print: Print, share: number): void {
@@ -60,27 +59,38 @@ export function pressBoot(texel: SnowTexel, lies: number, print: Print, share: n
   const along = overX * print.towardX + overZ * print.towardZ;
   const across = overX * print.towardZ - overZ * print.towardX;
   const { stood } = print;
+  const bottom = Math.min(stood, print.rests);
+  const hole = stood - bottom;
   const crumble = lump(texel.x, texel.z);
-  const outside = outsideSole(along, across) - 0.018 * crumble * Math.min(1, stood * 6);
+  const outside = outsideSole(along, across) - 0.018 * crumble * Math.min(1, hole * 6);
   if (outside > PRINT_REACH) return;
-  const bottom = Math.min(MOST_LEFT, stood * PRESSED_SHARE);
-  const tread = outside < -0.008 ? treadAt(along) * Math.min(1, stood * 20) : 0;
+  const tread = outside < -0.008 ? treadAt(along) * Math.min(1, hole * 20) : 0;
   const sole = stood + (bottom + tread - stood) * share;
   const steep = Math.min(SIDES, (stood - sole) / NARROWEST_SIDE);
   const height = sole + Math.max(0, outside) * steep;
-  lowerTo(texel, lies, Math.min(height, dragged(stood, -along - HALF_LENGTH, across, crumble)));
+  lowerTo(
+    texel,
+    lies,
+    Math.min(height, dragged(stood, hole, -along - HALF_LENGTH, across, crumble)),
+  );
   if (steep <= 0) return;
   const past = outside - (stood - sole) / steep;
   if (past < 0 || past > RIM_WIDTH) return;
-  const rim = Math.min(HIGHEST_RIM, stood * RIM_SHARE) * share * (0.35 + 0.65 * crumble);
+  const rim = Math.min(HIGHEST_RIM, hole * RIM_SHARE) * share * (0.35 + 0.65 * crumble);
   const edge = 1 - past / RIM_WIDTH;
   texel.piled = Math.max(texel.piled, rim * edge * Math.min(1, past / 0.015));
 }
 
 /** How high the snow is left where the leg came in through it, `behind` metres past the heel. */
-function dragged(stood: number, behind: number, across: number, crumble: number): number {
+function dragged(
+  stood: number,
+  hole: number,
+  behind: number,
+  across: number,
+  crumble: number,
+): number {
   if (behind < 0 || behind > DRAG) return stood;
-  const deep = Math.min(DEEPEST_DRAG, stood * 0.55) * (1 - behind / DRAG) * (0.7 + 0.5 * crumble);
+  const deep = Math.min(DEEPEST_DRAG, hole * 0.55) * (1 - behind / DRAG) * (0.7 + 0.5 * crumble);
   const side = Math.min(1, Math.abs(across) / (DRAG_WIDE * (1.6 - behind / DRAG)));
   return stood - deep * (1 - side * side);
 }

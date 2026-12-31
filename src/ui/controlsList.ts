@@ -26,6 +26,14 @@ export const CONTROLS: readonly { readonly keys: string; readonly does: string }
     keys: "B",
     does: "Take off on your broom, and get off it. W flies where you look, Space up, Shift down, A and D sideways, S brakes. Press it in a fall to catch yourself",
   },
+  {
+    keys: "Alt",
+    does: "On the broom: hold to fly three times as fast. To go up, look up: Alt with Space opens a menu of Windows",
+  },
+  {
+    keys: "Alt + Z",
+    does: "On the broom: the rocket, up to the speed of sound, until you let go of Alt. Alt + X does the same, where Alt + Z opens the NVIDIA overlay",
+  },
   { keys: "F", does: "Bar a door from inside, bolt a window" },
   {
     keys: "C",

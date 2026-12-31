@@ -1,22 +1,28 @@
 import type { Ground } from "../../terrain/Ground";
 import type { Terrain } from "../../terrain/Terrain";
 import { SEA_LEVEL } from "../../terrain/terrainConstants";
+import type { SnowFooting } from "./deep/SnowFooting";
+import { ICE_HOLDS_A_PERSON } from "./ice/iceHour";
+import { ABOVE_THE_SEA } from "./ice/iceShaders";
 
-/** Ice this thick holds a person: the usual rule for walking out on it. */
-export const ICE_HOLDS_A_PERSON = 0.1;
-/** A river this far above the sea is a river; below it, it has joined the sea, which never freezes. */
-const ABOVE_THE_SEA = 0.05;
 /** Metres over the still sea that its wash up a beach never reaches. */
 const ABOVE_ANY_WASH = 0.5;
 
-/** What the winter answers about a spot: how thick the ice, and how the snow slows a walk that way. */
+/**
+ * What the winter answers about a spot: how thick the ice is on a river this
+ * high and on the sea this deep, whether any snow lies about, and how it
+ * carries whoever stands in it.
+ */
 export type WinterSource = {
   iceAt(height: number): number;
-  paceAt(x: number, z: number, towardX: number, towardZ: number, feet: number): number;
+  seaIceAt(depth: number): number;
+  readonly isLying: boolean;
+  readonly footing: Pick<SnowFooting, "carriesAt" | "slowFall" | "paceAt" | "jumpAt">;
 };
 
-/** The sea's waves: how high the water stands over still water at a spot, and how it moves there. */
+/** The sea at a spot: how deep it is, how high the water stands over still water, and how it moves. */
 export type WaveSource = {
+  depthAt(x: number, z: number): number;
   riseAt(x: number, z: number): number;
   motionAt(x: number, z: number, below: number, out: { x: number; y: number; z: number }): void;
 };
@@ -24,9 +30,12 @@ export type WaveSource = {
 /**
  * The ground as the winter leaves it, for anything that walks on it.
  *
- * A river frozen thick enough is ground at its own surface: no wading, no
- * deep-water stop, and it lies level. Deep snow slows walking, but not along
- * the way the player has already made through it. Everything else is the
+ * A river or a sea frozen thick enough is ground at its own surface: no
+ * wading, no swimming, and it lies level. Thawed thinner than that, it is
+ * water again, and lets go of whoever stands on it. Snow carries the feet as
+ * high over the ground as their owner's weight leaves them, slows walking, and
+ * where it is deep and loose stops it, but not along the way already made
+ * through it. Everything else is the
  * terrain's answer. Until the winter is wired in (`useWinter`), it is the
  * terrain exactly — the player is built before the snow, which follows them.
  *
@@ -93,15 +102,44 @@ export class WinterGround implements Ground {
     return this.terrain.inlandAt(x, z);
   }
 
+  footingAt(x: number, z: number, feet: number): number {
+    const floor = this.heightAt(x, z);
+    return floor + (this.snowHere()?.carriesAt(x, z, feet - floor) ?? 0);
+  }
+
+  slowFall(x: number, z: number, feet: number, speed: number, seconds: number): number {
+    const over = feet - this.heightAt(x, z);
+    return this.snowHere()?.slowFall(x, z, over, speed, seconds) ?? speed;
+  }
+
   paceAt(x: number, z: number, towardX: number, towardZ: number, feet: number): number {
-    return this.winter?.paceAt(x, z, towardX, towardZ, feet) ?? 1;
+    return this.snowHere()?.paceAt(x, z, towardX, towardZ, feet) ?? 1;
+  }
+
+  jumpAt(x: number, z: number, feet: number): number {
+    return this.snowHere()?.jumpAt(x, z, feet) ?? 1;
+  }
+
+  private snowHere(): WinterSource["footing"] | null {
+    return this.winter?.isLying ? this.winter.footing : null;
   }
 
   /** The height of ice that holds a person here, or −Infinity where the water runs open. */
   private iceSurfaceAt(x: number, z: number): number {
     if (!this.winter || this.terrain.waterDepthAt(x, z) <= 0) return -Infinity;
-    const river = this.terrain.grid.riverSurfaceAt(x, z);
-    if (!(river > SEA_LEVEL + ABOVE_THE_SEA)) return -Infinity;
-    return this.winter.iceAt(river) >= ICE_HOLDS_A_PERSON ? river : -Infinity;
+    const still = this.terrain.waterSurfaceAt(x, z);
+    return this.iceOver(x, z, still) >= ICE_HOLDS_A_PERSON ? still : -Infinity;
+  }
+
+  /** Metres of ice on the water here, thick enough to stand on or not: 0 on dry land. */
+  iceThicknessAt(x: number, z: number): number {
+    if (this.terrain.waterDepthAt(x, z) <= 0) return 0;
+    return this.iceOver(x, z, this.terrain.waterSurfaceAt(x, z));
+  }
+
+  private iceOver(x: number, z: number, still: number): number {
+    if (!this.winter) return 0;
+    if (still > SEA_LEVEL + ABOVE_THE_SEA) return this.winter.iceAt(still);
+    return this.winter.seaIceAt(this.waves?.depthAt(x, z) ?? 0);
   }
 }

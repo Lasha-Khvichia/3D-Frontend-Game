@@ -23,7 +23,8 @@ const MOON_WHOLE_AT = -0.15;
  * both, and switching their shadows over rebuilt every shader in the world.
  */
 export class SkyLight {
-  private readonly light: DirectionalLight;
+  /** Read only, but for its shadows: `shine` writes it. */
+  readonly light: DirectionalLight;
   readonly shadows: SkyShadows;
 
   constructor(scene: Scene) {

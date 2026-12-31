@@ -9,7 +9,7 @@ import { thinkFor } from "./boarBrain";
 import { boarDens, type Den } from "./boarDens";
 import { BoarHerd } from "./BoarHerd";
 import { boarDeaths, notBackYet, owedDeaths, restoreBoarDeaths, returnsAt } from "./boarReturn";
-import { standsAt, walkBoar, type SnowOver } from "./walkBoar";
+import { standsAt, walkBoar, type BoarCountry } from "./walkBoar";
 
 /** Metres from the player within which boars move and are drawn; past it they wait. */
 const AWAKE_WITHIN = 220;
@@ -44,7 +44,7 @@ export class Boars {
   /** Deaths a save holds for boars not here yet, and the hour it was read at. */
   private owed: Record<string, number> = {};
   private owedAt = 0;
-  private snowOver: SnowOver = () => 0;
+  private country: BoarCountry = { snowOver: () => 0, keepOffTrunks: () => {} };
   private cry: CryListener = () => {};
 
   constructor(
@@ -74,9 +74,9 @@ export class Boars {
     this.owedAt = hours;
   }
 
-  /** The snow they walk in, once there is any weather. */
-  useSnow(snowOver: SnowOver): void {
-    this.snowOver = snowOver;
+  /** The snow they walk in and the trees they go round, once there are any. */
+  settleIn(country: BoarCountry): void {
+    this.country = country;
   }
 
   /** Tells `listener` whenever a boar is heard: how hard it cries, 0 to 1, and which one. */
@@ -99,12 +99,12 @@ export class Boars {
       }
       const away = Math.hypot(boar.x - player.x, boar.z - player.z);
       if (away > AWAKE_WITHIN) continue;
-      if (Number.isNaN(boar.y)) boar.y = standsAt(this.ground, this.snowOver, boar.x, boar.z);
+      if (Number.isNaN(boar.y)) boar.y = standsAt(this.ground, this.country, boar.x, boar.z);
       const before = boar.mood;
       thinkFor(boar, player.x, player.z, seconds, this.random);
       const grunt = gruntOf(boar, before, away, seconds);
       if (grunt > 0) this.cry("grunt", grunt, boar);
-      if (boar.alive) walkBoar(boar, this.ground, this.snowOver, seconds);
+      if (boar.alive) walkBoar(boar, this.ground, this.country, seconds);
       const near = Math.hypot(boar.x - player.x, boar.z - player.z) < GORE_REACH;
       const overhead = player.y - PLAYER_HEIGHT / 2 - boar.y > GORE_HEIGHT;
       if (boar.mood === "charge" && near && !overhead) {

@@ -10,14 +10,14 @@ The fields: broken ground, what is sown in it, and how it grows.
    at: at most 1.5 m away. It says whether it is broken and how much snow lies on it.
 2. What is in the hand decides what `E` can do there:
 
-| In the hand        | On                      | `E`                                        |
-| ------------------ | ----------------------- | ------------------------------------------ |
-| hoe                | unbroken ground         | breaks it (`canTillAt` has the rules)      |
-| seed, in its month | broken, empty ground    | sows it, one seed a square                 |
-| bucket of water    | a growing crop, not wet | waters it; a full bucket waters 12 squares |
-| sickle             | ripe barley or rye      | reaps it                                   |
-| anything           | ripe turnips            | pulls them                                 |
-| anything           | a dead crop             | clears it away, and gives one seed back    |
+| In the hand        | On                      | `E`                                         |
+| ------------------ | ----------------------- | ------------------------------------------- |
+| hoe                | unbroken ground         | breaks it, 2.9 m or more from a forest tree |
+| seed, in its month | broken, empty ground    | sows it, one seed a square                  |
+| bucket of water    | a growing crop, not wet | waters it; a full bucket waters 12 squares  |
+| sickle             | ripe barley or rye      | reaps it                                    |
+| anything           | ripe turnips            | pulls them                                  |
+| anything           | a dead crop             | clears it away, and gives one seed back     |
 
 3. `Farming.mark` marks the square, bright if the hand can work it. The line at
    the bottom of the screen says what `E` does, or why it does nothing.
@@ -62,7 +62,8 @@ no size is drawn, so its shader is built while the game loads.
    colour.
 2. `cropModels.ts` says how far each detail level of a model is drawn.
 3. Each model and level is one `CropBatch`: one mesh, one draw call, however
-   many squares wear it. It leans each square to the slope of its ground.
+   many squares wear it. It leans each square to the slope of its ground. A field that
+   outgrows its buffer gets a new one through `setInstances` (`src/core/keptDrawing.ts`).
 4. They are laid again when something changes, or when the player has moved 2.5 m.
 5. `CropWindPlugin` bends them in the wind, in the shader.
 

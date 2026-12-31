@@ -72,10 +72,24 @@ export class Meadow extends WorldEntity {
     this.far.refreshArea(minX, minZ, maxX, maxZ);
   }
 
-  update(seconds: number, focus: Vector3): void {
-    grassEye.copyFrom(focus);
-    this.near.update(seconds, focus);
-    this.far.update(seconds, focus);
+  /** The menu: fewer blades, each wider. */
+  setThinner(on: boolean): void {
+    grassEye.thinner = on;
+  }
+
+  /** Lays both patches out round a point at once, for the first frame. */
+  prime(focus: Vector3): void {
+    grassEye.at.copyFrom(focus);
+    this.near.prime(focus);
+    this.far.prime(focus);
+  }
+
+  /** Every step. `shown` is the share of the grass that can be made out at this speed (`NearDetail`). */
+  update(seconds: number, focus: Vector3, shown: number): void {
+    grassEye.at.copyFrom(focus);
+    grassEye.shown = shown;
+    this.near.update(seconds, focus, shown);
+    this.far.update(seconds, focus, shown);
     // The breeze lives in the shared blade mesh, not in the transforms: five
     // vertices move and every blade in both patches follows, on the GPU, for
     // nothing. Both meshes go in one call because the clock advances inside it.

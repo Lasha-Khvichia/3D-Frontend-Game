@@ -28,7 +28,10 @@ square it can still water. The last one turns it into an empty bucket
 **Food** is an item with `food` in `itemKinds.ts`: the health it gives back.
 Barley and rye 6, a turnip 25. `src/game/eatHeld.ts` eats it on a left click.
 
-**A new item** is an entry in `itemKinds.ts`, a mesh and its place in
+**Everything weighs something**: `kilos` in `itemKinds.ts`, for one of a stack.
+`carriedKilos` adds it all up, and the snow carries the player by it.
+
+**A new item** is an entry in `itemKinds.ts`, its weight included, a mesh and its place in
 `src/player/hands/`, and what using it does (`src/game/`): the hoe, seeds, water
 and sickle are in `workTheField`, the sword in `fight`, the shovel in `shovelSnow`,
 the broom in `rideBroom`.

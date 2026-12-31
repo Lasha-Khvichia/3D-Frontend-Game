@@ -9,6 +9,7 @@ import { DEEP_SEA_FLOOR, SEA_LEVEL } from "./terrainConstants";
 import { DEEP } from "./terrainColour";
 import { createSeaDisc } from "../water/createSeaDisc";
 import { waterSurface } from "../water/WaterPlugin";
+import { iceSurface } from "../weather/snow/ice/IcePlugin";
 
 /**
  * The sea: a disc of water to the horizon, and a dark floor under it.
@@ -44,6 +45,7 @@ export function createSea(scene: Scene, extent: GridExtent): { water: Mesh; floo
   // Its depth first, then its colour: a see-through crest would otherwise
   // show the wave behind it, and rain would fall in front of both.
   surface.needDepthPrePass = true;
+  iceSurface(surface);
   waterSurface(surface, true);
   water.material = surface;
 
